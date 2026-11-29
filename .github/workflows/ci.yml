@@ -22,9 +22,15 @@ jobs:
       - name: Build Backend Solution
         working-directory: backend
         run: dotnet build Sms.slnx --configuration Release
-      - name: Run Unit, NetArchTest, FsCheck, PG16 Triggers, Concurrency & Burst Load Suites
+      - name: Run Unit, NetArchTest, FsCheck & Bangla PDF Suites
         working-directory: backend
-        run: dotnet test Sms.slnx --configuration Release --no-build --verbosity normal
+        run: dotnet test tests/Sms.UnitTests/Sms.UnitTests.csproj --configuration Release --no-build --verbosity normal
+      - name: Run Real PG16 Triggers & Module Integration Suites
+        working-directory: backend
+        run: dotnet test tests/Sms.IntegrationTests/Sms.IntegrationTests.csproj --configuration Release --no-build --verbosity normal
+      - name: Run Multi-Thread Concurrency & Burst Load Suites
+        working-directory: backend
+        run: dotnet test tests/Sms.ConcurrencyTests/Sms.ConcurrencyTests.csproj --configuration Release --no-build --verbosity normal
 
   frontend-and-e2e:
     name: ESLint A11y, TypeScript, fast-check, Vitest Coverage & Playwright WCAG

@@ -146,6 +146,7 @@ public sealed class BanglaReceiptPdfGenerator
             return;
 
         QuestPDF.Settings.License = LicenseType.Community;
+        QuestPDF.Settings.ThrowOnMissingTextGlyphs = false;
 
         var assembly = typeof(BanglaReceiptPdfGenerator).Assembly;
         var resourceName = assembly.GetManifestResourceNames()

@@ -13,6 +13,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <EmbeddedResource Include="Documents\Fonts\NotoSansBengali.ttf" />
+    <EmbeddedResource Include="Documents/Fonts/NotoSansBengali.ttf" />
   </ItemGroup>
 </Project>
