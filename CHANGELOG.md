@@ -4,6 +4,11 @@ All notable changes to this project are documented in this file.
 
 ## [Unreleased]
 
+### Added — Phase P7 (Exams, Smart Study-Gap Routine Auto-Suggester & Results)
+- Added Phase P7 PostgreSQL schema (`database/schema/07_p7_exams_and_results.sql`) for configurable `grading_scales`, `grading_scale_bands`, `exam_terms`, `exam_subject_configs`, `exam_routine_entries`, `student_marks`, and `published_results`.
+- Implemented `ExamRoutineAutoSuggester` (skipping weekly off days & holidays while honoring per-subject study gaps), `ExamResultEvaluator` (CQ/MCQ/Practical component pass, paired-paper pass, 4th-subject GPA bonus), `ExamPublishGuard` (Verify -> Approve -> Publish + grading-scale gate), and `BanglaExamDocumentPdfGenerator` (QR-signed Bangla Report Card & Admit Card PDFs).
+- Added `/api/v1/exams/*` endpoints, bilingual Light/Dark **Exams & Results** web tab, FsCheck property tests, real PostgreSQL integration tests, and 15-way parallel exam publish concurrency tests.
+
 ### Added — Phase P6 (Student & Staff Attendance)
 - Added Phase P6 PostgreSQL schema (`database/schema/06_p6_attendance.sql`) for Daily & SubjectWise student attendance sessions, immutable `original_status` student attendance records, Maker-Checker correction requests, and staff attendance logs.
 - Implemented `AttendanceService` & `AttendanceController` (`/api/v1/attendance/*`) with teacher assignment checks, advisory-locked upsert concurrency safety, atomic `SEND_ABSENCE_NOTIFICATION` job enqueueing in `core.job_records`, self-approval-blocked correction reviews + Vault audit logs, and staff attendance tracking.

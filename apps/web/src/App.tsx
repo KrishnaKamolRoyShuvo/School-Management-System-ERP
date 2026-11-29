@@ -26,6 +26,7 @@ import {
   CheckCircle2,
   ClipboardCheck,
   Globe,
+  GraduationCap,
   Lock,
   LogOut,
   Moon,
@@ -39,7 +40,7 @@ import {
   Users,
 } from 'lucide-react';
 
-type ActiveTab = 'diagnostics' | 'help' | 'admissions' | 'lifecycle' | 'attendance' | 'superadmin' | 'branches' | 'vault' | 'people';
+type ActiveTab = 'diagnostics' | 'help' | 'admissions' | 'lifecycle' | 'attendance' | 'exams' | 'superadmin' | 'branches' | 'vault' | 'people';
 
 export function App() {
   const [language, setLanguage] = useState<Language>(() =>
@@ -301,6 +302,20 @@ export function App() {
           >
             <CalendarCheck2 className="h-4 w-4" aria-hidden="true" />
             <span>{t.navAttendance}</span>
+          </button>
+
+          <button
+            type="button"
+            data-testid="nav-exams"
+            onClick={() => setActiveTab('exams')}
+            className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium ${
+              activeTab === 'exams'
+                ? 'bg-blue-700 text-white'
+                : 'bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200'
+            }`}
+          >
+            <GraduationCap className="h-4 w-4" aria-hidden="true" />
+            <span>{t.navExams}</span>
           </button>
 
           {currentUser && (
@@ -990,6 +1005,61 @@ export function App() {
                   {language === 'bn'
                     ? 'আবেদনকারী নিজে অনুমোদন করতে পারবেন না; মূল হাজিরা সর্বদা অপরিবর্তিত থাকে।'
                     : 'Self-approval is blocked; approved changes preserve original_status and write to the Vault.'}
+                </p>
+              </div>
+            </div>
+          </section>
+        )}
+
+        {activeTab === 'exams' && (
+          <section
+            data-testid="exams-panel"
+            className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 space-y-4"
+          >
+            <div>
+              <h2 className="text-lg font-semibold">
+                {language === 'bn'
+                  ? 'পরীক্ষা রুটিন, গ্রেডিং স্কেল ও ফলাফল প্রকাশনা'
+                  : 'Exams, Study-Gap Routine Suggester & Results Pipeline'}
+              </h2>
+              <p className="text-xs text-slate-600 dark:text-slate-300">
+                {language === 'bn'
+                  ? 'ছুটি-সচেতন রুটিন, CQ/MCQ/Practical পাশের নিয়ম, পেয়ার্ড পেপার ও ৪র্থ বিষয়ের GPA বোনাস।'
+                  : 'School-configured grading scales, holiday-aware study-gap routine auto-suggester, and Verify -> Approve -> Publish.'}
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
+              <div className="rounded-lg border border-slate-200 dark:border-slate-800 p-4 space-y-1">
+                <h3 className="font-semibold">
+                  {language === 'bn' ? 'স্মার্ট রুটিন সাজেশন' : 'Holiday-Aware Routine'}
+                </h3>
+                <p className="text-xs text-slate-600 dark:text-slate-300">
+                  {language === 'bn'
+                    ? 'সাপ্তাহিক ছুটি ও সরকারি ছুটি বাদ দিয়ে প্রতিটি বিষয়ের স্টাডি-গ্যাপ অনুযায়ী রুটিন তৈরি হয়।'
+                    : 'Automatically skips weekly offs & custom holidays while honoring each subject study gap.'}
+                </p>
+              </div>
+
+              <div className="rounded-lg border border-slate-200 dark:border-slate-800 p-4 space-y-1">
+                <h3 className="font-semibold">
+                  {language === 'bn' ? 'বোর্ড-মানদণ্ড ফলাফল' : 'NCTB Component & 4th-Subject GPA'}
+                </h3>
+                <p className="text-xs text-slate-600 dark:text-slate-300">
+                  {language === 'bn'
+                    ? 'গ্রেডিং স্কেল না থাকলে প্রকাশনা বন্ধ থাকে; পেয়ার্ড পেপার ও ৪র্থ বিষয়ের বোনাস সঠিকভাবে হিসাব হয়।'
+                    : 'Blocks publish if no grading scale exists; evaluates CQ/MCQ/Practical, paired papers & 4th-subject bonus.'}
+                </p>
+              </div>
+
+              <div className="rounded-lg border border-slate-200 dark:border-slate-800 p-4 space-y-1">
+                <h3 className="font-semibold">
+                  {language === 'bn' ? 'বাংলা QR রিপোর্ট ও প্রবেশপত্র' : 'QR Bangla Report & Admit PDFs'}
+                </h3>
+                <p className="text-xs text-slate-600 dark:text-slate-300">
+                  {language === 'bn'
+                    ? 'HMAC স্বাক্ষরিত QR কোডযুক্ত অফলাইন যাচাইযোগ্য বাংলা ট্রান্সক্রিপ্ট ও প্রবেশপত্র।'
+                    : 'Generates embedded-font Bangla transcripts and admit cards with HMAC-signed offline verification QRs.'}
                 </p>
               </div>
             </div>
