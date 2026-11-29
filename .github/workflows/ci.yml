@@ -1,0 +1,93 @@
+name: Autonomous Verification & CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  backend-and-database:
+    name: .NET 10, Architecture, Property, Real PG16 Triggers & Load
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: sms_erp_test
+          POSTGRES_USER: sms_test_user
+          POSTGRES_PASSWORD: sms_test_password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U sms_test_user -d sms_erp_test"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    env:
+      TEST_DATABASE_URL: "Host=localhost;Port=5432;Database=sms_erp_test;Username=sms_test_user;Password=sms_test_password"
+    steps:
+      - uses: actions/checkout@v4
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Audit Vulnerable NuGet Packages
+        working-directory: backend
+        run: dotnet list Sms.slnx package --vulnerable
+      - name: Build Backend Solution
+        working-directory: backend
+        run: dotnet build Sms.slnx --configuration Release
+      - name: Run Unit, NetArchTest, FsCheck, PG16 Triggers, Concurrency & NBomber Suites
+        working-directory: backend
+        run: dotnet test Sms.slnx --configuration Release --no-build --verbosity normal
+
+  frontend-and-e2e:
+    name: ESLint A11y, TypeScript, fast-check, Vitest Coverage & Playwright WCAG
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: sms_erp_dev
+          POSTGRES_USER: sms_user
+          POSTGRES_PASSWORD: sms_dev_password_change_me
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U sms_user -d sms_erp_dev"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+      - name: Install Workspace Dependencies
+        run: npm ci
+      - name: Run ESLint (TS + JSX-A11y) & Typechecks
+        run: |
+          npm run lint
+          npm run typecheck
+      - name: Build Shared & Web Bundles
+        run: npm run build
+      - name: Run Vitest + fast-check Property Fuzzing + V8 Coverage
+        run: npm run test:coverage
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Run Live Playwright API Contract, 16-Viewport Layout & WCAG 2.1 AA Suite
+        run: |
+          DATABASE_URL="Host=localhost;Port=5432;Database=sms_erp_dev;Username=sms_user;Password=sms_dev_password_change_me" BRANCH_CODE="DHKU" NODE_TYPE="hybrid" dotnet run --project backend/src/Sms.Api --urls http://127.0.0.1:8080 &
+          API_PID=$!
+          VITE_API_BASE_URL="http://127.0.0.1:8080" npm run dev --workspace=apps/web -- --host 127.0.0.1 --port 5173 &
+          WEB_PID=$!
+          for i in {1..30}; do curl -sf http://127.0.0.1:8080/api/v1/health/ready >/dev/null && curl -sf http://127.0.0.1:5173 >/dev/null && break; sleep 1; done
+          npx playwright test
+          kill $API_PID $WEB_PID 2>/dev/null || true
