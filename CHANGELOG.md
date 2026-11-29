@@ -4,6 +4,11 @@ All notable changes to this project are documented in this file.
 
 ## [Unreleased]
 
+### Added — Phase P5 (Student Lifecycle, Clearance & Idempotent CSV/Excel Import)
+- Added Phase P5 PostgreSQL schema (`database/schema/05_p5_lifecycle_and_import.sql`) for configurable `student_id_configs`/`counters`, idempotent `promotion_batches`, `student_transfers`, `tc_withdrawals`, and `import_batches`/`import_batch_rows`.
+- Implemented `StudentIdFormatter`, `TcClearanceEvaluator`, `DuplicatePersonDetector`, RFC-4180 `TabularImportParser`, and `StudentLifecycleService` with atomic Student ID allocation, idempotent session rollover, capacity-locked section/branch transfers, Vault-audited TC clearance/overrides, and Dry-Run + Idempotent Commit CSV import.
+- Added `/api/v1/lifecycle/*` API endpoints, bilingual **Lifecycle & Import** web preview UI, FsCheck property tests, real PostgreSQL integration tests, and 25-way ID / 20-way transfer concurrency tests.
+
 ### Added — Phase P4 (Concurrency-Safe Admission & Merit-List Engine)
 - Added Phase P4 PostgreSQL schema (`database/schema/04_p4_admission_engine.sql`) with `admission_cycles`, `applications`, `seat_holds`, `guardian_onboarding_codes`, blind-index duplicate-application protection, and `trg_prevent_admission_seat_overbooking`.
 - Implemented `AdmissionEligibilityEvaluator`, deterministic `MeritListRanker`, and `AdmissionService` (`pg_advisory_xact_lock` + `FOR UPDATE` seat holds, stale-hold expiry + waitlist promotion, idempotent confirmation, sibling guardian matching, and SHA-256 hashed expiring onboarding codes).

@@ -213,6 +213,7 @@ export const translations = {
     navVault: 'Security Vault',
     navHelp: 'User Guide',
     navAdmissions: 'Admissions',
+    navLifecycle: 'Lifecycle & Import',
     navPeople: 'Students & People',
     signInTitle: 'Sign In to Your Institution',
     signOut: 'Sign Out',
@@ -245,6 +246,7 @@ export const translations = {
     navVault: 'সিকিউরিটি ভল্ট',
     navHelp: 'ব্যবহার নির্দেশিকা',
     navAdmissions: 'ভর্তি পোর্টাল',
+    navLifecycle: 'প্রমোশন ও ইমপোর্ট',
     navPeople: 'শিক্ষার্থী ও অভিভাবক',
     signInTitle: 'প্রতিষ্ঠানে লগইন করুন',
     signOut: 'লগআউট',
@@ -308,6 +310,35 @@ export interface AdmissionCycleDto {
   status: string;
 }
 
+export interface ImportRowOutcomeDto {
+  rowNumber: number;
+  studentNameEn: string;
+  status: string;
+  message?: string | null;
+  createdStudentId?: string | null;
+}
+
+export interface BulkImportResultDto {
+  batchId: string;
+  mode: string;
+  isIdempotentReplay: boolean;
+  totalRows: number;
+  validRows: number;
+  duplicateRows: number;
+  invalidRows: number;
+  importedCount: number;
+  rows: ImportRowOutcomeDto[];
+}
+
+export interface DuplicatePersonMatchDto {
+  personId: string;
+  studentId?: string | null;
+  nameEn: string;
+  dateOfBirth: string;
+  confidencePercent: number;
+  matchReason: string;
+}
+
 export const erpApi = {
   getBootstrapStatus: (base?: string) => apiJson<BootstrapStatusResponse>('/api/v1/bootstrap/status', undefined, base),
   getMe: (base?: string) => apiJson<UserProfileDto>('/api/v1/auth/me', undefined, base),
@@ -347,4 +378,19 @@ export const erpApi = {
     apiJson<StudentProfileDto[]>('/api/v1/people/students', undefined, base),
   listOpenAdmissionCycles: (base?: string) =>
     apiJson<AdmissionCycleDto[]>('/api/v1/admissions/cycles', undefined, base),
+  dryRunStudentImport: (branchId: string, wingId: string, idempotencyKey: string, csvContent: string, base?: string) =>
+    apiJson<BulkImportResultDto>('/api/v1/lifecycle/import/dry-run', {
+      method: 'POST',
+      body: JSON.stringify({ branchId, wingId, idempotencyKey, csvContent }),
+    }, base),
+  commitStudentImport: (branchId: string, wingId: string, idempotencyKey: string, csvContent: string, base?: string) =>
+    apiJson<BulkImportResultDto>('/api/v1/lifecycle/import/commit', {
+      method: 'POST',
+      body: JSON.stringify({ branchId, wingId, idempotencyKey, csvContent }),
+    }, base),
+  scanDuplicates: (nameEn: string, dateOfBirth: string, phoneE164: string, birthRegistrationNumber?: string, base?: string) =>
+    apiJson<DuplicatePersonMatchDto[]>('/api/v1/lifecycle/duplicates/scan', {
+      method: 'POST',
+      body: JSON.stringify({ nameEn, dateOfBirth, phoneE164, birthRegistrationNumber }),
+    }, base),
 };

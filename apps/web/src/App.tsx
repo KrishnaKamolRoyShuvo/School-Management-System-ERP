@@ -7,6 +7,7 @@ import {
   localizeDigits,
   translations,
   type AdmissionCycleDto,
+  type BulkImportResultDto,
   type HelpSearchResponse,
   type Language,
   type ReadinessResponse,
@@ -33,10 +34,11 @@ import {
   ShieldCheck,
   Sliders,
   Sun,
+  Upload,
   Users,
 } from 'lucide-react';
 
-type ActiveTab = 'diagnostics' | 'help' | 'admissions' | 'superadmin' | 'branches' | 'vault' | 'people';
+type ActiveTab = 'diagnostics' | 'help' | 'admissions' | 'lifecycle' | 'superadmin' | 'branches' | 'vault' | 'people';
 
 export function App() {
   const [language, setLanguage] = useState<Language>(() =>
@@ -76,6 +78,12 @@ export function App() {
   const [students, setStudents] = useState<StudentProfileDto[]>([]);
   const [admissionCycles, setAdmissionCycles] = useState<AdmissionCycleDto[]>([]);
   const [admissionsLoadError, setAdmissionsLoadError] = useState<boolean>(false);
+  const [importCsv, setImportCsv] = useState<string>(
+    'name_en,name_bn,date_of_birth,gender,blood_group,religion,address_en,address_bn,phone_e164,birth_reg_no\nArif Hasan,আরিফ হাসান,2014-02-10,Male,O+,Islam,Uttara,উত্তরা,+8801711112233,20141234567899001',
+  );
+  const [importIdemKey, setImportIdemKey] = useState<string>('ui-import-2026-01');
+  const [importPreview, setImportPreview] = useState<BulkImportResultDto | null>(null);
+  const [importError, setImportError] = useState<string | null>(null);
 
   const t = translations[language];
   const apiBase = import.meta.env.VITE_API_BASE_URL as string | undefined;
@@ -264,6 +272,20 @@ export function App() {
           >
             <ClipboardCheck className="h-4 w-4" aria-hidden="true" />
             <span>{t.navAdmissions}</span>
+          </button>
+
+          <button
+            type="button"
+            data-testid="nav-lifecycle"
+            onClick={() => setActiveTab('lifecycle')}
+            className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium ${
+              activeTab === 'lifecycle'
+                ? 'bg-blue-700 text-white'
+                : 'bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200'
+            }`}
+          >
+            <Upload className="h-4 w-4" aria-hidden="true" />
+            <span>{t.navLifecycle}</span>
           </button>
 
           {currentUser && (
@@ -787,6 +809,113 @@ export function App() {
                     </div>
                   </div>
                 ))}
+              </div>
+            )}
+          </section>
+        )}
+
+        {activeTab === 'lifecycle' && (
+          <section
+            data-testid="lifecycle-panel"
+            className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 space-y-4"
+          >
+            <div>
+              <h2 className="text-lg font-semibold">
+                {language === 'bn'
+                  ? 'শিক্ষার্থী প্রমোশন ও ইম্পোর্ট প্রিভিউ (Dry-Run & Commit)'
+                  : 'Student Lifecycle & Idempotent Bulk CSV Importer'}
+              </h2>
+              <p className="text-xs text-slate-600 dark:text-slate-300">
+                {language === 'bn'
+                  ? 'প্রথমে ড্রাই-রান যাচাই করে ডুপ্লিকেট বা ভুল তথ্য দেখে নিন; এরপর নিরাপদে চূড়ান্ত ইমপোর্ট করুন।'
+                  : 'Validate rows in Dry-Run mode first to spot existing duplicates or invalid birthdates before committing.'}
+              </p>
+            </div>
+
+            <div className="space-y-2">
+              <label htmlFor="import-idem-key" className="block text-xs font-medium text-slate-700 dark:text-slate-300">
+                {language === 'bn' ? 'আইডেমপোটেন্সি কী (Idempotency Key)' : 'Idempotency Key'}
+              </label>
+              <input
+                id="import-idem-key"
+                value={importIdemKey}
+                onChange={(e) => setImportIdemKey(e.target.value)}
+                className="w-full sm:w-80 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-sm font-mono"
+              />
+            </div>
+
+            <div className="space-y-2">
+              <label htmlFor="import-csv-input" className="block text-xs font-medium text-slate-700 dark:text-slate-300">
+                {language === 'bn' ? 'CSV / Excel ডাটা (UTF-8 বাংলা সমর্থিত)' : 'CSV Data (UTF-8 English + বাংলা)'}
+              </label>
+              <textarea
+                id="import-csv-input"
+                rows={4}
+                value={importCsv}
+                onChange={(e) => setImportCsv(e.target.value)}
+                className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-xs font-mono"
+              />
+            </div>
+
+            <div className="flex flex-wrap items-center gap-3">
+              <button
+                type="button"
+                disabled={!currentUser || !controlPlane?.branches?.[0] || !controlPlane?.wings?.[0]}
+                onClick={() => {
+                  const branchId = controlPlane?.branches?.[0]?.id;
+                  const wingId = controlPlane?.wings?.[0]?.id;
+                  if (!branchId || !wingId) return;
+                  setImportError(null);
+                  void erpApi
+                    .dryRunStudentImport(branchId, wingId, importIdemKey, importCsv, apiBase)
+                    .then(setImportPreview)
+                    .catch((err: Error) => setImportError(err.message));
+                }}
+                className="rounded-lg border border-blue-700 px-4 py-2 text-sm font-semibold text-blue-700 dark:text-blue-300 dark:border-blue-400 disabled:opacity-50"
+              >
+                {language === 'bn' ? 'ড্রাই-রান যাচাই' : 'Run Dry-Run Check'}
+              </button>
+
+              <button
+                type="button"
+                disabled={
+                  !currentUser ||
+                  !controlPlane?.branches?.[0] ||
+                  !controlPlane?.wings?.[0] ||
+                  !importPreview ||
+                  importPreview.validRows === 0
+                }
+                onClick={() => {
+                  const branchId = controlPlane?.branches?.[0]?.id;
+                  const wingId = controlPlane?.wings?.[0]?.id;
+                  if (!branchId || !wingId) return;
+                  setImportError(null);
+                  void erpApi
+                    .commitStudentImport(branchId, wingId, importIdemKey, importCsv, apiBase)
+                    .then(setImportPreview)
+                    .catch((err: Error) => setImportError(err.message));
+                }}
+                className="rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
+              >
+                {language === 'bn' ? 'চূড়ান্ত ইমপোর্ট সম্পন্ন করুন' : 'Commit Valid Rows'}
+              </button>
+
+              <span className="text-xs text-slate-600 dark:text-slate-300">
+                {!currentUser
+                  ? language === 'bn'
+                    ? 'ইমপোর্ট চালু করতে অনুমোদিত স্টাফ হিসেবে লগইন করুন।'
+                    : 'Sign in as an authorized administrator to execute dry-run & commit imports.'
+                  : !importPreview
+                    ? language === 'bn'
+                      ? 'চূড়ান্ত ইমপোর্ট বাটন চালু করতে আগে ড্রাই-রান যাচাই করুন।'
+                      : 'Complete a Dry-Run preview first to unlock Commit.'
+                    : `${importPreview.validRows} valid · ${importPreview.duplicateRows} duplicate · ${importPreview.invalidRows} invalid`}
+              </span>
+            </div>
+
+            {importError && (
+              <div role="alert" className="rounded-lg border border-rose-400 p-3 text-sm text-rose-700 dark:text-rose-300">
+                {importError}
               </div>
             )}
           </section>

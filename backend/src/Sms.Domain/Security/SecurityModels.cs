@@ -25,6 +25,7 @@ public static class PermissionCodes
     public const string BranchesCreateAndCode = "branches.create_and_code";
     public const string AcademicsStructureManage = "academics.structure.manage";
     public const string AdmissionManage = "admission.manage";
+    public const string StudentsLifecycleManage = "students.lifecycle.manage";
     public const string FinanceFormsManage = "finance.forms.manage";
     public const string FinanceArchiveView = "finance.archive.view";
     public const string HelpRead = "help.read";
