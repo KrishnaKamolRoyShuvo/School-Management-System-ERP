@@ -36,21 +36,44 @@ public sealed class SmsDbContext(DbContextOptions<SmsDbContext> options) : DbCon
     }
 
     /// <summary>
-    /// Ensures all 12 bounded PostgreSQL schemas and Stage-1/P2 DDL invariants exist.
+    /// Ensures all 12 bounded PostgreSQL schemas and Stage-1/P2/P3+ DDL invariants exist.
+    /// Serialized with a PostgreSQL session advisory lock so multiple API instances booting
+    /// concurrently against a shared database never collide on DDL statements.
     /// </summary>
     public async Task EnsureBoundedSchemasCreatedAsync(CancellationToken cancellationToken = default)
     {
-        foreach (var schema in DatabaseSchemas.All)
+        await using var conn = new Npgsql.NpgsqlConnection(Database.GetConnectionString());
+        await conn.OpenAsync(cancellationToken);
+
+        await using (var lockCmd = new Npgsql.NpgsqlCommand(
+            "SELECT pg_advisory_lock(hashtext('sms_erp_schema_bootstrap_v1'));", conn))
         {
-            // Schema names come strictly from the compile-time DatabaseSchemas.All whitelist
-            var sql = $"CREATE SCHEMA IF NOT EXISTS \"{schema}\";";
-            await Database.ExecuteSqlRawAsync(sql, cancellationToken);
+            await lockCmd.ExecuteNonQueryAsync(cancellationToken);
         }
 
-        await ApplyEmbeddedSchemaScriptsIfPresentAsync(cancellationToken);
+        try
+        {
+            foreach (var schema in DatabaseSchemas.All)
+            {
+                // Schema names come strictly from the compile-time DatabaseSchemas.All whitelist
+                await using var schemaCmd = new Npgsql.NpgsqlCommand(
+                    $"CREATE SCHEMA IF NOT EXISTS \"{schema}\";", conn);
+                await schemaCmd.ExecuteNonQueryAsync(cancellationToken);
+            }
+
+            await ApplyEmbeddedSchemaScriptsIfPresentAsync(conn, cancellationToken);
+        }
+        finally
+        {
+            await using var unlockCmd = new Npgsql.NpgsqlCommand(
+                "SELECT pg_advisory_unlock(hashtext('sms_erp_schema_bootstrap_v1'));", conn);
+            await unlockCmd.ExecuteNonQueryAsync(cancellationToken);
+        }
     }
 
-    private async Task ApplyEmbeddedSchemaScriptsIfPresentAsync(CancellationToken cancellationToken)
+    private static async Task ApplyEmbeddedSchemaScriptsIfPresentAsync(
+        Npgsql.NpgsqlConnection conn,
+        CancellationToken cancellationToken)
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
         while (dir is not null && !Directory.Exists(Path.Combine(dir.FullName, "database", "schema")))
@@ -62,9 +85,6 @@ public sealed class SmsDbContext(DbContextOptions<SmsDbContext> options) : DbCon
             return;
 
         var schemaDir = Path.Combine(dir.FullName, "database", "schema");
-        await using var conn = new Npgsql.NpgsqlConnection(Database.GetConnectionString());
-        await conn.OpenAsync(cancellationToken);
-
         foreach (var file in Directory.GetFiles(schemaDir, "*.sql").OrderBy(f => f, StringComparer.Ordinal))
         {
             var ddl = await File.ReadAllTextAsync(file, cancellationToken);
