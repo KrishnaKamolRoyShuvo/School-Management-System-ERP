@@ -6,6 +6,7 @@ import {
   formatDocumentNumber,
   localizeDigits,
   translations,
+  type AdmissionCycleDto,
   type HelpSearchResponse,
   type Language,
   type ReadinessResponse,
@@ -21,6 +22,7 @@ import {
   BookOpen,
   Building2,
   CheckCircle2,
+  ClipboardCheck,
   Globe,
   Lock,
   LogOut,
@@ -34,7 +36,7 @@ import {
   Users,
 } from 'lucide-react';
 
-type ActiveTab = 'diagnostics' | 'help' | 'superadmin' | 'branches' | 'vault' | 'people';
+type ActiveTab = 'diagnostics' | 'help' | 'admissions' | 'superadmin' | 'branches' | 'vault' | 'people';
 
 export function App() {
   const [language, setLanguage] = useState<Language>(() =>
@@ -72,6 +74,8 @@ export function App() {
   const [helpQuery, setHelpQuery] = useState('');
   const [helpResults, setHelpResults] = useState<HelpSearchResponse | null>(null);
   const [students, setStudents] = useState<StudentProfileDto[]>([]);
+  const [admissionCycles, setAdmissionCycles] = useState<AdmissionCycleDto[]>([]);
+  const [admissionsLoadError, setAdmissionsLoadError] = useState<boolean>(false);
 
   const t = translations[language];
   const apiBase = import.meta.env.VITE_API_BASE_URL as string | undefined;
@@ -239,6 +243,27 @@ export function App() {
           >
             <BookOpen className="h-4 w-4" aria-hidden="true" />
             <span>{t.navHelp}</span>
+          </button>
+
+          <button
+            type="button"
+            data-testid="nav-admissions"
+            onClick={() => {
+              setActiveTab('admissions');
+              setAdmissionsLoadError(false);
+              void erpApi
+                .listOpenAdmissionCycles(apiBase)
+                .then(setAdmissionCycles)
+                .catch(() => setAdmissionsLoadError(true));
+            }}
+            className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium ${
+              activeTab === 'admissions'
+                ? 'bg-blue-700 text-white'
+                : 'bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200'
+            }`}
+          >
+            <ClipboardCheck className="h-4 w-4" aria-hidden="true" />
+            <span>{t.navAdmissions}</span>
           </button>
 
           {currentUser && (
@@ -680,6 +705,85 @@ export function App() {
                     <div className="font-semibold">{language === 'bn' ? st.nameBn : st.nameEn}</div>
                     <div className="text-xs text-slate-600 dark:text-slate-300 mt-1">
                       {st.gender} · {st.bloodGroup} · {st.status}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+        )}
+
+        {activeTab === 'admissions' && (
+          <section
+            data-testid="admissions-panel"
+            className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 space-y-4"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="text-lg font-semibold">
+                  {language === 'bn'
+                    ? 'ভর্তি পোর্টাল ও আসন সংরক্ষণ (Concurrency-Safe)'
+                    : 'Admission Portal & Live Seat Availability'}
+                </h2>
+                <p className="text-xs text-slate-600 dark:text-slate-300">
+                  {language === 'bn'
+                    ? 'প্রতিটি আসন ডাটাবেজ-স্তরের লক দিয়ে সুরক্ষিত — কখনোই নির্ধারিত আসনের বেশি ভর্তি হবে না।'
+                    : 'Every seat hold is protected by PostgreSQL advisory locks and triggers to guarantee zero overbooking.'}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setAdmissionsLoadError(false);
+                  void erpApi
+                    .listOpenAdmissionCycles(apiBase)
+                    .then(setAdmissionCycles)
+                    .catch(() => setAdmissionsLoadError(true));
+                }}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 dark:border-slate-700 px-3 py-1.5 text-sm font-medium"
+              >
+                <RefreshCw className="h-4 w-4" aria-hidden="true" />
+                <span>{language === 'bn' ? 'রিফ্রেশ করুন' : 'Refresh'}</span>
+              </button>
+            </div>
+
+            {admissionsLoadError ? (
+              <div
+                role="alert"
+                className="rounded-lg border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/40 p-4 text-sm text-amber-900 dark:text-amber-200"
+              >
+                {t.statusUnreachableTitle} — {t.statusUnreachableBody}
+              </div>
+            ) : admissionCycles.length === 0 ? (
+              <p className="text-sm text-slate-600 dark:text-slate-300">
+                {language === 'bn'
+                  ? 'বর্তমানে কোনো উন্মুক্ত ভর্তি চক্র নেই। অ্যাডমিন প্যানেল থেকে নতুন ভর্তি চক্র চালু করুন।'
+                  : 'No open admission cycles right now. Administrators can open a cycle via /api/v1/admissions/cycles.'}
+              </p>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {admissionCycles.map((cycle) => (
+                  <div
+                    key={cycle.cycleId}
+                    className="rounded-lg border border-slate-200 dark:border-slate-800 p-4 space-y-2"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-mono text-xs font-semibold text-blue-700 dark:text-blue-300">
+                        {cycle.code}
+                      </span>
+                      <span className="rounded-full bg-emerald-100 dark:bg-emerald-950/60 px-2.5 py-0.5 text-xs font-medium text-emerald-800 dark:text-emerald-200">
+                        {cycle.genderPolicy}
+                      </span>
+                    </div>
+                    <h3 className="text-base font-semibold">
+                      {language === 'bn' ? cycle.nameBn : cycle.nameEn}
+                    </h3>
+                    <div className="text-sm text-slate-700 dark:text-slate-300">
+                      {language === 'bn' ? 'ফাঁকা আসন:' : 'Available Seats:'}{' '}
+                      <strong>
+                        {localizeDigits(String(cycle.availableSeats), language)} /{' '}
+                        {localizeDigits(String(cycle.seatCapacity), language)}
+                      </strong>
                     </div>
                   </div>
                 ))}

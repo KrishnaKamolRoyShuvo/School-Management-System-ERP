@@ -24,6 +24,7 @@ public static class PermissionCodes
     public const string SecurityUsersDisableLocal = "security.users.disable_local";
     public const string BranchesCreateAndCode = "branches.create_and_code";
     public const string AcademicsStructureManage = "academics.structure.manage";
+    public const string AdmissionManage = "admission.manage";
     public const string FinanceFormsManage = "finance.forms.manage";
     public const string FinanceArchiveView = "finance.archive.view";
     public const string HelpRead = "help.read";

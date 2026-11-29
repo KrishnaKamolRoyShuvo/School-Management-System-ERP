@@ -4,6 +4,11 @@ All notable changes to this project are documented in this file.
 
 ## [Unreleased]
 
+### Added — Phase P4 (Concurrency-Safe Admission & Merit-List Engine)
+- Added Phase P4 PostgreSQL schema (`database/schema/04_p4_admission_engine.sql`) with `admission_cycles`, `applications`, `seat_holds`, `guardian_onboarding_codes`, blind-index duplicate-application protection, and `trg_prevent_admission_seat_overbooking`.
+- Implemented `AdmissionEligibilityEvaluator`, deterministic `MeritListRanker`, and `AdmissionService` (`pg_advisory_xact_lock` + `FOR UPDATE` seat holds, stale-hold expiry + waitlist promotion, idempotent confirmation, sibling guardian matching, and SHA-256 hashed expiring onboarding codes).
+- Added Admission API endpoints (`/api/v1/admissions/*`), bilingual Light/Dark Admissions web portal tab, FsCheck property tests, real PostgreSQL integration tests, and 50-way seat-storm (`CON-01`) + 15-way confirmation-storm (`CON-02`) concurrency tests.
+
 ### Added — Phase P3 (People, Guardians, Secure Uploads & Class 9–12 Academic Structure)
 - Added Phase P3 PostgreSQL schema (`database/schema/03_p3_people_and_academics.sql`) with `people` and `academics` tables, `trg_max_two_active_guardians`, `ux_one_active_enrollment_per_session`, and blind-hash unique PII indexes.
 - Implemented `PeopleService` (AES-256-GCM encrypted NID/BCN + HMAC blind-index duplicate detection, max-2 guardian links with legal guardian replacement, audited 5 Guardian Access Flags, employee profiles, magic-byte validated private document upload/download) and `AcademicsService` (sessions, classes 1–12, shifts, sections, enrollments, and configurable Class 9–12 group change).

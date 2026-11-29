@@ -212,6 +212,7 @@ export const translations = {
     navBranches: 'Branches',
     navVault: 'Security Vault',
     navHelp: 'User Guide',
+    navAdmissions: 'Admissions',
     navPeople: 'Students & People',
     signInTitle: 'Sign In to Your Institution',
     signOut: 'Sign Out',
@@ -243,6 +244,7 @@ export const translations = {
     navBranches: 'শাখা ডিরেক্টরি',
     navVault: 'সিকিউরিটি ভল্ট',
     navHelp: 'ব্যবহার নির্দেশিকা',
+    navAdmissions: 'ভর্তি পোর্টাল',
     navPeople: 'শিক্ষার্থী ও অভিভাবক',
     signInTitle: 'প্রতিষ্ঠানে লগইন করুন',
     signOut: 'লগআউট',
@@ -292,6 +294,20 @@ export async function fetchSystemReadiness(apiBaseUrl?: string): Promise<Readine
   return data;
 }
 
+export interface AdmissionCycleDto {
+  cycleId: string;
+  branchId: string;
+  code: string;
+  nameEn: string;
+  nameBn: string;
+  seatCapacity: number;
+  occupiedSeats: number;
+  availableSeats: number;
+  seatHoldTtlMinutes: number;
+  genderPolicy: string;
+  status: string;
+}
+
 export const erpApi = {
   getBootstrapStatus: (base?: string) => apiJson<BootstrapStatusResponse>('/api/v1/bootstrap/status', undefined, base),
   getMe: (base?: string) => apiJson<UserProfileDto>('/api/v1/auth/me', undefined, base),
@@ -329,4 +345,6 @@ export const erpApi = {
     apiJson<HelpSearchResponse>(`/api/v1/help/search?q=${encodeURIComponent(q)}`, undefined, base),
   listStudents: (base?: string) =>
     apiJson<StudentProfileDto[]>('/api/v1/people/students', undefined, base),
+  listOpenAdmissionCycles: (base?: string) =>
+    apiJson<AdmissionCycleDto[]>('/api/v1/admissions/cycles', undefined, base),
 };
