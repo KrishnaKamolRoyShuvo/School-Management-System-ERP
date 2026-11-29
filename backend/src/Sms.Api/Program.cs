@@ -2,9 +2,12 @@ using Microsoft.EntityFrameworkCore;
 using Sms.Api.Middleware;
 using Sms.Application.Common.Interfaces;
 using Sms.Application.Health;
+using Sms.Application.People;
 using Sms.Application.Security;
 using Sms.Domain.Common;
+using Sms.Infrastructure.Academics;
 using Sms.Infrastructure.Foundation;
+using Sms.Infrastructure.People;
 using Sms.Infrastructure.Persistence;
 using Sms.Infrastructure.Security;
 
@@ -33,6 +36,8 @@ builder.Services.AddScoped<IBootstrapService, FoundationBootstrapService>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<ISuperAdminService, SuperAdminControlPlaneService>();
 builder.Services.AddScoped<IHelpSearchService, HelpSearchService>();
+builder.Services.AddScoped<IPeopleService, PeopleService>();
+builder.Services.AddScoped<IAcademicsService, AcademicsService>();
 builder.Services.AddScoped<IDatabaseReadinessProbe, PostgresReadinessProbe>();
 builder.Services.AddScoped<ISystemHealthService, SystemHealthService>();
 

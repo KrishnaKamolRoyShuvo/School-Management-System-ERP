@@ -4,6 +4,11 @@ All notable changes to this project are documented in this file.
 
 ## [Unreleased]
 
+### Added — Phase P3 (People, Guardians, Secure Uploads & Class 9–12 Academic Structure)
+- Added Phase P3 PostgreSQL schema (`database/schema/03_p3_people_and_academics.sql`) with `people` and `academics` tables, `trg_max_two_active_guardians`, `ux_one_active_enrollment_per_session`, and blind-hash unique PII indexes.
+- Implemented `PeopleService` (AES-256-GCM encrypted NID/BCN + HMAC blind-index duplicate detection, max-2 guardian links with legal guardian replacement, audited 5 Guardian Access Flags, employee profiles, magic-byte validated private document upload/download) and `AcademicsService` (sessions, classes 1–12, shifts, sections, enrollments, and configurable Class 9–12 group change).
+- Added P3 Web UI tab and full Unit, Real PostgreSQL 16 Security, and Concurrency test suites.
+
 ### Added — Phase P2 (Foundation, 2FA Auth, Super Admin Control Plane & Security Vault)
 - Added Phase P2 PostgreSQL schema (`database/schema/02_p2_foundation_and_security.sql`) for institutions, wings, 4-letter branches, feature switches, Maker-Checker approval rules, encrypted integration configs, 2FA user accounts, unified Web/Mobile sessions, and onboarding states.
 - Implemented `Pbkdf2PasswordHasher`, `Rfc6238TotpService` (offline 6-digit TOTP), `AesGcmFieldEncryptionService`, `JwtTokenService` (with single-use refresh token rotation & replay family revocation), `FoundationBootstrapService`, `SuperAdminControlPlaneService`, and `HelpSearchService` (3-tier `pg_trgm`).

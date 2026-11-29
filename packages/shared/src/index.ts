@@ -137,6 +137,22 @@ export interface HelpSearchItemDto {
   matchTier: 'Exact' | 'Close' | 'Related';
 }
 
+export interface StudentProfileDto {
+  studentId: string;
+  personId: string;
+  branchId: string;
+  wingId: string;
+  studentCode: string;
+  nameEn: string;
+  nameBn: string;
+  dateOfBirth: string;
+  gender: string;
+  bloodGroup: string;
+  religion: string;
+  phoneE164: string;
+  status: string;
+}
+
 export interface HelpSearchResponse {
   exactMatches: HelpSearchItemDto[];
   closeMatches: HelpSearchItemDto[];
@@ -196,6 +212,7 @@ export const translations = {
     navBranches: 'Branches',
     navVault: 'Security Vault',
     navHelp: 'User Guide',
+    navPeople: 'Students & People',
     signInTitle: 'Sign In to Your Institution',
     signOut: 'Sign Out',
     helpSearchPlaceholder: 'Search guides (e.g. fee, beton, cashback, 2FA)...',
@@ -226,6 +243,7 @@ export const translations = {
     navBranches: 'শাখা ডিরেক্টরি',
     navVault: 'সিকিউরিটি ভল্ট',
     navHelp: 'ব্যবহার নির্দেশিকা',
+    navPeople: 'শিক্ষার্থী ও অভিভাবক',
     signInTitle: 'প্রতিষ্ঠানে লগইন করুন',
     signOut: 'লগআউট',
     helpSearchPlaceholder: 'সহায়তা খুঁজুন (যেমন: বেতন, ক্যাশব্যাক, 2FA)...',
@@ -309,4 +327,6 @@ export const erpApi = {
     apiJson<VaultIntegrityResultDto>('/api/v1/superadmin/integrity/verify', { method: 'POST' }, base),
   searchHelp: (q: string, base?: string) =>
     apiJson<HelpSearchResponse>(`/api/v1/help/search?q=${encodeURIComponent(q)}`, undefined, base),
+  listStudents: (base?: string) =>
+    apiJson<StudentProfileDto[]>('/api/v1/people/students', undefined, base),
 };

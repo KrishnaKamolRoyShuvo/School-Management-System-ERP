@@ -10,6 +10,7 @@ import {
   type Language,
   type ReadinessResponse,
   type SuperAdminControlPlaneDto,
+  type StudentProfileDto,
   type ThemeMode,
   type UserProfileDto,
   type VaultAuditEntryDto,
@@ -30,9 +31,10 @@ import {
   ShieldCheck,
   Sliders,
   Sun,
+  Users,
 } from 'lucide-react';
 
-type ActiveTab = 'diagnostics' | 'help' | 'superadmin' | 'branches' | 'vault';
+type ActiveTab = 'diagnostics' | 'help' | 'superadmin' | 'branches' | 'vault' | 'people';
 
 export function App() {
   const [language, setLanguage] = useState<Language>(() =>
@@ -69,6 +71,7 @@ export function App() {
   // Help search state
   const [helpQuery, setHelpQuery] = useState('');
   const [helpResults, setHelpResults] = useState<HelpSearchResponse | null>(null);
+  const [students, setStudents] = useState<StudentProfileDto[]>([]);
 
   const t = translations[language];
   const apiBase = import.meta.env.VITE_API_BASE_URL as string | undefined;
@@ -270,6 +273,22 @@ export function App() {
               >
                 <Building2 className="h-4 w-4" aria-hidden="true" />
                 <span>{t.navBranches}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveTab('people');
+                  void erpApi.listStudents(apiBase).then(setStudents).catch(() => {});
+                }}
+                className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium ${
+                  activeTab === 'people'
+                    ? 'bg-blue-700 text-white'
+                    : 'bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200'
+                }`}
+              >
+                <Users className="h-4 w-4" aria-hidden="true" />
+                <span>{t.navPeople}</span>
               </button>
 
               <button
@@ -643,6 +662,29 @@ export function App() {
                 Add Branch
               </button>
             </form>
+          </section>
+        )}
+
+        {activeTab === 'people' && (
+          <section className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 space-y-4">
+            <h2 className="text-lg font-semibold">{t.navPeople}</h2>
+            {students.length === 0 ? (
+              <p className="text-sm text-slate-600 dark:text-slate-300">
+                No students registered in your branch scope yet.
+              </p>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                {students.map((st) => (
+                  <div key={st.studentId} className="rounded-lg border border-slate-200 dark:border-slate-800 p-4">
+                    <div className="font-mono text-xs text-blue-700 dark:text-blue-300">{st.studentCode}</div>
+                    <div className="font-semibold">{language === 'bn' ? st.nameBn : st.nameEn}</div>
+                    <div className="text-xs text-slate-600 dark:text-slate-300 mt-1">
+                      {st.gender} · {st.bloodGroup} · {st.status}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
           </section>
         )}
 
