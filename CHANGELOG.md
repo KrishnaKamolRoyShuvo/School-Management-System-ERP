@@ -1,0 +1,22 @@
+# Changelog
+
+All notable changes to this project are documented in this file.
+
+## [Unreleased]
+
+### Added — Phase P2 (Foundation, 2FA Auth, Super Admin Control Plane & Security Vault)
+- Added Phase P2 PostgreSQL schema (`database/schema/02_p2_foundation_and_security.sql`) for institutions, wings, 4-letter branches, feature switches, Maker-Checker approval rules, encrypted integration configs, 2FA user accounts, unified Web/Mobile sessions, and onboarding states.
+- Implemented `Pbkdf2PasswordHasher`, `Rfc6238TotpService` (offline 6-digit TOTP), `AesGcmFieldEncryptionService`, `JwtTokenService` (with single-use refresh token rotation & replay family revocation), `FoundationBootstrapService`, `SuperAdminControlPlaneService`, and `HelpSearchService` (3-tier `pg_trgm`).
+- Added Web UI navigation shell for Diagnostics, Bilingual 3-Tier Help Search, 2FA Login, Super Admin Control Plane, Branch Directory, and Step-Up Security Vault + Integrity Verifier.
+
+### Added — Phase P1 (Database Triggers, Technical Spikes & Full Autonomous Testing Stack)
+- Added Stage-1 PostgreSQL 16 DDL (`database/schema/01_stage1_foundation_and_invariants.sql`) with `DEFERRABLE INITIALLY DEFERRED` double-entry balance triggers (`INV-01`), immutability triggers (`INV-02`, `D-043`), single-paid-Admission-Fee partial unique index (`INV-13`), `pg_trgm` 3-tier fuzzy Bangla/English search, and `FOR UPDATE SKIP LOCKED` job queues.
+- Implemented and verified all 4 technical spikes: `BanglaReceiptPdfGenerator` (`QuestPDF` HarfBuzz/SkiaSharp + `QRCoder` HMAC QR + bundled OFL `NotoSansBengali.ttf`), `PostgresDurableJobQueue`, `OutboxSyncCoordinator` (One-Owner conflict queue + post-restore counter jump), and `TamperEvidentVaultService` (`AES-256-GCM` + `SHA-256` hash chaining).
+- Wired full-spectrum autonomous verification tools: `NetArchTest.Rules`, `FsCheck.Xunit`, `Testcontainers.PostgreSql`, `Respawn`, `Bogus`, `NBomber` + Grafana `k6`, `Stryker.NET` manifest, `ESLint v9 + jsx-a11y`, `Prettier`, `Vitest + fast-check + V8 coverage`, and `Playwright + @axe-core/playwright` API/layout/WCAG suites.
+
+### Added — Phase P0 (Repository & Monorepo Foundation)
+- Configured monorepo workspace (`packages/shared`, `apps/web`, `apps/mobile`) and `.NET 10` Clean Architecture solution (`Sms.Domain`, `Sms.Application`, `Sms.Infrastructure`, `Sms.Contracts`, `Sms.Api`).
+- Added `/api/v1/health/live` and `/api/v1/health/ready` endpoints with real PostgreSQL connectivity probes, node topology metadata, and RFC 9457 Problem Details error handling.
+- Added `UUIDv7` entity base primitives, `Asia/Dhaka` business-date clock utility, and shared bilingual (`English` & `বাংলা`) numeral/date formatting utilities.
+- Set up automated test suites across unit (`Sms.UnitTests`), real PostgreSQL integration (`Sms.IntegrationTests`), concurrency (`Sms.ConcurrencyTests`), frontend components (`Vitest`), and multi-viewport Light/Dark bilingual layout verification (`Playwright`).
+- Added `docker-compose.yml` (`dev` and `two-node` profiles) and GitHub Actions CI pipeline.

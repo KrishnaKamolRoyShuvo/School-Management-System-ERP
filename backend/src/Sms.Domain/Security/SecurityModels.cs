@@ -1,0 +1,59 @@
+namespace Sms.Domain.Security;
+
+public enum TwoFactorChannel
+{
+    AuthenticatorTotp = 1,
+    SmsAndTotp = 2,
+    EmailAndTotp = 3
+}
+
+public enum ApprovalRuleMode
+{
+    SingleAuthorized = 1,
+    AlwaysTwoPerson = 2,
+    TwoPersonAboveThreshold = 3
+}
+
+public static class PermissionCodes
+{
+    public const string SuperAdminTopologyManage = "superadmin.topology.manage";
+    public const string SuperAdminFeaturesManage = "superadmin.features.manage";
+    public const string SuperAdminIntegrationsManage = "superadmin.integrations.manage";
+    public const string SecurityVaultUnlock = "security.vault.unlock";
+    public const string SecurityUsersManage2Fa = "security.users.manage_2fa";
+    public const string SecurityUsersDisableLocal = "security.users.disable_local";
+    public const string BranchesCreateAndCode = "branches.create_and_code";
+    public const string AcademicsStructureManage = "academics.structure.manage";
+    public const string FinanceFormsManage = "finance.forms.manage";
+    public const string FinanceArchiveView = "finance.archive.view";
+    public const string HelpRead = "help.read";
+}
+
+public static class RoleCodes
+{
+    public const string SuperAdmin = "SUPER_ADMIN";
+    public const string Owner = "OWNER";
+    public const string Auditor = "AUDITOR";
+    public const string InstitutionAdmin = "INSTITUTION_ADMIN";
+    public const string BranchAdmin = "BRANCH_ADMIN";
+}
+
+/// <summary>
+/// Evaluates whether a sensitive action requires a second approver under the configured rule.
+/// </summary>
+public static class MakerCheckerEvaluator
+{
+    public static bool RequiresSecondApprover(
+        ApprovalRuleMode mode,
+        decimal? thresholdBdt,
+        decimal? transactionAmountBdt)
+    {
+        return mode switch
+        {
+            ApprovalRuleMode.AlwaysTwoPerson => true,
+            ApprovalRuleMode.TwoPersonAboveThreshold =>
+                thresholdBdt is null || (transactionAmountBdt ?? 0m) >= thresholdBdt.Value,
+            _ => false
+        };
+    }
+}

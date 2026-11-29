@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\Sms.Domain\Sms.Domain.csproj" />
+    <ProjectReference Include="..\Sms.Contracts\Sms.Contracts.csproj" />
+  </ItemGroup>
+</Project>

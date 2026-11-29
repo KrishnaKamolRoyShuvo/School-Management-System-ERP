@@ -1,0 +1,145 @@
+using Microsoft.EntityFrameworkCore;
+using Sms.Api.Middleware;
+using Sms.Application.Common.Interfaces;
+using Sms.Application.Health;
+using Sms.Application.Security;
+using Sms.Domain.Common;
+using Sms.Infrastructure.Foundation;
+using Sms.Infrastructure.Persistence;
+using Sms.Infrastructure.Security;
+
+LoadDotEnvIfPresent();
+
+var builder = WebApplication.CreateBuilder(args);
+
+builder.Services.AddControllers();
+builder.Services.AddOpenApi();
+
+var connectionString = PostgresConnectionResolver.Resolve(builder.Configuration);
+builder.Services.AddDbContext<SmsDbContext>(options =>
+{
+    options.UseNpgsql(connectionString);
+});
+
+builder.Services.AddSingleton<IBusinessClock, DhakaBusinessClock>();
+builder.Services.AddSingleton<INodeConfiguration, EnvironmentNodeConfiguration>();
+builder.Services.AddSingleton<IPasswordHasher, Pbkdf2PasswordHasher>();
+builder.Services.AddSingleton<ITotpService, Rfc6238TotpService>();
+builder.Services.AddSingleton<AesGcmFieldEncryptionService>();
+builder.Services.AddSingleton<IFieldEncryptionService>(sp => sp.GetRequiredService<AesGcmFieldEncryptionService>());
+builder.Services.AddSingleton<JwtTokenService>();
+builder.Services.AddScoped<ICurrentUserContext, HttpCurrentUserContext>();
+builder.Services.AddScoped<IBootstrapService, FoundationBootstrapService>();
+builder.Services.AddScoped<IAuthService, AuthService>();
+builder.Services.AddScoped<ISuperAdminService, SuperAdminControlPlaneService>();
+builder.Services.AddScoped<IHelpSearchService, HelpSearchService>();
+builder.Services.AddScoped<IDatabaseReadinessProbe, PostgresReadinessProbe>();
+builder.Services.AddScoped<ISystemHealthService, SystemHealthService>();
+
+var allowedOrigins = (builder.Configuration["CORS_ALLOWED_ORIGINS"] ?? "http://localhost:5173,http://127.0.0.1:5173")
+    .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
+builder.Services.AddCors(options =>
+{
+    options.AddDefaultPolicy(policy =>
+    {
+        policy.WithOrigins(allowedOrigins)
+              .AllowAnyHeader()
+              .AllowAnyMethod()
+              .AllowCredentials();
+    });
+});
+
+var app = builder.Build();
+
+if (!app.Environment.IsEnvironment("Testing"))
+{
+    using var scope = app.Services.CreateScope();
+    var logger = scope.ServiceProvider.GetRequiredService<ILogger<Program>>();
+    var db = scope.ServiceProvider.GetRequiredService<SmsDbContext>();
+
+    const int maxAttempts = 5;
+    for (var attempt = 1; attempt <= maxAttempts; attempt++)
+    {
+        try
+        {
+            await db.EnsureBoundedSchemasCreatedAsync();
+            logger.LogInformation("Verified PostgreSQL bounded schemas on startup.");
+            break;
+        }
+        catch (Exception ex) when (attempt < maxAttempts)
+        {
+            logger.LogWarning(ex, "PostgreSQL startup check attempt {Attempt}/{Max} failed; retrying in 2s.", attempt, maxAttempts);
+            await Task.Delay(TimeSpan.FromSeconds(2));
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "PostgreSQL unavailable at startup; API started in degraded readiness state.");
+        }
+    }
+}
+
+app.UseMiddleware<ApiExceptionMiddleware>();
+app.UseRouting();
+
+if (app.Environment.IsDevelopment())
+{
+    app.MapOpenApi();
+}
+
+app.UseCors();
+app.UseMiddleware<SessionAuthenticationMiddleware>();
+app.MapControllers();
+
+app.MapGet("/", () => Results.Ok(new
+{
+    service = "School Management System ERP API",
+    version = "v1",
+    status = "Online",
+    health = new
+    {
+        live = "/api/v1/health/live",
+        ready = "/api/v1/health/ready"
+    }
+}));
+
+app.Run();
+
+static void LoadDotEnvIfPresent()
+{
+    var dir = new DirectoryInfo(Directory.GetCurrentDirectory());
+    while (dir is not null)
+    {
+        var candidate = Path.Combine(dir.FullName, ".env.local");
+        if (!File.Exists(candidate))
+        {
+            candidate = Path.Combine(dir.FullName, ".env");
+        }
+
+        if (File.Exists(candidate))
+        {
+            foreach (var rawLine in File.ReadAllLines(candidate))
+            {
+                var line = rawLine.Trim();
+                if (string.IsNullOrEmpty(line) || line.StartsWith('#'))
+                    continue;
+
+                var sepIndex = line.IndexOf('=');
+                if (sepIndex <= 0)
+                    continue;
+
+                var key = line[..sepIndex].Trim();
+                var value = line[(sepIndex + 1)..].Trim().Trim('"', '\'');
+                if (string.IsNullOrEmpty(Environment.GetEnvironmentVariable(key)))
+                {
+                    Environment.SetEnvironmentVariable(key, value);
+                }
+            }
+            break;
+        }
+
+        dir = dir.Parent;
+    }
+}
+
+public partial class Program;

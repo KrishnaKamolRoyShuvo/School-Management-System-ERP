@@ -1,0 +1,25 @@
+import { expect, test } from '@playwright/test';
+import {
+  assertLayoutAndAccessibilityClean,
+  STANDARD_VIEWPORTS,
+} from './helpers/assertLayoutClean';
+
+test.describe('P2 Navigation, Help Center & Dark-Mode WCAG Verification', () => {
+  test('E2E_P2_UserGuideTabRendersCleanlyInLightAndDarkModes', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.getByTestId('readiness-panel')).toBeVisible();
+
+    await page.getByTestId('nav-help').click();
+    await expect(page.getByRole('searchbox')).toBeVisible();
+
+    for (const vp of [STANDARD_VIEWPORTS[0], STANDARD_VIEWPORTS[3]]) {
+      await page.setViewportSize({ width: vp.width, height: vp.height });
+      await assertLayoutAndAccessibilityClean(page, `p2-help-${vp.name}-light`);
+
+      await page.getByTestId('theme-toggle').click();
+      await assertLayoutAndAccessibilityClean(page, `p2-help-${vp.name}-dark`);
+
+      await page.getByTestId('theme-toggle').click();
+    }
+  });
+});

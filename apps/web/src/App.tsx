@@ -1,0 +1,727 @@
+import { useCallback, useEffect, useState } from 'react';
+import {
+  erpApi,
+  fetchSystemReadiness,
+  formatCurrencyBdt,
+  formatDocumentNumber,
+  localizeDigits,
+  translations,
+  type HelpSearchResponse,
+  type Language,
+  type ReadinessResponse,
+  type SuperAdminControlPlaneDto,
+  type ThemeMode,
+  type UserProfileDto,
+  type VaultAuditEntryDto,
+  type VaultIntegrityResultDto,
+} from '@sms/shared';
+import {
+  AlertCircle,
+  BookOpen,
+  Building2,
+  CheckCircle2,
+  Globe,
+  Lock,
+  LogOut,
+  Moon,
+  RefreshCw,
+  Search,
+  Server,
+  ShieldCheck,
+  Sliders,
+  Sun,
+} from 'lucide-react';
+
+type ActiveTab = 'diagnostics' | 'help' | 'superadmin' | 'branches' | 'vault';
+
+export function App() {
+  const [language, setLanguage] = useState<Language>(() =>
+    localStorage.getItem('sms_lang') === 'bn' ? 'bn' : 'en',
+  );
+  const [theme, setTheme] = useState<ThemeMode>(() =>
+    localStorage.getItem('sms_theme') === 'dark' ? 'dark' : 'light',
+  );
+  const [activeTab, setActiveTab] = useState<ActiveTab>('diagnostics');
+  const [readiness, setReadiness] = useState<ReadinessResponse | null>(null);
+  const [loading, setLoading] = useState<boolean>(true);
+  const [networkError, setNetworkError] = useState<boolean>(false);
+
+  // Auth & Super Admin state
+  const [currentUser, setCurrentUser] = useState<UserProfileDto | null>(null);
+  const [username, setUsername] = useState('');
+  const [password, setPassword] = useState('');
+  const [pending2FaSession, setPending2FaSession] = useState<string | null>(null);
+  const [totpCode, setTotpCode] = useState('');
+  const [authError, setAuthError] = useState<string | null>(null);
+
+  const [controlPlane, setControlPlane] = useState<SuperAdminControlPlaneDto | null>(null);
+  const [newBranchCode, setNewBranchCode] = useState('');
+  const [newBranchEn, setNewBranchEn] = useState('');
+  const [newBranchBn, setNewBranchBn] = useState('');
+
+  // Vault state
+  const [vaultLogs, setVaultLogs] = useState<VaultAuditEntryDto[]>([]);
+  const [vaultPassphrase, setVaultPassphrase] = useState('');
+  const [vaultTotp, setVaultTotp] = useState('');
+  const [vaultReason, setVaultReason] = useState('');
+  const [integrityReport, setIntegrityReport] = useState<VaultIntegrityResultDto | null>(null);
+
+  // Help search state
+  const [helpQuery, setHelpQuery] = useState('');
+  const [helpResults, setHelpResults] = useState<HelpSearchResponse | null>(null);
+
+  const t = translations[language];
+  const apiBase = import.meta.env.VITE_API_BASE_URL as string | undefined;
+
+  useEffect(() => {
+    localStorage.setItem('sms_lang', language);
+    document.documentElement.lang = language;
+  }, [language]);
+
+  useEffect(() => {
+    localStorage.setItem('sms_theme', theme);
+    document.documentElement.classList.toggle('dark', theme === 'dark');
+  }, [theme]);
+
+  const loadReadiness = useCallback(async () => {
+    setLoading(true);
+    setNetworkError(false);
+    try {
+      const data = await fetchSystemReadiness(apiBase);
+      setReadiness(data);
+    } catch {
+      setNetworkError(true);
+      setReadiness(null);
+    } finally {
+      setLoading(false);
+    }
+  }, [apiBase]);
+
+  useEffect(() => {
+    void loadReadiness();
+    void erpApi
+      .getMe(apiBase)
+      .then((profile) => setCurrentUser(profile))
+      .catch(() => setCurrentUser(null));
+  }, [loadReadiness, apiBase]);
+
+  const refreshControlPlane = useCallback(async () => {
+    if (!currentUser) return;
+    try {
+      const cp = await erpApi.getControlPlane(apiBase);
+      setControlPlane(cp);
+    } catch {
+      setControlPlane(null);
+    }
+  }, [apiBase, currentUser]);
+
+  const handleLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setAuthError(null);
+    try {
+      const res = await erpApi.login(username, password, apiBase);
+      if (res.requiresTwoFactor && res.pendingSessionId) {
+        setPending2FaSession(res.pendingSessionId);
+      } else if (res.user) {
+        setCurrentUser(res.user);
+      }
+    } catch (err) {
+      setAuthError(err instanceof Error ? err.message : 'Login failed');
+    }
+  };
+
+  const handleVerify2fa = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!pending2FaSession) return;
+    setAuthError(null);
+    try {
+      const res = await erpApi.verify2fa(pending2FaSession, totpCode, apiBase);
+      if (res.user) {
+        setCurrentUser(res.user);
+        setPending2FaSession(null);
+        setTotpCode('');
+      }
+    } catch (err) {
+      setAuthError(err instanceof Error ? err.message : '2FA verification failed');
+    }
+  };
+
+  const handleHelpSearch = async (q: string) => {
+    setHelpQuery(q);
+    try {
+      const res = await erpApi.searchHelp(q, apiBase);
+      setHelpResults(res);
+    } catch {
+      setHelpResults(null);
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
+      <header className="border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+        <div className="mx-auto max-w-6xl px-4 py-4 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-blue-700 text-white font-bold">
+              <Server className="h-5 w-5" aria-hidden="true" />
+            </div>
+            <div className="min-w-0">
+              <h1 className="text-lg sm:text-xl font-bold tracking-tight truncate">{t.appName}</h1>
+              <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 truncate">
+                {t.subtitle}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              data-testid="lang-toggle"
+              onClick={() => setLanguage((prev) => (prev === 'en' ? 'bn' : 'en'))}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 px-3 py-2 text-sm font-medium text-slate-900 dark:text-slate-100 hover:bg-slate-200 dark:hover:bg-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-600"
+            >
+              <Globe className="h-4 w-4" aria-hidden="true" />
+              <span>{t.langSwitchLabel}</span>
+            </button>
+
+            <button
+              type="button"
+              data-testid="theme-toggle"
+              onClick={() => setTheme((prev) => (prev === 'light' ? 'dark' : 'light'))}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 px-3 py-2 text-sm font-medium text-slate-900 dark:text-slate-100 hover:bg-slate-200 dark:hover:bg-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-600"
+            >
+              {theme === 'light' ? (
+                <>
+                  <Moon className="h-4 w-4" aria-hidden="true" />
+                  <span>{t.themeNight}</span>
+                </>
+              ) : (
+                <>
+                  <Sun className="h-4 w-4" aria-hidden="true" />
+                  <span>{t.themeDay}</span>
+                </>
+              )}
+            </button>
+          </div>
+        </div>
+
+        <nav
+          aria-label="Primary"
+          className="mx-auto max-w-6xl px-4 pb-3 flex flex-wrap items-center gap-2"
+        >
+          <button
+            type="button"
+            onClick={() => setActiveTab('diagnostics')}
+            className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium ${
+              activeTab === 'diagnostics'
+                ? 'bg-blue-700 text-white'
+                : 'bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200'
+            }`}
+          >
+            <Server className="h-4 w-4" aria-hidden="true" />
+            <span>{t.navDiagnostics}</span>
+          </button>
+
+          <button
+            type="button"
+            data-testid="nav-help"
+            onClick={() => {
+              setActiveTab('help');
+              void handleHelpSearch(helpQuery);
+            }}
+            className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium ${
+              activeTab === 'help'
+                ? 'bg-blue-700 text-white'
+                : 'bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200'
+            }`}
+          >
+            <BookOpen className="h-4 w-4" aria-hidden="true" />
+            <span>{t.navHelp}</span>
+          </button>
+
+          {currentUser && (
+            <>
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveTab('superadmin');
+                  void refreshControlPlane();
+                }}
+                className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium ${
+                  activeTab === 'superadmin'
+                    ? 'bg-blue-700 text-white'
+                    : 'bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200'
+                }`}
+              >
+                <Sliders className="h-4 w-4" aria-hidden="true" />
+                <span>{t.navControlPlane}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveTab('branches');
+                  void refreshControlPlane();
+                }}
+                className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium ${
+                  activeTab === 'branches'
+                    ? 'bg-blue-700 text-white'
+                    : 'bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200'
+                }`}
+              >
+                <Building2 className="h-4 w-4" aria-hidden="true" />
+                <span>{t.navBranches}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveTab('vault');
+                  void erpApi.getVaultLogs(apiBase).then(setVaultLogs).catch(() => {});
+                }}
+                className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium ${
+                  activeTab === 'vault'
+                    ? 'bg-blue-700 text-white'
+                    : 'bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200'
+                }`}
+              >
+                <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+                <span>{t.navVault}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() =>
+                  void erpApi.logout(apiBase).then(() => {
+                    setCurrentUser(null);
+                    setActiveTab('diagnostics');
+                  })
+                }
+                className="ml-auto inline-flex items-center gap-1.5 rounded-md border border-slate-300 dark:border-slate-700 px-3 py-1.5 text-sm font-medium"
+              >
+                <LogOut className="h-4 w-4" aria-hidden="true" />
+                <span>{t.signOut}</span>
+              </button>
+            </>
+          )}
+        </nav>
+      </header>
+
+      <main className="mx-auto max-w-6xl px-4 py-8 space-y-6">
+        {activeTab === 'diagnostics' && (
+          <>
+            <section
+              aria-labelledby="status-heading"
+              className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 sm:p-6 shadow-sm"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
+                <h2 id="status-heading" className="text-base sm:text-lg font-semibold">
+                  {t.systemStatusTitle}
+                </h2>
+                {readiness?.simulationConsoleEnabled && (
+                  <span className="inline-flex items-center rounded-md bg-amber-100 dark:bg-amber-900/50 px-2.5 py-1 text-xs font-semibold text-amber-900 dark:text-amber-200 border border-amber-300 dark:border-amber-700">
+                    {t.simulationBadge}
+                  </span>
+                )}
+              </div>
+
+              {loading && (
+                <p className="text-sm text-slate-700 dark:text-slate-300" role="status">
+                  {t.statusChecking}
+                </p>
+              )}
+
+              {!loading && networkError && (
+                <div
+                  role="alert"
+                  data-testid="offline-notice"
+                  className="rounded-lg border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/40 p-4 space-y-3"
+                >
+                  <div className="flex items-start gap-3">
+                    <AlertCircle
+                      className="h-5 w-5 shrink-0 text-amber-800 dark:text-amber-300 mt-0.5"
+                      aria-hidden="true"
+                    />
+                    <div className="space-y-1">
+                      <h3 className="font-semibold text-amber-950 dark:text-amber-100">
+                        {t.statusUnreachableTitle}
+                      </h3>
+                      <p className="text-sm text-amber-900 dark:text-amber-200">
+                        {t.statusUnreachableBody}
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => void loadReadiness()}
+                    className="inline-flex items-center gap-2 rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800 focus:outline-none focus:ring-2 focus:ring-blue-600"
+                  >
+                    <RefreshCw className="h-4 w-4" aria-hidden="true" />
+                    <span>{t.retryButton}</span>
+                  </button>
+                </div>
+              )}
+
+              {!loading && readiness && (
+                <div className="space-y-4" data-testid="readiness-panel">
+                  <div className="inline-flex items-center gap-2 rounded-full bg-emerald-100 dark:bg-emerald-900/50 px-3 py-1 text-sm font-semibold text-emerald-900 dark:text-emerald-200 border border-emerald-300 dark:border-emerald-700">
+                    <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+                    <span>{t.statusReady}</span>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 p-4">
+                      <div className="text-xs font-medium text-slate-600 dark:text-slate-300">
+                        {t.topologyLabel}
+                      </div>
+                      <div className="mt-1 text-base font-bold">{readiness.topologyMode}</div>
+                    </div>
+
+                    <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 p-4">
+                      <div className="text-xs font-medium text-slate-600 dark:text-slate-300">
+                        {t.branchDirectoryLabel}
+                      </div>
+                      <div className="mt-1 text-base font-bold font-mono">{readiness.branchCode}</div>
+                    </div>
+
+                    <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 p-4">
+                      <div className="text-xs font-medium text-slate-600 dark:text-slate-300">
+                        {t.businessDateLabel}
+                      </div>
+                      <div className="mt-1 text-base font-bold">
+                        {localizeDigits(readiness.businessDateDhaka, language)}
+                      </div>
+                    </div>
+
+                    <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 p-4">
+                      <div className="text-xs font-medium text-slate-600 dark:text-slate-300">
+                        {t.dbSchemasLabel}
+                      </div>
+                      <div className="mt-1 text-base font-bold">
+                        {localizeDigits(readiness.database.verifiedSchemas.length, language)} (
+                        {localizeDigits(readiness.database.latencyMs, language)} ms)
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </section>
+
+            <section aria-label="Formatting Preview" className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5">
+                <div className="text-xs font-medium text-slate-600 dark:text-slate-300">
+                  {t.sampleDocLabel}
+                </div>
+                <div className="mt-1 text-lg font-bold font-mono" data-testid="sample-doc-number">
+                  {formatDocumentNumber(readiness?.branchCode ?? 'DHKU', 123)}
+                </div>
+              </div>
+
+              <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5">
+                <div className="text-xs font-medium text-slate-600 dark:text-slate-300">
+                  {t.sampleFeeLabel}
+                </div>
+                <div className="mt-1 text-lg font-bold" data-testid="sample-fee-amount">
+                  {formatCurrencyBdt(5000, language)}
+                </div>
+              </div>
+            </section>
+
+            {!currentUser && (
+              <section
+                aria-labelledby="login-heading"
+                className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 max-w-md"
+              >
+                <h2 id="login-heading" className="text-base font-semibold mb-4 flex items-center gap-2">
+                  <Lock className="h-4 w-4" aria-hidden="true" />
+                  <span>{t.signInTitle}</span>
+                </h2>
+                {authError && (
+                  <p role="alert" className="mb-3 text-sm text-red-700 dark:text-red-300">
+                    {authError}
+                  </p>
+                )}
+                {!pending2FaSession ? (
+                  <form onSubmit={(e) => void handleLogin(e)} className="space-y-3">
+                    <div>
+                      <label htmlFor="login-user" className="block text-sm font-medium mb-1">
+                        Username or Email
+                      </label>
+                      <input
+                        id="login-user"
+                        type="text"
+                        value={username}
+                        onChange={(e) => setUsername(e.target.value)}
+                        required
+                        className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-sm"
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor="login-pass" className="block text-sm font-medium mb-1">
+                        Password
+                      </label>
+                      <input
+                        id="login-pass"
+                        type="password"
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        required
+                        className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-sm"
+                      />
+                    </div>
+                    <button
+                      type="submit"
+                      className="rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800"
+                    >
+                      Continue
+                    </button>
+                  </form>
+                ) : (
+                  <form onSubmit={(e) => void handleVerify2fa(e)} className="space-y-3">
+                    <div>
+                      <label htmlFor="totp-input" className="block text-sm font-medium mb-1">
+                        6-Digit Authenticator Code
+                      </label>
+                      <input
+                        id="totp-input"
+                        type="text"
+                        value={totpCode}
+                        onChange={(e) => setTotpCode(e.target.value)}
+                        required
+                        maxLength={6}
+                        className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-sm font-mono"
+                      />
+                    </div>
+                    <button
+                      type="submit"
+                      className="rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800"
+                    >
+                      Verify 2FA
+                    </button>
+                  </form>
+                )}
+              </section>
+            )}
+          </>
+        )}
+
+        {activeTab === 'help' && (
+          <section className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 space-y-4">
+            <h2 className="text-lg font-semibold">{t.navHelp}</h2>
+            <div className="relative">
+              <Search className="h-4 w-4 absolute left-3 top-3 text-slate-500" aria-hidden="true" />
+              <input
+                type="search"
+                aria-label={t.navHelp}
+                placeholder={t.helpSearchPlaceholder}
+                value={helpQuery}
+                onChange={(e) => void handleHelpSearch(e.target.value)}
+                className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 pl-9 pr-4 py-2 text-sm"
+              />
+            </div>
+
+            {helpResults && (
+              <div className="space-y-4">
+                {(['exactMatches', 'closeMatches', 'relatedTopics'] as const).map((tierKey) => {
+                  const items = helpResults[tierKey];
+                  if (!items.length) return null;
+                  const heading =
+                    tierKey === 'exactMatches'
+                      ? 'Matched Guides'
+                      : tierKey === 'closeMatches'
+                        ? 'Close / Semi-Matched'
+                        : 'Related Topics';
+                  return (
+                    <div key={tierKey} className="space-y-2">
+                      <h3 className="text-sm font-semibold text-slate-700 dark:text-slate-200">{heading}</h3>
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                        {items.map((item) => (
+                          <div
+                            key={item.slug}
+                            className="rounded-lg border border-slate-200 dark:border-slate-800 p-4"
+                          >
+                            <div className="font-semibold">
+                              {language === 'bn' ? item.titleBn : item.titleEn}
+                            </div>
+                            <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
+                              {language === 'bn' ? item.summaryBn : item.summaryEn}
+                            </p>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </section>
+        )}
+
+        {activeTab === 'superadmin' && controlPlane && (
+          <section className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 space-y-4">
+            <h2 className="text-lg font-semibold">Super Admin Control Plane ({controlPlane.topologyMode})</h2>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              {controlPlane.features.map((f) => (
+                <div
+                  key={f.featureCode}
+                  className="flex items-center justify-between rounded-lg border border-slate-200 dark:border-slate-800 p-3"
+                >
+                  <div>
+                    <div className="font-mono text-sm font-semibold">{f.featureCode}</div>
+                    <div className="text-xs text-slate-600 dark:text-slate-300">{f.moduleCode}</div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      void erpApi
+                        .toggleFeature(f.featureCode, f.moduleCode, !f.isEnabled, f.parametersJson, apiBase)
+                        .then(refreshControlPlane)
+                    }
+                    className={`rounded-md px-3 py-1 text-xs font-semibold ${
+                      f.isEnabled ? 'bg-emerald-700 text-white' : 'bg-slate-200 dark:bg-slate-800'
+                    }`}
+                  >
+                    {f.isEnabled ? 'Enabled' : 'Disabled'}
+                  </button>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {activeTab === 'branches' && controlPlane && (
+          <section className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 space-y-4">
+            <h2 className="text-lg font-semibold">Branch Code Directory</h2>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              {controlPlane.branches.map((b) => (
+                <div key={b.id} className="rounded-lg border border-slate-200 dark:border-slate-800 p-3">
+                  <span className="font-mono font-bold text-blue-700 dark:text-blue-300">{b.branchCode}</span>
+                  <div className="text-sm font-medium">{language === 'bn' ? b.nameBn : b.nameEn}</div>
+                </div>
+              ))}
+            </div>
+
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                void erpApi
+                  .createBranch(newBranchCode, newBranchEn, newBranchBn, apiBase)
+                  .then(() => {
+                    setNewBranchCode('');
+                    setNewBranchEn('');
+                    setNewBranchBn('');
+                    void refreshControlPlane();
+                  });
+              }}
+              className="grid grid-cols-1 sm:grid-cols-4 gap-2 pt-2"
+            >
+              <input
+                placeholder="Code (e.g. DHKD)"
+                value={newBranchCode}
+                onChange={(e) => setNewBranchCode(e.target.value)}
+                required
+                maxLength={4}
+                className="rounded-lg border border-slate-300 dark:border-slate-700 px-3 py-2 text-sm font-mono uppercase"
+              />
+              <input
+                placeholder="Branch Name (EN)"
+                value={newBranchEn}
+                onChange={(e) => setNewBranchEn(e.target.value)}
+                required
+                className="rounded-lg border border-slate-300 dark:border-slate-700 px-3 py-2 text-sm"
+              />
+              <input
+                placeholder="Branch Name (BN)"
+                value={newBranchBn}
+                onChange={(e) => setNewBranchBn(e.target.value)}
+                required
+                className="rounded-lg border border-slate-300 dark:border-slate-700 px-3 py-2 text-sm"
+              />
+              <button
+                type="submit"
+                className="rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white"
+              >
+                Add Branch
+              </button>
+            </form>
+          </section>
+        )}
+
+        {activeTab === 'vault' && (
+          <section className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h2 className="text-lg font-semibold">Hash-Chained Security Vault</h2>
+              <button
+                type="button"
+                onClick={() =>
+                  void erpApi.verifyVaultIntegrity(apiBase).then(setIntegrityReport)
+                }
+                className="rounded-lg bg-emerald-700 px-3 py-2 text-sm font-semibold text-white"
+              >
+                Run Integrity Check
+              </button>
+            </div>
+
+            {integrityReport && (
+              <div className="rounded-lg border border-emerald-400 p-3 text-sm">
+                Chain Intact: <strong>{String(integrityReport.isIntact)}</strong> · Verified Rows:{' '}
+                {integrityReport.verifiedRowCount}
+              </div>
+            )}
+
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                void erpApi
+                  .unlockVault(vaultPassphrase, vaultTotp, vaultReason, apiBase)
+                  .then(() => erpApi.getVaultLogs(apiBase).then(setVaultLogs));
+              }}
+              className="grid grid-cols-1 sm:grid-cols-4 gap-2"
+            >
+              <input
+                type="password"
+                placeholder="Vault Passphrase"
+                value={vaultPassphrase}
+                onChange={(e) => setVaultPassphrase(e.target.value)}
+                required
+                className="rounded-lg border border-slate-300 dark:border-slate-700 px-3 py-2 text-sm"
+              />
+              <input
+                placeholder="2FA Code"
+                value={vaultTotp}
+                onChange={(e) => setVaultTotp(e.target.value)}
+                required
+                className="rounded-lg border border-slate-300 dark:border-slate-700 px-3 py-2 text-sm font-mono"
+              />
+              <input
+                placeholder="Inspection Reason"
+                value={vaultReason}
+                onChange={(e) => setVaultReason(e.target.value)}
+                required
+                className="rounded-lg border border-slate-300 dark:border-slate-700 px-3 py-2 text-sm"
+              />
+              <button
+                type="submit"
+                className="rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white"
+              >
+                Unlock 10m
+              </button>
+            </form>
+
+            <div className="space-y-2">
+              {vaultLogs.map((log) => (
+                <div key={log.id} className="rounded-lg border border-slate-200 dark:border-slate-800 p-3 text-xs">
+                  <div className="font-semibold">
+                    #{log.sequenceNo} · {log.actionCode} ({log.entityType})
+                  </div>
+                  <div className="font-mono mt-1 text-slate-600 dark:text-slate-300">
+                    {log.sensitivePayloadOrMask}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+      </main>
+    </div>
+  );
+}

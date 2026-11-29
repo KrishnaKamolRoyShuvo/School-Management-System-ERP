@@ -1,0 +1,3 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Pure Domain Layer: zero ORM, HTTP, or infrastructure package dependencies -->
+</Project>
