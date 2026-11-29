@@ -157,6 +157,9 @@ public sealed partial class FoundationBootstrapService(
             PermissionCodes.AcademicsStructureManage,
             PermissionCodes.AdmissionManage,
             PermissionCodes.StudentsLifecycleManage,
+            PermissionCodes.AttendanceMark,
+            PermissionCodes.AttendanceApproveCorrection,
+            PermissionCodes.AttendanceStaffManage,
             PermissionCodes.FinanceFormsManage,
             PermissionCodes.FinanceArchiveView,
             PermissionCodes.HelpRead
@@ -169,6 +172,9 @@ public sealed partial class FoundationBootstrapService(
             PermissionCodes.BranchesCreateAndCode,
             PermissionCodes.AdmissionManage,
             PermissionCodes.StudentsLifecycleManage,
+            PermissionCodes.AttendanceMark,
+            PermissionCodes.AttendanceApproveCorrection,
+            PermissionCodes.AttendanceStaffManage,
             PermissionCodes.FinanceArchiveView,
             PermissionCodes.HelpRead
         ], ct);
@@ -179,6 +185,9 @@ public sealed partial class FoundationBootstrapService(
             PermissionCodes.AcademicsStructureManage,
             PermissionCodes.AdmissionManage,
             PermissionCodes.StudentsLifecycleManage,
+            PermissionCodes.AttendanceMark,
+            PermissionCodes.AttendanceApproveCorrection,
+            PermissionCodes.AttendanceStaffManage,
             PermissionCodes.HelpRead
         ], ct);
 

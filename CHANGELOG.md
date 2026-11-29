@@ -4,6 +4,11 @@ All notable changes to this project are documented in this file.
 
 ## [Unreleased]
 
+### Added — Phase P6 (Student & Staff Attendance)
+- Added Phase P6 PostgreSQL schema (`database/schema/06_p6_attendance.sql`) for Daily & SubjectWise student attendance sessions, immutable `original_status` student attendance records, Maker-Checker correction requests, and staff attendance logs.
+- Implemented `AttendanceService` & `AttendanceController` (`/api/v1/attendance/*`) with teacher assignment checks, advisory-locked upsert concurrency safety, atomic `SEND_ABSENCE_NOTIFICATION` job enqueueing in `core.job_records`, self-approval-blocked correction reviews + Vault audit logs, and staff attendance tracking.
+- Added bilingual Light/Dark **Attendance** web tab, FsCheck summary property tests, real PostgreSQL integration tests, and 20-way concurrent attendance submission tests.
+
 ### Added — Phase P5 (Student Lifecycle, Clearance & Idempotent CSV/Excel Import)
 - Added Phase P5 PostgreSQL schema (`database/schema/05_p5_lifecycle_and_import.sql`) for configurable `student_id_configs`/`counters`, idempotent `promotion_batches`, `student_transfers`, `tc_withdrawals`, and `import_batches`/`import_batch_rows`.
 - Implemented `StudentIdFormatter`, `TcClearanceEvaluator`, `DuplicatePersonDetector`, RFC-4180 `TabularImportParser`, and `StudentLifecycleService` with atomic Student ID allocation, idempotent session rollover, capacity-locked section/branch transfers, Vault-audited TC clearance/overrides, and Dry-Run + Idempotent Commit CSV import.

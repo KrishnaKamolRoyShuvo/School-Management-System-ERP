@@ -214,6 +214,7 @@ export const translations = {
     navHelp: 'User Guide',
     navAdmissions: 'Admissions',
     navLifecycle: 'Lifecycle & Import',
+    navAttendance: 'Attendance',
     navPeople: 'Students & People',
     signInTitle: 'Sign In to Your Institution',
     signOut: 'Sign Out',
@@ -247,6 +248,7 @@ export const translations = {
     navHelp: 'ব্যবহার নির্দেশিকা',
     navAdmissions: 'ভর্তি পোর্টাল',
     navLifecycle: 'প্রমোশন ও ইমপোর্ট',
+    navAttendance: 'উপস্থিতি',
     navPeople: 'শিক্ষার্থী ও অভিভাবক',
     signInTitle: 'প্রতিষ্ঠানে লগইন করুন',
     signOut: 'লগআউট',
@@ -337,6 +339,16 @@ export interface DuplicatePersonMatchDto {
   dateOfBirth: string;
   confidencePercent: number;
   matchReason: string;
+}
+
+export interface StudentAttendanceSummaryDto {
+  studentId: string;
+  totalDays: number;
+  presentCount: number;
+  lateCount: number;
+  excusedCount: number;
+  absentCount: number;
+  attendancePercentage: number;
 }
 
 export const erpApi = {

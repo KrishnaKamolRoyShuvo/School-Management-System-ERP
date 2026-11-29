@@ -22,6 +22,7 @@ import {
   AlertCircle,
   BookOpen,
   Building2,
+  CalendarCheck2,
   CheckCircle2,
   ClipboardCheck,
   Globe,
@@ -38,7 +39,7 @@ import {
   Users,
 } from 'lucide-react';
 
-type ActiveTab = 'diagnostics' | 'help' | 'admissions' | 'lifecycle' | 'superadmin' | 'branches' | 'vault' | 'people';
+type ActiveTab = 'diagnostics' | 'help' | 'admissions' | 'lifecycle' | 'attendance' | 'superadmin' | 'branches' | 'vault' | 'people';
 
 export function App() {
   const [language, setLanguage] = useState<Language>(() =>
@@ -286,6 +287,20 @@ export function App() {
           >
             <Upload className="h-4 w-4" aria-hidden="true" />
             <span>{t.navLifecycle}</span>
+          </button>
+
+          <button
+            type="button"
+            data-testid="nav-attendance"
+            onClick={() => setActiveTab('attendance')}
+            className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium ${
+              activeTab === 'attendance'
+                ? 'bg-blue-700 text-white'
+                : 'bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200'
+            }`}
+          >
+            <CalendarCheck2 className="h-4 w-4" aria-hidden="true" />
+            <span>{t.navAttendance}</span>
           </button>
 
           {currentUser && (
@@ -918,6 +933,66 @@ export function App() {
                 {importError}
               </div>
             )}
+          </section>
+        )}
+
+        {activeTab === 'attendance' && (
+          <section
+            data-testid="attendance-panel"
+            className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 space-y-4"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="text-lg font-semibold">
+                  {language === 'bn'
+                    ? 'দৈনিক ও বিষয়ভিত্তিক উপস্থিতি ব্যবস্থাপনা'
+                    : 'Daily & Subject-Wise Attendance Control'}
+                </h2>
+                <p className="text-xs text-slate-600 dark:text-slate-300">
+                  {language === 'bn'
+                    ? 'শিক্ষকের রুটিন যাচাই, অনুপস্থিতির স্বয়ংক্রিয় SMS জব, এবং মূল তথ্য সংরক্ষণসহ সংশোধন অনুমোদন।'
+                    : 'Enforces teacher assignment rules, queues durable absence SMS/push jobs, and preserves original marks during Maker-Checker corrections.'}
+                </p>
+              </div>
+              <span className="rounded-full bg-blue-100 dark:bg-blue-950/60 px-3 py-1 text-xs font-semibold text-blue-800 dark:text-blue-200">
+                {language === 'bn' ? 'অফলাইন LAN প্রস্তুত' : 'Offline LAN Ready'}
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
+              <div className="rounded-lg border border-slate-200 dark:border-slate-800 p-4 space-y-1">
+                <h3 className="font-semibold">
+                  {language === 'bn' ? 'দৈনিক রোল কল (Daily)' : 'Daily Roll Call'}
+                </h3>
+                <p className="text-xs text-slate-600 dark:text-slate-300">
+                  {language === 'bn'
+                    ? 'শ্রেণিশিক্ষক বা অ্যাডমিন প্রতিটি সেকশনে দিনে একবার হাজিরা নিতে পারবেন।'
+                    : 'Class teachers or admins record one canonical sheet per section per day.'}
+                </p>
+              </div>
+
+              <div className="rounded-lg border border-slate-200 dark:border-slate-800 p-4 space-y-1">
+                <h3 className="font-semibold">
+                  {language === 'bn' ? 'বিষয়ভিত্তিক হাজিরা (SubjectWise)' : 'Subject-Wise Periods'}
+                </h3>
+                <p className="text-xs text-slate-600 dark:text-slate-300">
+                  {language === 'bn'
+                    ? 'শুধুমাত্র নির্ধারিত বিষয়ের শিক্ষকই নিজ ক্লাসের হাজিরা দাখিল করতে পারবেন।'
+                    : 'Only teachers assigned to that specific section and subject can submit marks.'}
+                </p>
+              </div>
+
+              <div className="rounded-lg border border-slate-200 dark:border-slate-800 p-4 space-y-1">
+                <h3 className="font-semibold">
+                  {language === 'bn' ? 'সংশোধন ও অডিট (Maker-Checker)' : 'Audited Corrections'}
+                </h3>
+                <p className="text-xs text-slate-600 dark:text-slate-300">
+                  {language === 'bn'
+                    ? 'আবেদনকারী নিজে অনুমোদন করতে পারবেন না; মূল হাজিরা সর্বদা অপরিবর্তিত থাকে।'
+                    : 'Self-approval is blocked; approved changes preserve original_status and write to the Vault.'}
+                </p>
+              </div>
+            </div>
           </section>
         )}
 

@@ -26,6 +26,9 @@ public static class PermissionCodes
     public const string AcademicsStructureManage = "academics.structure.manage";
     public const string AdmissionManage = "admission.manage";
     public const string StudentsLifecycleManage = "students.lifecycle.manage";
+    public const string AttendanceMark = "attendance.mark";
+    public const string AttendanceApproveCorrection = "attendance.correction.approve";
+    public const string AttendanceStaffManage = "attendance.staff.manage";
     public const string FinanceFormsManage = "finance.forms.manage";
     public const string FinanceArchiveView = "finance.archive.view";
     public const string HelpRead = "help.read";
