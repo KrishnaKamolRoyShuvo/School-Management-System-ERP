@@ -1,0 +1,14 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Sms.Domain/Sms.Domain.csproj" />
+    <Project Path="src/Sms.Contracts/Sms.Contracts.csproj" />
+    <Project Path="src/Sms.Application/Sms.Application.csproj" />
+    <Project Path="src/Sms.Infrastructure/Sms.Infrastructure.csproj" />
+    <Project Path="src/Sms.Api/Sms.Api.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Sms.UnitTests/Sms.UnitTests.csproj" />
+    <Project Path="tests/Sms.IntegrationTests/Sms.IntegrationTests.csproj" />
+    <Project Path="tests/Sms.ConcurrencyTests/Sms.ConcurrencyTests.csproj" />
+  </Folder>
+</Solution>

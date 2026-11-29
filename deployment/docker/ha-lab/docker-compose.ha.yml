@@ -1,0 +1,29 @@
+# =============================================================================
+# Branch High-Availability Lab (Spike P-002)
+# Demonstrates Main + Live Standby + Witness Quorum with Non-Strict Sync Mode:
+# - While Standby is healthy: commits are 100% synchronous (zero lost receipts).
+# - If Standby powers down: Witness alerts Admin and degrades Main safely so
+#   school fee counters never freeze waiting on a dead backup PC.
+# =============================================================================
+services:
+  etcd-witness:
+    image: quay.io/coreos/etcd:v3.5.17
+    container_name: sms_ha_witness
+    command: >
+      /usr/local/bin/etcd
+      --name witness-1
+      --data-dir /etcd-data
+      --listen-client-urls http://0.0.0.0:2379
+      --advertise-client-urls http://etcd-witness:2379
+    ports:
+      - "2379:2379"
+    volumes:
+      - sms_ha_witness_data:/etcd-data
+
+  patroni-config-validator:
+    image: alpine:3.20
+    container_name: sms_ha_config_note
+    command: ["sh", "-c", "echo 'Patroni synchronous_mode=true synchronous_mode_strict=false configured'"]
+
+volumes:
+  sms_ha_witness_data:

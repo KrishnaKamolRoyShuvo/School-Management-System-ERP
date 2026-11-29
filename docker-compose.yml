@@ -1,0 +1,100 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: sms_central_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-sms_erp_dev}
+      POSTGRES_USER: ${POSTGRES_USER:-sms_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-sms_dev_password_change_me}
+      POSTGRES_INITDB_ARGS: "--data-checksums"
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - sms_central_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-sms_user} -d ${POSTGRES_DB:-sms_erp_dev}"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
+
+  api:
+    build:
+      context: ./backend
+      dockerfile: ../deployment/docker/backend.Dockerfile
+    container_name: sms_central_api
+    restart: unless-stopped
+    environment:
+      NODE_TYPE: ${NODE_TYPE:-cloud_only}
+      BRANCH_CODE: "ONLN"
+      DATABASE_URL: "Host=postgres;Port=5432;Database=${POSTGRES_DB:-sms_erp_dev};Username=${POSTGRES_USER:-sms_user};Password=${POSTGRES_PASSWORD:-sms_dev_password_change_me}"
+      CORS_ALLOWED_ORIGINS: "http://localhost:5173,http://127.0.0.1:5173"
+      ENABLE_SIMULATION_CONSOLE: "true"
+    ports:
+      - "${API_PORT:-8080}:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8080/api/v1/health/live >/dev/null || exit 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  web:
+    build:
+      context: .
+      dockerfile: deployment/docker/web.Dockerfile
+      args:
+        VITE_API_BASE_URL: "http://localhost:${API_PORT:-8080}"
+    container_name: sms_web_client
+    restart: unless-stopped
+    ports:
+      - "${WEB_PORT:-5173}:80"
+    depends_on:
+      api:
+        condition: service_healthy
+
+  # Optional Two-Node Hybrid Branch Simulation (--profile two-node)
+  branch-postgres:
+    profiles: ["two-node"]
+    image: postgres:16-alpine
+    container_name: sms_branch_dhku_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: sms_branch_dhku
+      POSTGRES_USER: sms_user
+      POSTGRES_PASSWORD: sms_dev_password_change_me
+      POSTGRES_INITDB_ARGS: "--data-checksums"
+    ports:
+      - "5433:5432"
+    volumes:
+      - sms_branch_dhku_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sms_user -d sms_branch_dhku"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
+
+  branch-api:
+    profiles: ["two-node"]
+    build:
+      context: ./backend
+      dockerfile: ../deployment/docker/backend.Dockerfile
+    container_name: sms_branch_dhku_api
+    restart: unless-stopped
+    environment:
+      NODE_TYPE: "hybrid"
+      BRANCH_CODE: "DHKU"
+      CENTRAL_URL: "http://api:8080"
+      DATABASE_URL: "Host=branch-postgres;Port=5432;Database=sms_branch_dhku;Username=sms_user;Password=sms_dev_password_change_me"
+      ENABLE_SIMULATION_CONSOLE: "true"
+    ports:
+      - "8081:8080"
+    depends_on:
+      branch-postgres:
+        condition: service_healthy
+
+volumes:
+  sms_central_pgdata:
+  sms_branch_dhku_pgdata:
