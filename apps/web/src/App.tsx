@@ -25,6 +25,7 @@ import {
   CalendarCheck2,
   CheckCircle2,
   ClipboardCheck,
+  Clock,
   Globe,
   GraduationCap,
   Lock,
@@ -40,7 +41,7 @@ import {
   Users,
 } from 'lucide-react';
 
-type ActiveTab = 'diagnostics' | 'help' | 'admissions' | 'lifecycle' | 'attendance' | 'exams' | 'superadmin' | 'branches' | 'vault' | 'people';
+type ActiveTab = 'diagnostics' | 'help' | 'admissions' | 'lifecycle' | 'attendance' | 'exams' | 'timetable' | 'superadmin' | 'branches' | 'vault' | 'people';
 
 export function App() {
   const [language, setLanguage] = useState<Language>(() =>
@@ -316,6 +317,20 @@ export function App() {
           >
             <GraduationCap className="h-4 w-4" aria-hidden="true" />
             <span>{t.navExams}</span>
+          </button>
+
+          <button
+            type="button"
+            data-testid="nav-timetable"
+            onClick={() => setActiveTab('timetable')}
+            className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium ${
+              activeTab === 'timetable'
+                ? 'bg-blue-700 text-white'
+                : 'bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200'
+            }`}
+          >
+            <Clock className="h-4 w-4" aria-hidden="true" />
+            <span>{t.navTimetable}</span>
           </button>
 
           {currentUser && (
@@ -1060,6 +1075,61 @@ export function App() {
                   {language === 'bn'
                     ? 'HMAC স্বাক্ষরিত QR কোডযুক্ত অফলাইন যাচাইযোগ্য বাংলা ট্রান্সক্রিপ্ট ও প্রবেশপত্র।'
                     : 'Generates embedded-font Bangla transcripts and admit cards with HMAC-signed offline verification QRs.'}
+                </p>
+              </div>
+            </div>
+          </section>
+        )}
+
+        {activeTab === 'timetable' && (
+          <section
+            data-testid="timetable-panel"
+            className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 space-y-4"
+          >
+            <div>
+              <h2 className="text-lg font-semibold">
+                {language === 'bn'
+                  ? 'স্মার্ট ক্লাস রুটিন ও বদলি শিক্ষক ব্যবস্থাপনা'
+                  : 'Smart Class Timetable & Substitute Assignment'}
+              </h2>
+              <p className="text-xs text-slate-600 dark:text-slate-300">
+                {language === 'bn'
+                  ? 'একই সময়ে শিক্ষক, শ্রেণিকক্ষ বা সেকশনের কোনো সংঘর্ষ ছাড়াই স্বয়ংক্রিয় রুটিন ও ছুটি-সচেতন বদলি শিক্ষক।'
+                  : 'Generates conflict-free weekly grids enforced by 3 PostgreSQL unique indexes, with holiday-aware substitute checks.'}
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
+              <div className="rounded-lg border border-slate-200 dark:border-slate-800 p-4 space-y-1">
+                <h3 className="font-semibold">
+                  {language === 'bn' ? '৩-স্তরের সংঘর্ষ প্রতিরোধ' : 'Zero-Clash DB Guarantees'}
+                </h3>
+                <p className="text-xs text-slate-600 dark:text-slate-300">
+                  {language === 'bn'
+                    ? 'একই পিরিয়ডে একজন শিক্ষক বা একটি কক্ষ কখনোই দুটি ক্লাসে বরাদ্দ হবে না।'
+                    : 'Partial unique indexes enforce zero section, teacher, and classroom double-booking.'}
+                </p>
+              </div>
+
+              <div className="rounded-lg border border-slate-200 dark:border-slate-800 p-4 space-y-1">
+                <h3 className="font-semibold">
+                  {language === 'bn' ? 'বিরতি ও ছুটি বাদে রুটিন' : 'Break & Holiday Awareness'}
+                </h3>
+                <p className="text-xs text-slate-600 dark:text-slate-300">
+                  {language === 'bn'
+                    ? 'টিফিন বিরতিতে ক্লাস বসে না এবং ছুটির দিনে বদলি শিক্ষক নিয়োগ ব্লক থাকে।'
+                    : 'Break periods are excluded automatically and substitute assignment is blocked on school holidays.'}
+                </p>
+              </div>
+
+              <div className="rounded-lg border border-slate-200 dark:border-slate-800 p-4 space-y-1">
+                <h3 className="font-semibold">
+                  {language === 'bn' ? 'ভল্ট অডিটেড সংস্করণ' : 'Audited Revisions'}
+                </h3>
+                <p className="text-xs text-slate-600 dark:text-slate-300">
+                  {language === 'bn'
+                    ? 'প্রতিটি রুটিন পরিবর্তন ও বদলি শিক্ষক নিয়োগ সিকিউরিটি ভল্টে সংরক্ষিত থাকে।'
+                    : 'Every published timetable revision and substitute assignment is recorded in the Security Vault.'}
                 </p>
               </div>
             </div>

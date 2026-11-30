@@ -8,6 +8,7 @@ using Sms.Application.Health;
 using Sms.Application.Lifecycle;
 using Sms.Application.People;
 using Sms.Application.Security;
+using Sms.Application.Timetable;
 using Sms.Domain.Common;
 using Sms.Infrastructure.Academics;
 using Sms.Infrastructure.Admission;
@@ -18,6 +19,7 @@ using Sms.Infrastructure.Lifecycle;
 using Sms.Infrastructure.People;
 using Sms.Infrastructure.Persistence;
 using Sms.Infrastructure.Security;
+using Sms.Infrastructure.Timetable;
 
 LoadDotEnvIfPresent();
 
@@ -50,6 +52,7 @@ builder.Services.AddScoped<IAdmissionService, AdmissionService>();
 builder.Services.AddScoped<IStudentLifecycleService, StudentLifecycleService>();
 builder.Services.AddScoped<IAttendanceService, AttendanceService>();
 builder.Services.AddScoped<IExamService, ExamService>();
+builder.Services.AddScoped<ITimetableService, TimetableService>();
 builder.Services.AddScoped<IDatabaseReadinessProbe, PostgresReadinessProbe>();
 builder.Services.AddScoped<ISystemHealthService, SystemHealthService>();
 

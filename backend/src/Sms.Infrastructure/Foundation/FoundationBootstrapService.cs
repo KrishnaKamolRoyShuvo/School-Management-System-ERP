@@ -163,6 +163,7 @@ public sealed partial class FoundationBootstrapService(
             PermissionCodes.ExamsManage,
             PermissionCodes.ExamsVerify,
             PermissionCodes.ExamsApprovePublish,
+            PermissionCodes.TimetableManage,
             PermissionCodes.FinanceFormsManage,
             PermissionCodes.FinanceArchiveView,
             PermissionCodes.HelpRead
@@ -181,6 +182,7 @@ public sealed partial class FoundationBootstrapService(
             PermissionCodes.ExamsManage,
             PermissionCodes.ExamsVerify,
             PermissionCodes.ExamsApprovePublish,
+            PermissionCodes.TimetableManage,
             PermissionCodes.FinanceArchiveView,
             PermissionCodes.HelpRead
         ], ct);
@@ -196,6 +198,7 @@ public sealed partial class FoundationBootstrapService(
             PermissionCodes.AttendanceStaffManage,
             PermissionCodes.ExamsManage,
             PermissionCodes.ExamsVerify,
+            PermissionCodes.TimetableManage,
             PermissionCodes.HelpRead
         ], ct);
 

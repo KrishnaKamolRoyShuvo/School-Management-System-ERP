@@ -4,6 +4,11 @@ All notable changes to this project are documented in this file.
 
 ## [Unreleased]
 
+### Added — Phase P8 (Smart Class Timetable)
+- Added Phase P8 PostgreSQL schema (`database/schema/08_p8_smart_timetable.sql`) for `core.school_holidays`, `academics.shift_periods`, `academics.classrooms`, `academics.timetable_slots` (with 3 zero-clash partial unique indexes), `academics.substitute_assignments`, and `academics.timetable_revisions`.
+- Implemented `ClassTimetableAutoSuggester` and `TimetableService` (`/api/v1/timetable/*`) with break-period exclusion, Vault-audited timetable revisions, holiday-blocked & availability-checked substitute assignments, and advisory-locked concurrency safety.
+- Added bilingual Light/Dark **Timetable** web tab, FsCheck zero-clash property tests, real PostgreSQL integration tests, and 20-way substitute assignment concurrency tests.
+
 ### Added — Phase P7 (Exams, Smart Study-Gap Routine Auto-Suggester & Results)
 - Added Phase P7 PostgreSQL schema (`database/schema/07_p7_exams_and_results.sql`) for configurable `grading_scales`, `grading_scale_bands`, `exam_terms`, `exam_subject_configs`, `exam_routine_entries`, `student_marks`, and `published_results`.
 - Implemented `ExamRoutineAutoSuggester` (skipping weekly off days & holidays while honoring per-subject study gaps), `ExamResultEvaluator` (CQ/MCQ/Practical component pass, paired-paper pass, 4th-subject GPA bonus), `ExamPublishGuard` (Verify -> Approve -> Publish + grading-scale gate), and `BanglaExamDocumentPdfGenerator` (QR-signed Bangla Report Card & Admit Card PDFs).
