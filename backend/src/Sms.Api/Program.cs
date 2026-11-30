@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Sms.Api.Middleware;
 using Sms.Application.Accounting;
+using Sms.Application.Admin;
 using Sms.Application.Admission;
 using Sms.Application.Attendance;
 using Sms.Application.Common.Interfaces;
@@ -15,6 +16,7 @@ using Sms.Application.Timetable;
 using Sms.Domain.Common;
 using Sms.Infrastructure.Academics;
 using Sms.Infrastructure.Accounting;
+using Sms.Infrastructure.Admin;
 using Sms.Infrastructure.Admission;
 using Sms.Infrastructure.Attendance;
 using Sms.Infrastructure.Exams;
@@ -52,17 +54,35 @@ builder.Services.AddScoped<IBootstrapService, FoundationBootstrapService>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<ISuperAdminService, SuperAdminControlPlaneService>();
 builder.Services.AddScoped<IHelpSearchService, HelpSearchService>();
+builder.Services.AddSingleton<ILicenseCryptoService, EcdsaLicenseCryptoService>();
+builder.Services.AddScoped<IBasicAdminService, BasicAdminAndLicenseService>();
 builder.Services.AddScoped<IPeopleService, PeopleService>();
 builder.Services.AddScoped<IAcademicsService, AcademicsService>();
+#if !EXCLUDE_ADMISSIONS
 builder.Services.AddScoped<IAdmissionService, AdmissionService>();
+#endif
+#if !EXCLUDE_LIFECYCLE
 builder.Services.AddScoped<IStudentLifecycleService, StudentLifecycleService>();
+#endif
+#if !EXCLUDE_ATTENDANCE
 builder.Services.AddScoped<IAttendanceService, AttendanceService>();
+#endif
+#if !EXCLUDE_EXAMS
 builder.Services.AddScoped<IExamService, ExamService>();
+#endif
+#if !EXCLUDE_TIMETABLE
 builder.Services.AddScoped<ITimetableService, TimetableService>();
+#endif
+#if !EXCLUDE_ACCOUNTING
 builder.Services.AddScoped<IAccountingService, AccountingService>();
+#endif
+#if !EXCLUDE_FEES
 builder.Services.AddScoped<IFeeService, FeeService>();
+#endif
+#if !EXCLUDE_HR_PAYROLL
 builder.Services.AddSingleton<IDigitalPayoutProvider, SimulatedDigitalPayoutProvider>();
 builder.Services.AddScoped<IHrPayrollService, HrPayrollService>();
+#endif
 builder.Services.AddScoped<IDatabaseReadinessProbe, PostgresReadinessProbe>();
 builder.Services.AddScoped<ISystemHealthService, SystemHealthService>();
 
@@ -119,6 +139,7 @@ if (app.Environment.IsDevelopment())
 
 app.UseCors();
 app.UseMiddleware<SessionAuthenticationMiddleware>();
+app.UseMiddleware<ModuleEntitlementMiddleware>();
 app.MapControllers();
 
 app.MapGet("/", () => Results.Ok(new

@@ -1,13 +1,17 @@
 using Microsoft.AspNetCore.Mvc;
+using Sms.Application.Admin;
 using Sms.Application.Common.Exceptions;
 using Sms.Application.Security;
+using Sms.Contracts.Admin;
 using Sms.Contracts.Foundation;
 
 namespace Sms.Api.Controllers;
 
 [ApiController]
 [Route("api/v1/superadmin")]
-public sealed class SuperAdminController(ISuperAdminService superAdminService) : ControllerBase
+public sealed class SuperAdminController(
+    ISuperAdminService superAdminService,
+    IBasicAdminService basicAdminService) : ControllerBase
 {
     [HttpGet("control-plane")]
     public async Task<ActionResult<SuperAdminControlPlaneDto>> GetControlPlane(CancellationToken ct)
@@ -52,6 +56,18 @@ public sealed class SuperAdminController(ISuperAdminService superAdminService) :
     [HttpPost("integrity/verify")]
     public async Task<ActionResult<VaultIntegrityResultDto>> VerifyIntegrity(CancellationToken ct)
         => Ok(await superAdminService.VerifyVaultIntegrityAsync(ct));
+
+    [HttpPost("license/issue-signed")]
+    public async Task<ActionResult<SignedLicenseBundleDto>> IssueSignedLicense(
+        [FromBody] IssueSignedLicenseRequest request,
+        CancellationToken ct)
+        => Ok(await basicAdminService.IssueSignedLicenseAsync(request, ct));
+
+    [HttpPut("license")]
+    public async Task<ActionResult<LicenseStatusDto>> InstallLicense(
+        [FromBody] InstallLicenseRequest request,
+        CancellationToken ct)
+        => Ok(await basicAdminService.InstallLicenseAsync(request, ct));
 }
 
 [ApiController]

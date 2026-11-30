@@ -1,4 +1,35 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <IncludeAdmissions Condition="'$(IncludeAdmissions)' == ''">true</IncludeAdmissions>
+    <IncludeLifecycle Condition="'$(IncludeLifecycle)' == ''">true</IncludeLifecycle>
+    <IncludeAttendance Condition="'$(IncludeAttendance)' == ''">true</IncludeAttendance>
+    <IncludeExams Condition="'$(IncludeExams)' == ''">true</IncludeExams>
+    <IncludeTimetable Condition="'$(IncludeTimetable)' == ''">true</IncludeTimetable>
+    <IncludeAccounting Condition="'$(IncludeAccounting)' == ''">true</IncludeAccounting>
+    <IncludeFees Condition="'$(IncludeFees)' == ''">true</IncludeFees>
+    <IncludeHrPayroll Condition="'$(IncludeHrPayroll)' == ''">true</IncludeHrPayroll>
+
+    <DefineConstants Condition="'$(IncludeAdmissions)' == 'false'">$(DefineConstants);EXCLUDE_ADMISSIONS</DefineConstants>
+    <DefineConstants Condition="'$(IncludeLifecycle)' == 'false'">$(DefineConstants);EXCLUDE_LIFECYCLE</DefineConstants>
+    <DefineConstants Condition="'$(IncludeAttendance)' == 'false'">$(DefineConstants);EXCLUDE_ATTENDANCE</DefineConstants>
+    <DefineConstants Condition="'$(IncludeExams)' == 'false'">$(DefineConstants);EXCLUDE_EXAMS</DefineConstants>
+    <DefineConstants Condition="'$(IncludeTimetable)' == 'false'">$(DefineConstants);EXCLUDE_TIMETABLE</DefineConstants>
+    <DefineConstants Condition="'$(IncludeAccounting)' == 'false'">$(DefineConstants);EXCLUDE_ACCOUNTING</DefineConstants>
+    <DefineConstants Condition="'$(IncludeFees)' == 'false'">$(DefineConstants);EXCLUDE_FEES</DefineConstants>
+    <DefineConstants Condition="'$(IncludeHrPayroll)' == 'false'">$(DefineConstants);EXCLUDE_HR_PAYROLL</DefineConstants>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Remove="Controllers\AdmissionController.cs" Condition="'$(IncludeAdmissions)' == 'false'" />
+    <Compile Remove="Controllers\StudentLifecycleController.cs" Condition="'$(IncludeLifecycle)' == 'false'" />
+    <Compile Remove="Controllers\AttendanceController.cs" Condition="'$(IncludeAttendance)' == 'false'" />
+    <Compile Remove="Controllers\ExamsController.cs" Condition="'$(IncludeExams)' == 'false'" />
+    <Compile Remove="Controllers\TimetableController.cs" Condition="'$(IncludeTimetable)' == 'false'" />
+    <Compile Remove="Controllers\AccountingController.cs" Condition="'$(IncludeAccounting)' == 'false'" />
+    <Compile Remove="Controllers\FeesController.cs" Condition="'$(IncludeFees)' == 'false'" />
+    <Compile Remove="Controllers\HrPayrollController.cs" Condition="'$(IncludeHrPayroll)' == 'false'" />
+  </ItemGroup>
+
   <ItemGroup>
     <ProjectReference Include="..\Sms.Application\Sms.Application.csproj" />
     <ProjectReference Include="..\Sms.Infrastructure\Sms.Infrastructure.csproj" />

@@ -173,6 +173,8 @@ public sealed partial class FoundationBootstrapService(
             PermissionCodes.PayrollManage,
             PermissionCodes.PayrollApproveBulk,
             PermissionCodes.HrPinReset,
+            PermissionCodes.AdminSettingsManage,
+            PermissionCodes.AdminUsersManage,
             PermissionCodes.HelpRead
         ], ct);
 
@@ -198,6 +200,35 @@ public sealed partial class FoundationBootstrapService(
             PermissionCodes.PayrollManage,
             PermissionCodes.PayrollApproveBulk,
             PermissionCodes.HrPinReset,
+            PermissionCodes.AdminSettingsManage,
+            PermissionCodes.AdminUsersManage,
+            PermissionCodes.HelpRead
+        ], ct);
+
+        await SeedRoleAsync(conn, tx, institutionId, RoleCodes.InstitutionAdmin, "Institution Admin", "প্রতিষ্ঠান অ্যাডমিন",
+        [
+            PermissionCodes.SecurityUsersDisableLocal,
+            PermissionCodes.AcademicsStructureManage,
+            PermissionCodes.AdmissionManage,
+            PermissionCodes.StudentsLifecycleManage,
+            PermissionCodes.AttendanceMark,
+            PermissionCodes.AttendanceApproveCorrection,
+            PermissionCodes.AttendanceStaffManage,
+            PermissionCodes.ExamsManage,
+            PermissionCodes.ExamsVerify,
+            PermissionCodes.ExamsApprovePublish,
+            PermissionCodes.TimetableManage,
+            PermissionCodes.FinanceLedgerPost,
+            PermissionCodes.FinanceCashClose,
+            PermissionCodes.FinanceApproveReversal,
+            PermissionCodes.FinanceFormsManage,
+            PermissionCodes.FinanceArchiveView,
+            PermissionCodes.HrManage,
+            PermissionCodes.PayrollManage,
+            PermissionCodes.PayrollApproveBulk,
+            PermissionCodes.HrPinReset,
+            PermissionCodes.AdminSettingsManage,
+            PermissionCodes.AdminUsersManage,
             PermissionCodes.HelpRead
         ], ct);
 
@@ -220,6 +251,8 @@ public sealed partial class FoundationBootstrapService(
             PermissionCodes.PayrollManage,
             PermissionCodes.PayrollApproveBulk,
             PermissionCodes.HrPinReset,
+            PermissionCodes.AdminSettingsManage,
+            PermissionCodes.AdminUsersManage,
             PermissionCodes.HelpRead
         ], ct);
 

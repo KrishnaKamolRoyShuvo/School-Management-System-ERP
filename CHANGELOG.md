@@ -4,6 +4,12 @@ All notable changes to this project are documented in this file.
 
 ## [Unreleased]
 
+### Added — Phase P11.5 (Basic Admin Panel, ECDSA Module Licensing & Build-Time Stripping)
+- Added Phase P11.5 PostgreSQL schema (`database/schema/12_p11_5_basic_admin_and_licensing.sql`) for `core.license_entitlements`, `core.basic_admin_module_settings`, and the `security.enforce_no_superadmin_permission_leak` trigger (`SUPERADMIN_PERMISSION_LOCKED`).
+- Implemented `EcdsaLicenseCryptoService` (ECDSA P-256 asymmetric signing/verification), `ModuleEntitlementMiddleware`, and `BasicAdminAndLicenseService` + `BasicAdminController` (`/api/v1/admin/*`) plus Super Admin license issuance/installation (`/api/v1/superadmin/license*`).
+- Added deterministic MSBuild (`-p:Include*=false`) and Vite (`VITE_ENABLED_MODULES`) build-time module stripping without touching core security/auth pipelines.
+- Added bilingual Light/Dark **Admin Settings** web tab (`nav-admin`, `admin-panel`), FsCheck licensing property tests, and real PG16 integration tests for licensing, tamper detection, anti-escalation triggers, and live license upgrades.
+
 ### Added — Phase P11 (HR, Leave & PIN-Protected Payroll)
 - Added Phase P11 PostgreSQL schema (`database/schema/11_p11_hr_and_payroll.sql`) for `employment_contracts`, `leave_types`, `leave_balances`, `leave_requests`, `employee_payout_pins`, `payroll_runs`, `payroll_items` (immutable after approval via DB trigger), `employee_incentives` (`INV-10` double-pay trigger), and `salary_payments` (`INV-09` unique constraint).
 - Implemented `PayrollCalculationEngine`, `PayoutPinPolicy`, `SimulatedDigitalPayoutProvider` (`SIM_BEFTN`, `SIM_BKASH`, `SIM_NAGAD`), `HrPayrollService` (`/api/v1/hr/*`), and bilingual QR-signed Payslip PDFs (`BanglaReceiptPdfGenerator.GeneratePayslipPdf`).

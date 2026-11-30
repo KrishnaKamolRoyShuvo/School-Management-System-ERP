@@ -43,7 +43,13 @@ import {
   Users,
 } from 'lucide-react';
 
-type ActiveTab = 'diagnostics' | 'help' | 'admissions' | 'lifecycle' | 'attendance' | 'exams' | 'timetable' | 'accounting' | 'fees' | 'hr' | 'superadmin' | 'branches' | 'vault' | 'people';
+type ActiveTab = 'diagnostics' | 'help' | 'admissions' | 'lifecycle' | 'attendance' | 'exams' | 'timetable' | 'accounting' | 'fees' | 'hr' | 'admin' | 'superadmin' | 'branches' | 'vault' | 'people';
+
+const rawEnabledModules = (import.meta.env.VITE_ENABLED_MODULES ?? '').trim();
+const enabledModuleSet = rawEnabledModules
+  ? new Set(rawEnabledModules.split(',').map((m: string) => m.trim().toUpperCase()).filter(Boolean))
+  : null;
+const isModuleEnabled = (code: string) => enabledModuleSet === null || enabledModuleSet.has(code.toUpperCase());
 
 export function App() {
   const [language, setLanguage] = useState<Language>(() =>
@@ -363,18 +369,34 @@ export function App() {
             <span>{t.navFees}</span>
           </button>
 
+          {isModuleEnabled('HR') && (
+            <button
+              type="button"
+              data-testid="nav-hr"
+              onClick={() => setActiveTab('hr')}
+              className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium ${
+                activeTab === 'hr'
+                  ? 'bg-blue-700 text-white'
+                  : 'bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200'
+              }`}
+            >
+              <Users className="h-4 w-4" aria-hidden="true" />
+              <span>{t.navHr}</span>
+            </button>
+          )}
+
           <button
             type="button"
-            data-testid="nav-hr"
-            onClick={() => setActiveTab('hr')}
+            data-testid="nav-admin"
+            onClick={() => setActiveTab('admin')}
             className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium ${
-              activeTab === 'hr'
+              activeTab === 'admin'
                 ? 'bg-blue-700 text-white'
                 : 'bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200'
             }`}
           >
-            <Users className="h-4 w-4" aria-hidden="true" />
-            <span>{t.navHr}</span>
+            <Sliders className="h-4 w-4" aria-hidden="true" />
+            <span>{t.navAdmin}</span>
           </button>
 
           {currentUser && (
@@ -1339,6 +1361,61 @@ export function App() {
                   {language === 'bn'
                     ? 'ডিজিটাল (BEFTN/bKash/Nagad) বাল্ক পেমেন্ট ২য় অনুমোদনকারী ছাড়া হয় না; নগদ বেতন পেন্ডিং থাকে।'
                     : 'Requires a different second approver to disburse SIM_BEFTN/bKash/Nagad while keeping CASH items pending.'}
+                </p>
+              </div>
+            </div>
+          </section>
+        )}
+
+        {activeTab === 'admin' && (
+          <section
+            data-testid="admin-panel"
+            className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 space-y-4"
+          >
+            <div>
+              <h2 className="text-lg font-semibold">
+                {language === 'bn'
+                  ? 'বেসিক অ্যাডমিন কন্ট্রোল প্যানেল (অনুমোদিত মডিউল)'
+                  : 'Basic Admin Control Panel (Licensed Modules Only)'}
+              </h2>
+              <p className="text-xs text-slate-600 dark:text-slate-300">
+                {language === 'bn'
+                  ? 'সুপার অ্যাডমিন প্রদত্ত স্বাক্ষরিত লাইসেন্সের ভেতরেই কেবল মডিউল সেটিংস, ব্যবহারকারী ও ট্রাবলশুটিং পরিচালনা।'
+                  : 'Scoped strictly to ECDSA-signed licensed modules enabled by Super Admin; zero vendor escalation possible.'}
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
+              <div className="rounded-lg border border-slate-200 dark:border-slate-800 p-4 space-y-1">
+                <h3 className="font-semibold">
+                  {language === 'bn' ? 'লাইসেন্সকৃত মডিউল সেটিংস' : 'Licensed Module Settings'}
+                </h3>
+                <p className="text-xs text-slate-600 dark:text-slate-300">
+                  {language === 'bn'
+                    ? 'শুধুমাত্র অনুমোদিত মডিউলগুলো চালু/সমন্বয় করা যায়; আনলাইসেন্সড মডিউল ৪-০-৩ ব্লক থাকে।'
+                    : 'Adjust settings only for signed-license modules; unlicensed APIs fail closed with 403.'}
+                </p>
+              </div>
+
+              <div className="rounded-lg border border-slate-200 dark:border-slate-800 p-4 space-y-1">
+                <h3 className="font-semibold">
+                  {language === 'bn' ? 'নিরাপদ ইউজার ও রোল সীমা' : 'Zero Privilege Escalation'}
+                </h3>
+                <p className="text-xs text-slate-600 dark:text-slate-300">
+                  {language === 'bn'
+                    ? 'বেসিক অ্যাডমিন কখনোই SUPER_ADMIN রোল বা superadmin.* অনুমতি দিতে পারেন না (DB ট্রিগার)।'
+                    : 'PostgreSQL trigger + service guard block any attempt to grant SUPER_ADMIN or superadmin.* permissions.'}
+                </p>
+              </div>
+
+              <div className="rounded-lg border border-slate-200 dark:border-slate-800 p-4 space-y-1">
+                <h3 className="font-semibold">
+                  {language === 'bn' ? 'শাখা ট্রাবলশুটিং ও জব রিট্রাই' : 'Branch Diagnostics & Job Retry'}
+                </h3>
+                <p className="text-xs text-slate-600 dark:text-slate-300">
+                  {language === 'bn'
+                    ? 'নিজ শাখার ব্যর্থ ব্যাকগ্রাউন্ড জব ও সিঙ্ক স্ট্যাটাস নিরাপদে রিট্রাই করুন।'
+                    : 'Inspect and retry pending or failed background jobs strictly within your branch scope.'}
                 </p>
               </div>
             </div>

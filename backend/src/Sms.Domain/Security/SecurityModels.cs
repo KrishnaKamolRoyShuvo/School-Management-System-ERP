@@ -42,6 +42,8 @@ public static class PermissionCodes
     public const string PayrollManage = "payroll.manage";
     public const string PayrollApproveBulk = "payroll.bulk.approve";
     public const string HrPinReset = "hr.pin.reset";
+    public const string AdminSettingsManage = "admin.settings.manage";
+    public const string AdminUsersManage = "admin.users.manage";
     public const string HelpRead = "help.read";
 }
 
