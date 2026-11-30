@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Sms.Api.Middleware;
+using Sms.Application.Accounting;
 using Sms.Application.Admission;
 using Sms.Application.Attendance;
 using Sms.Application.Common.Interfaces;
@@ -11,6 +12,7 @@ using Sms.Application.Security;
 using Sms.Application.Timetable;
 using Sms.Domain.Common;
 using Sms.Infrastructure.Academics;
+using Sms.Infrastructure.Accounting;
 using Sms.Infrastructure.Admission;
 using Sms.Infrastructure.Attendance;
 using Sms.Infrastructure.Exams;
@@ -53,6 +55,7 @@ builder.Services.AddScoped<IStudentLifecycleService, StudentLifecycleService>();
 builder.Services.AddScoped<IAttendanceService, AttendanceService>();
 builder.Services.AddScoped<IExamService, ExamService>();
 builder.Services.AddScoped<ITimetableService, TimetableService>();
+builder.Services.AddScoped<IAccountingService, AccountingService>();
 builder.Services.AddScoped<IDatabaseReadinessProbe, PostgresReadinessProbe>();
 builder.Services.AddScoped<ISystemHealthService, SystemHealthService>();
 

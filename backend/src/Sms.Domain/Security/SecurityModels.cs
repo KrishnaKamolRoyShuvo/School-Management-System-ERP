@@ -33,6 +33,9 @@ public static class PermissionCodes
     public const string ExamsVerify = "exams.verify";
     public const string ExamsApprovePublish = "exams.approve_publish";
     public const string TimetableManage = "timetable.manage";
+    public const string FinanceLedgerPost = "finance.ledger.post";
+    public const string FinanceCashClose = "finance.cash.close";
+    public const string FinanceApproveReversal = "finance.reversal.approve";
     public const string FinanceFormsManage = "finance.forms.manage";
     public const string FinanceArchiveView = "finance.archive.view";
     public const string HelpRead = "help.read";

@@ -164,6 +164,9 @@ public sealed partial class FoundationBootstrapService(
             PermissionCodes.ExamsVerify,
             PermissionCodes.ExamsApprovePublish,
             PermissionCodes.TimetableManage,
+            PermissionCodes.FinanceLedgerPost,
+            PermissionCodes.FinanceCashClose,
+            PermissionCodes.FinanceApproveReversal,
             PermissionCodes.FinanceFormsManage,
             PermissionCodes.FinanceArchiveView,
             PermissionCodes.HelpRead
@@ -183,6 +186,9 @@ public sealed partial class FoundationBootstrapService(
             PermissionCodes.ExamsVerify,
             PermissionCodes.ExamsApprovePublish,
             PermissionCodes.TimetableManage,
+            PermissionCodes.FinanceLedgerPost,
+            PermissionCodes.FinanceCashClose,
+            PermissionCodes.FinanceApproveReversal,
             PermissionCodes.FinanceArchiveView,
             PermissionCodes.HelpRead
         ], ct);
@@ -199,6 +205,9 @@ public sealed partial class FoundationBootstrapService(
             PermissionCodes.ExamsManage,
             PermissionCodes.ExamsVerify,
             PermissionCodes.TimetableManage,
+            PermissionCodes.FinanceLedgerPost,
+            PermissionCodes.FinanceCashClose,
+            PermissionCodes.FinanceApproveReversal,
             PermissionCodes.HelpRead
         ], ct);
 

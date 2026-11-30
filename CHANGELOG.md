@@ -4,6 +4,11 @@ All notable changes to this project are documented in this file.
 
 ## [Unreleased]
 
+### Added — Phase P9 (Double-Entry Cash-Basis Accounting Core)
+- Added Phase P9 PostgreSQL schema (`database/schema/09_p9_accounting_core.sql`) for `financial_years`, `cash_closes`, `deletion_requests`, immutable `deletion_archive`, and `expense_vouchers`.
+- Implemented `AccountingService` & `AccountingController` (`/api/v1/accounting/*`) with `NumberHold`/`NumberCounter` wiring, closed-financial-year guard, strict yesterday-closed cash gate, immediate Branch Admin + 6h Owner cash mismatch alert jobs, Maker-Checker expenses, Trial Balance, and 2-approver contra-journal deletion reversals.
+- Added bilingual Light/Dark **Accounting** web tab, FsCheck balance property tests, real PostgreSQL integration tests, and 30-way parallel journal posting concurrency tests.
+
 ### Added — Phase P8 (Smart Class Timetable)
 - Added Phase P8 PostgreSQL schema (`database/schema/08_p8_smart_timetable.sql`) for `core.school_holidays`, `academics.shift_periods`, `academics.classrooms`, `academics.timetable_slots` (with 3 zero-clash partial unique indexes), `academics.substitute_assignments`, and `academics.timetable_revisions`.
 - Implemented `ClassTimetableAutoSuggester` and `TimetableService` (`/api/v1/timetable/*`) with break-period exclusion, Vault-audited timetable revisions, holiday-blocked & availability-checked substitute assignments, and advisory-locked concurrency safety.

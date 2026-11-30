@@ -56,5 +56,12 @@ test.describe('P2 Navigation, Help Center & Dark-Mode WCAG Verification', () => 
     await page.getByTestId('theme-toggle').click();
     await assertLayoutAndAccessibilityClean(page, 'p8-timetable-desktop-dark');
     await page.getByTestId('theme-toggle').click();
+
+    await page.getByTestId('nav-accounting').click();
+    await expect(page.getByTestId('accounting-panel')).toBeVisible();
+    await assertLayoutAndAccessibilityClean(page, 'p9-accounting-desktop-light');
+    await page.getByTestId('theme-toggle').click();
+    await assertLayoutAndAccessibilityClean(page, 'p9-accounting-desktop-dark');
+    await page.getByTestId('theme-toggle').click();
   });
 });

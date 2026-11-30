@@ -28,6 +28,7 @@ import {
   Clock,
   Globe,
   GraduationCap,
+  Landmark,
   Lock,
   LogOut,
   Moon,
@@ -41,7 +42,7 @@ import {
   Users,
 } from 'lucide-react';
 
-type ActiveTab = 'diagnostics' | 'help' | 'admissions' | 'lifecycle' | 'attendance' | 'exams' | 'timetable' | 'superadmin' | 'branches' | 'vault' | 'people';
+type ActiveTab = 'diagnostics' | 'help' | 'admissions' | 'lifecycle' | 'attendance' | 'exams' | 'timetable' | 'accounting' | 'superadmin' | 'branches' | 'vault' | 'people';
 
 export function App() {
   const [language, setLanguage] = useState<Language>(() =>
@@ -331,6 +332,20 @@ export function App() {
           >
             <Clock className="h-4 w-4" aria-hidden="true" />
             <span>{t.navTimetable}</span>
+          </button>
+
+          <button
+            type="button"
+            data-testid="nav-accounting"
+            onClick={() => setActiveTab('accounting')}
+            className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium ${
+              activeTab === 'accounting'
+                ? 'bg-blue-700 text-white'
+                : 'bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200'
+            }`}
+          >
+            <Landmark className="h-4 w-4" aria-hidden="true" />
+            <span>{t.navAccounting}</span>
           </button>
 
           {currentUser && (
@@ -1130,6 +1145,61 @@ export function App() {
                   {language === 'bn'
                     ? 'প্রতিটি রুটিন পরিবর্তন ও বদলি শিক্ষক নিয়োগ সিকিউরিটি ভল্টে সংরক্ষিত থাকে।'
                     : 'Every published timetable revision and substitute assignment is recorded in the Security Vault.'}
+                </p>
+              </div>
+            </div>
+          </section>
+        )}
+
+        {activeTab === 'accounting' && (
+          <section
+            data-testid="accounting-panel"
+            className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 space-y-4"
+          >
+            <div>
+              <h2 className="text-lg font-semibold">
+                {language === 'bn'
+                  ? 'ডাবল-এন্ট্রি ক্যাশ-বেসিস অ্যাকাউন্টিং ও ক্যাশ ক্লোজ'
+                  : 'Double-Entry Cash-Basis Ledger & Strict Cash Close'}
+              </h2>
+              <p className="text-xs text-slate-600 dark:text-slate-300">
+                {language === 'bn'
+                  ? 'অপরিবর্তনীয় জার্নাল লেজার, ২-অনুমোদনকারী রিভার্সাল আর্কাইভ এবং গতকালের ক্যাশ ক্লোজ ছাড়া নতুন লেনদেন ব্লক।'
+                  : 'Immutable PostgreSQL-balanced journals, strict yesterday-closed cash gate, and 2-approver reversal archive.'}
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
+              <div className="rounded-lg border border-slate-200 dark:border-slate-800 p-4 space-y-1">
+                <h3 className="font-semibold">
+                  {language === 'bn' ? 'অপরিবর্তনীয় ডাবল-এন্ট্রি' : 'Deferrable Balance & Immutability'}
+                </h3>
+                <p className="text-xs text-slate-600 dark:text-slate-300">
+                  {language === 'bn'
+                    ? 'ডেবিট ও ক্রেডিট সমান না হলে ডাটাবেজ ট্রিগার লেনদেন বাতিল করে; কোনো এন্ট্রি মুছা যায় না।'
+                    : 'PostgreSQL DEFERRABLE triggers enforce Debit = Credit on commit; posted rows can never be mutated.'}
+                </p>
+              </div>
+
+              <div className="rounded-lg border border-slate-200 dark:border-slate-800 p-4 space-y-1">
+                <h3 className="font-semibold">
+                  {language === 'bn' ? 'কঠোর ক্যাশ-ক্লোজ গেট' : 'Strict Yesterday-Closed Gate'}
+                </h3>
+                <p className="text-xs text-slate-600 dark:text-slate-300">
+                  {language === 'bn'
+                    ? 'আগের দিনের ক্যাশ হিসাব বন্ধ না হলে নতুন নগদ লেনদেন ব্লক থাকে এবং গরমিল হলে অ্যালার্ট যায়।'
+                    : 'Blocks new cash entries until prior days are closed; variances alert Branch Admin immediately & Owner in 6h.'}
+                </p>
+              </div>
+
+              <div className="rounded-lg border border-slate-200 dark:border-slate-800 p-4 space-y-1">
+                <h3 className="font-semibold">
+                  {language === 'bn' ? '২-অনুমোদনকারী রিভার্সাল' : '2-Approver Deletion Archive'}
+                </h3>
+                <p className="text-xs text-slate-600 dark:text-slate-300">
+                  {language === 'bn'
+                    ? 'পেমেন্ট বাতিলের জন্য দুইজন আলাদা অনুমোদনকারী প্রয়োজন এবং মূল এন্ট্রি আর্কাইভে সংরক্ষিত থাকে।'
+                    : 'Reversals require two distinct approvers and write an immutable snapshot to deletion_archive.'}
                 </p>
               </div>
             </div>
