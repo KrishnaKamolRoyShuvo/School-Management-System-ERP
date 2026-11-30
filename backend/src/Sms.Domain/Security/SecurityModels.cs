@@ -38,6 +38,10 @@ public static class PermissionCodes
     public const string FinanceApproveReversal = "finance.reversal.approve";
     public const string FinanceFormsManage = "finance.forms.manage";
     public const string FinanceArchiveView = "finance.archive.view";
+    public const string HrManage = "hr.manage";
+    public const string PayrollManage = "payroll.manage";
+    public const string PayrollApproveBulk = "payroll.bulk.approve";
+    public const string HrPinReset = "hr.pin.reset";
     public const string HelpRead = "help.read";
 }
 

@@ -43,7 +43,7 @@ import {
   Users,
 } from 'lucide-react';
 
-type ActiveTab = 'diagnostics' | 'help' | 'admissions' | 'lifecycle' | 'attendance' | 'exams' | 'timetable' | 'accounting' | 'fees' | 'superadmin' | 'branches' | 'vault' | 'people';
+type ActiveTab = 'diagnostics' | 'help' | 'admissions' | 'lifecycle' | 'attendance' | 'exams' | 'timetable' | 'accounting' | 'fees' | 'hr' | 'superadmin' | 'branches' | 'vault' | 'people';
 
 export function App() {
   const [language, setLanguage] = useState<Language>(() =>
@@ -361,6 +361,20 @@ export function App() {
           >
             <CreditCard className="h-4 w-4" aria-hidden="true" />
             <span>{t.navFees}</span>
+          </button>
+
+          <button
+            type="button"
+            data-testid="nav-hr"
+            onClick={() => setActiveTab('hr')}
+            className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium ${
+              activeTab === 'hr'
+                ? 'bg-blue-700 text-white'
+                : 'bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200'
+            }`}
+          >
+            <Users className="h-4 w-4" aria-hidden="true" />
+            <span>{t.navHr}</span>
           </button>
 
           {currentUser && (
@@ -1270,6 +1284,61 @@ export function App() {
                   {language === 'bn'
                     ? 'পরবর্তী মাসের ক্রেডিট, অনলাইন রিফান্ড অথবা ক্যাশ কাউন্টারে ৪-ডিজিট কোড যাচাই।'
                     : 'Next-month credit, offline-resilient online refund, or SHA-256 hashed 4-digit counter cashback.'}
+                </p>
+              </div>
+            </div>
+          </section>
+        )}
+
+        {activeTab === 'hr' && (
+          <section
+            data-testid="hr-panel"
+            className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 space-y-4"
+          >
+            <div>
+              <h2 className="text-lg font-semibold">
+                {language === 'bn'
+                  ? 'এইচআর, ছুটি ব্যবস্থাপনা ও পিন-সুরক্ষিত বেতন'
+                  : 'HR Contracts, Leave Balances & PIN-Protected Payroll'}
+              </h2>
+              <p className="text-xs text-slate-600 dark:text-slate-300">
+                {language === 'bn'
+                  ? 'এনক্রিপ্টেড পেমেন্ট অ্যাকাউন্ট, কাউন্টার পিন কীপ্যাড (৫-বার ভুল পিন লকআউট) এবং ২-অনুমোদনকারী বাল্ক বেতন।'
+                  : 'AES-GCM encrypted payout accounts, counter Payout PIN keypad (5-try lockout), bundled incentives, and 2-approver Bulk Pay.'}
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
+              <div className="rounded-lg border border-slate-200 dark:border-slate-800 p-4 space-y-1">
+                <h3 className="font-semibold">
+                  {language === 'bn' ? 'চুক্তি ও ছুটি ব্যালেন্স' : 'Contracts & Leave Quotas'}
+                </h3>
+                <p className="text-xs text-slate-600 dark:text-slate-300">
+                  {language === 'bn'
+                    ? 'MPO + প্রাতিষ্ঠানিক অংশ, প্রো-রেটা হিসাব ও ফোর-আপডেট লকসহ ছুটি অনুমোদন।'
+                    : 'MPO + Institutional split salary, pro-rata calculation, and row-locked leave quota approvals.'}
+                </p>
+              </div>
+
+              <div className="rounded-lg border border-slate-200 dark:border-slate-800 p-4 space-y-1">
+                <h3 className="font-semibold">
+                  {language === 'bn' ? 'কাউন্টার পিন ও ইনসেনটিভ' : 'Counter Payout PIN & Incentives'}
+                </h3>
+                <p className="text-xs text-slate-600 dark:text-slate-300">
+                  {language === 'bn'
+                    ? 'কর্মকর্তার নিজস্ব পিনে নগদ বেতন ও পেন্ডিং ইনসেনটিভ একসাথে পরিশোধ (INV-09/10)।'
+                    : 'Employee types own PBKDF2-hashed PIN on counter keypad; pending incentives bundle once (INV-09/10).'}
+                </p>
+              </div>
+
+              <div className="rounded-lg border border-slate-200 dark:border-slate-800 p-4 space-y-1">
+                <h3 className="font-semibold">
+                  {language === 'bn' ? '২-অনুমোদনকারী বাল্ক বেতন' : '2-Approver Digital Bulk Pay'}
+                </h3>
+                <p className="text-xs text-slate-600 dark:text-slate-300">
+                  {language === 'bn'
+                    ? 'ডিজিটাল (BEFTN/bKash/Nagad) বাল্ক পেমেন্ট ২য় অনুমোদনকারী ছাড়া হয় না; নগদ বেতন পেন্ডিং থাকে।'
+                    : 'Requires a different second approver to disburse SIM_BEFTN/bKash/Nagad while keeping CASH items pending.'}
                 </p>
               </div>
             </div>

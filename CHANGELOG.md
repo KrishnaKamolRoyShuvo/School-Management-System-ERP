@@ -4,6 +4,12 @@ All notable changes to this project are documented in this file.
 
 ## [Unreleased]
 
+### Added — Phase P11 (HR, Leave & PIN-Protected Payroll)
+- Added Phase P11 PostgreSQL schema (`database/schema/11_p11_hr_and_payroll.sql`) for `employment_contracts`, `leave_types`, `leave_balances`, `leave_requests`, `employee_payout_pins`, `payroll_runs`, `payroll_items` (immutable after approval via DB trigger), `employee_incentives` (`INV-10` double-pay trigger), and `salary_payments` (`INV-09` unique constraint).
+- Implemented `PayrollCalculationEngine`, `PayoutPinPolicy`, `SimulatedDigitalPayoutProvider` (`SIM_BEFTN`, `SIM_BKASH`, `SIM_NAGAD`), `HrPayrollService` (`/api/v1/hr/*`), and bilingual QR-signed Payslip PDFs (`BanglaReceiptPdfGenerator.GeneratePayslipPdf`).
+- Enforced AES-GCM encrypted payout details, persistent 5-attempt counter PIN lockout with HR reset, bundled anytime incentives, and 2-approver digital Bulk Pay (keeping `CASH` items pending).
+- Added bilingual Light/Dark **HR & Payroll** web tab, FsCheck pro-rata/net-pay property tests, real PG16 integration tests, and 20-way parallel `INV-09`/`INV-10` cash payout concurrency tests.
+
 ### Added — Phase P10 (Dynamic Fee Forms, Whole-Year Checkout, Anti-Fraud Cashback & Security CI)
 - Added unified `npm run verify` command and parallel CI `security-scan` job (Gitleaks secret scan, Trivy CVE scan, Semgrep OSS OWASP Top-10 SAST).
 - Added Phase P10 PostgreSQL schema (`database/schema/10_p10_fees_forms_and_cashback.sql`) for `fee_form_templates`, `fee_payments`, and `double_payment_cases`.

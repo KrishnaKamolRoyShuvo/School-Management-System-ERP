@@ -21,6 +21,24 @@ public sealed record ReceiptPdfModel(
     bool IsSimulated,
     IReadOnlyList<(string HeadBn, string HeadEn, decimal AmountBdt)> LineItems);
 
+public sealed record PayslipPdfModel(
+    string InstitutionNameBn,
+    string InstitutionNameEn,
+    string BranchDisplay,
+    string VoucherNumber,
+    string EmployeeNameBn,
+    string EmployeeNameEn,
+    string EmployeeCode,
+    string Designation,
+    int PayrollYear,
+    int PayrollMonth,
+    string PaymentMethod,
+    decimal FixedAndAllowancesBdt,
+    decimal IncentivesBdt,
+    decimal DeductionsBdt,
+    decimal NetPaidBdt,
+    bool IsSimulated);
+
 /// <summary>
 /// Renders bilingual (Bangla complex conjuncts + English) PDF receipts with an HMAC-signed
 /// offline-verifiable QR code using HarfBuzz/SkiaSharp via QuestPDF and QRCoder (Spike P-003).
@@ -101,6 +119,81 @@ public sealed class BanglaReceiptPdfGenerator
                     {
                         row.ConstantItem(72).Image(qrPngBytes);
                         row.RelativeItem().PaddingLeft(10).AlignBottom().Text("অধ্যক্ষ / ক্যাশিয়ারের স্বাক্ষর\nAuthorized Verification QR");
+                    });
+                });
+            });
+        });
+
+        return document.GeneratePdf();
+    }
+
+    public byte[] GeneratePayslipPdf(PayslipPdfModel model)
+    {
+        var qrPayload = BuildSignedQrPayload($"PAYSLIP|{model.VoucherNumber}", model.NetPaidBdt);
+        var qrPngBytes = RenderQrPng(qrPayload);
+
+        var document = Document.Create(container =>
+        {
+            container.Page(page =>
+            {
+                page.Size(PageSizes.A5);
+                page.Margin(24);
+                page.DefaultTextStyle(x => x.FontFamily(BengaliFontFamily).FontSize(10));
+
+                page.Header().Column(col =>
+                {
+                    if (model.IsSimulated)
+                    {
+                        col.Item()
+                           .Background(Colors.Amber.Lighten4)
+                           .Padding(4)
+                           .AlignCenter()
+                           .Text("SIMULATED — সিমুলেটেড ডিজিটাল বেতন রসিদ")
+                           .SemiBold()
+                           .FontSize(9);
+                    }
+
+                    col.Item().PaddingTop(6).Text(model.InstitutionNameBn).Bold().FontSize(14);
+                    col.Item().Text($"{model.InstitutionNameEn} · {model.BranchDisplay}").FontSize(9);
+                    col.Item().PaddingTop(4).Text($"বেতন ভাউচার / Payslip: {model.VoucherNumber} ({model.PayrollYear}-{model.PayrollMonth:D2})").Bold();
+                });
+
+                page.Content().PaddingVertical(10).Column(col =>
+                {
+                    col.Item().Text($"কর্মকর্তা/শিক্ষক: {model.EmployeeNameBn} ({model.EmployeeNameEn})");
+                    col.Item().Text($"আইডি ও পদবি: {model.EmployeeCode} · {model.Designation} · {model.PaymentMethod}");
+
+                    col.Item().PaddingTop(8).Table(table =>
+                    {
+                        table.ColumnsDefinition(columns =>
+                        {
+                            columns.RelativeColumn(3);
+                            columns.RelativeColumn(1);
+                        });
+
+                        table.Header(header =>
+                        {
+                            header.Cell().BorderBottom(1).PaddingVertical(3).Text("বিবরণ / Component").Bold();
+                            header.Cell().BorderBottom(1).PaddingVertical(3).AlignRight().Text("Amount (BDT)").Bold();
+                        });
+
+                        table.Cell().PaddingVertical(3).Text("মূল বেতন ও ভাতা / Fixed Salary & Allowances");
+                        table.Cell().PaddingVertical(3).AlignRight().Text($"{model.FixedAndAllowancesBdt:N2}");
+
+                        table.Cell().PaddingVertical(3).Text("ইনসেনটিভ / Incentives");
+                        table.Cell().PaddingVertical(3).AlignRight().Text($"{model.IncentivesBdt:N2}");
+
+                        table.Cell().PaddingVertical(3).Text("কর্তন (PF/ঋণ/বিলম্ব) / Deductions");
+                        table.Cell().PaddingVertical(3).AlignRight().Text($"-{model.DeductionsBdt:N2}");
+
+                        table.Cell().BorderTop(1).PaddingTop(4).Text("নিট পরিশোধিত / Net Paid").Bold();
+                        table.Cell().BorderTop(1).PaddingTop(4).AlignRight().Text($"{model.NetPaidBdt:N2}").Bold();
+                    });
+
+                    col.Item().PaddingTop(12).Row(row =>
+                    {
+                        row.ConstantItem(72).Image(qrPngBytes);
+                        row.RelativeItem().PaddingLeft(10).AlignBottom().Text("হিসাবরক্ষণ ও এইচআর অনুমোদিত\nVerified Payslip QR");
                     });
                 });
             });

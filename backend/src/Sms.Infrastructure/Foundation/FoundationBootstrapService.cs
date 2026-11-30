@@ -169,6 +169,10 @@ public sealed partial class FoundationBootstrapService(
             PermissionCodes.FinanceApproveReversal,
             PermissionCodes.FinanceFormsManage,
             PermissionCodes.FinanceArchiveView,
+            PermissionCodes.HrManage,
+            PermissionCodes.PayrollManage,
+            PermissionCodes.PayrollApproveBulk,
+            PermissionCodes.HrPinReset,
             PermissionCodes.HelpRead
         ], ct);
 
@@ -190,6 +194,10 @@ public sealed partial class FoundationBootstrapService(
             PermissionCodes.FinanceCashClose,
             PermissionCodes.FinanceApproveReversal,
             PermissionCodes.FinanceArchiveView,
+            PermissionCodes.HrManage,
+            PermissionCodes.PayrollManage,
+            PermissionCodes.PayrollApproveBulk,
+            PermissionCodes.HrPinReset,
             PermissionCodes.HelpRead
         ], ct);
 
@@ -208,6 +216,10 @@ public sealed partial class FoundationBootstrapService(
             PermissionCodes.FinanceLedgerPost,
             PermissionCodes.FinanceCashClose,
             PermissionCodes.FinanceApproveReversal,
+            PermissionCodes.HrManage,
+            PermissionCodes.PayrollManage,
+            PermissionCodes.PayrollApproveBulk,
+            PermissionCodes.HrPinReset,
             PermissionCodes.HelpRead
         ], ct);
 
