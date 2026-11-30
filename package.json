@@ -15,7 +15,8 @@
     "typecheck": "npm run typecheck --workspace=packages/shared && npm run typecheck --workspace=apps/web && npm run typecheck --workspace=apps/mobile",
     "test": "npm run test --workspace=apps/web",
     "test:coverage": "npm run test:coverage --workspace=apps/web",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "verify": "npm run lint && npm run typecheck && npm run build && npm run test:coverage && dotnet list backend/Sms.slnx package --vulnerable && dotnet build backend/Sms.slnx --configuration Release && dotnet test backend/tests/Sms.UnitTests/Sms.UnitTests.csproj --configuration Release --no-build && dotnet test backend/tests/Sms.IntegrationTests/Sms.IntegrationTests.csproj --configuration Release --no-build && dotnet test backend/tests/Sms.ConcurrencyTests/Sms.ConcurrencyTests.csproj --configuration Release --no-build"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.10.2",

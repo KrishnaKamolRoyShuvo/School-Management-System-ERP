@@ -108,3 +108,25 @@ jobs:
             cat /tmp/api.log || true
             exit 1
           fi
+
+  security-scan:
+    name: Gitleaks Secrets, Trivy CVEs & Semgrep OWASP SAST
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Gitleaks Secret Scan (OSS)
+        run: |
+          docker run --rm -v "${{ github.workspace }}:/repo" zricethezav/gitleaks:latest detect --source="/repo" --no-git --redact
+      - name: Trivy Filesystem & Dependency CVE Scan
+        uses: aquasecurity/trivy-action@0.30.0
+        with:
+          scan-type: 'fs'
+          scan-ref: '.'
+          severity: 'CRITICAL,HIGH'
+          ignore-unfixed: true
+          exit-code: '1'
+      - name: Semgrep OSS OWASP Top-10 SAST
+        run: |
+          docker run --rm -v "${{ github.workspace }}:/src" semgrep/semgrep semgrep --config p/owasp-top-ten --config p/csharp --config p/typescript --severity ERROR --error /src/backend/src /src/apps/web/src /src/packages/shared/src
