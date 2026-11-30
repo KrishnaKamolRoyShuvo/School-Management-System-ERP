@@ -13,6 +13,7 @@ using Sms.Application.Lifecycle;
 using Sms.Application.People;
 using Sms.Application.Security;
 using Sms.Application.Timetable;
+using Sms.Application.Transport;
 using Sms.Domain.Common;
 using Sms.Infrastructure.Academics;
 using Sms.Infrastructure.Accounting;
@@ -28,6 +29,7 @@ using Sms.Infrastructure.People;
 using Sms.Infrastructure.Persistence;
 using Sms.Infrastructure.Security;
 using Sms.Infrastructure.Timetable;
+using Sms.Infrastructure.Transport;
 
 LoadDotEnvIfPresent();
 
@@ -82,6 +84,9 @@ builder.Services.AddScoped<IFeeService, FeeService>();
 #if !EXCLUDE_HR_PAYROLL
 builder.Services.AddSingleton<IDigitalPayoutProvider, SimulatedDigitalPayoutProvider>();
 builder.Services.AddScoped<IHrPayrollService, HrPayrollService>();
+#endif
+#if !EXCLUDE_TRANSPORT
+builder.Services.AddScoped<ITransportService, TransportService>();
 #endif
 builder.Services.AddScoped<IDatabaseReadinessProbe, PostgresReadinessProbe>();
 builder.Services.AddScoped<ISystemHealthService, SystemHealthService>();

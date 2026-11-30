@@ -43,7 +43,7 @@ import {
   Users,
 } from 'lucide-react';
 
-type ActiveTab = 'diagnostics' | 'help' | 'admissions' | 'lifecycle' | 'attendance' | 'exams' | 'timetable' | 'accounting' | 'fees' | 'hr' | 'admin' | 'superadmin' | 'branches' | 'vault' | 'people';
+type ActiveTab = 'diagnostics' | 'help' | 'admissions' | 'lifecycle' | 'attendance' | 'exams' | 'timetable' | 'accounting' | 'fees' | 'hr' | 'transport' | 'admin' | 'superadmin' | 'branches' | 'vault' | 'people';
 
 const rawEnabledModules = (import.meta.env.VITE_ENABLED_MODULES ?? '').trim();
 const enabledModuleSet = rawEnabledModules
@@ -382,6 +382,22 @@ export function App() {
             >
               <Users className="h-4 w-4" aria-hidden="true" />
               <span>{t.navHr}</span>
+            </button>
+          )}
+
+          {isModuleEnabled('TRANSPORT') && (
+            <button
+              type="button"
+              data-testid="nav-transport"
+              onClick={() => setActiveTab('transport')}
+              className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium ${
+                activeTab === 'transport'
+                  ? 'bg-blue-700 text-white'
+                  : 'bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200'
+              }`}
+            >
+              <Building2 className="h-4 w-4" aria-hidden="true" />
+              <span>{t.navTransport}</span>
             </button>
           )}
 
@@ -1416,6 +1432,61 @@ export function App() {
                   {language === 'bn'
                     ? 'নিজ শাখার ব্যর্থ ব্যাকগ্রাউন্ড জব ও সিঙ্ক স্ট্যাটাস নিরাপদে রিট্রাই করুন।'
                     : 'Inspect and retry pending or failed background jobs strictly within your branch scope.'}
+                </p>
+              </div>
+            </div>
+          </section>
+        )}
+
+        {activeTab === 'transport' && (
+          <section
+            data-testid="transport-panel"
+            className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 space-y-4"
+          >
+            <div>
+              <h2 className="text-lg font-semibold">
+                {language === 'bn'
+                  ? 'পরিবহন ব্যবস্থাপনা, রুট, মাসিক বিলিং ও জ্বালানি খরচ'
+                  : 'Transport Fleet, Routes, Monthly Invoicing & Vehicle Expenses'}
+              </h2>
+              <p className="text-xs text-slate-600 dark:text-slate-300">
+                {language === 'bn'
+                  ? 'আসন-ক্ষমতা সুরক্ষা (DB ট্রিগার), স্টপ-ভিত্তিক ভাড়া এবং জ্বালানি/মেরামত ভাউচার।'
+                  : 'Seat-capacity DB trigger, stop-level fare overrides, idempotent monthly billing, and linked expense vouchers.'}
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
+              <div className="rounded-lg border border-slate-200 dark:border-slate-800 p-4 space-y-1">
+                <h3 className="font-semibold">
+                  {language === 'bn' ? 'গাড়ি, চালক ও আসন সুরক্ষা' : 'Fleet & Seat Capacity Guard'}
+                </h3>
+                <p className="text-xs text-slate-600 dark:text-slate-300">
+                  {language === 'bn'
+                    ? 'একটি গাড়ির আসন পূর্ণ হলে অতিরিক্ত শিক্ষার্থী নিবন্ধন স্বয়ংক্রিয়ভাবে ব্লক হয়।'
+                    : 'Advisory lock + PostgreSQL trigger guarantee vehicle seat capacity is never exceeded.'}
+                </p>
+              </div>
+
+              <div className="rounded-lg border border-slate-200 dark:border-slate-800 p-4 space-y-1">
+                <h3 className="font-semibold">
+                  {language === 'bn' ? 'আইডেমপোটেন্ট মাসিক পরিবহন বিল' : 'Idempotent Monthly Billing'}
+                </h3>
+                <p className="text-xs text-slate-600 dark:text-slate-300">
+                  {language === 'bn'
+                    ? 'একই মাসে একাধিকবার চালালেও শিক্ষার্থীর পরিবহন ফি ডাবল বিল হয় না।'
+                    : 'Partial unique index ensures re-running monthly transport invoicing never double-bills.'}
+                </p>
+              </div>
+
+              <div className="rounded-lg border border-slate-200 dark:border-slate-800 p-4 space-y-1">
+                <h3 className="font-semibold">
+                  {language === 'bn' ? 'জ্বালানি ও মেরামত ভাউচার' : 'Fuel & Maintenance Vouchers'}
+                </h3>
+                <p className="text-xs text-slate-600 dark:text-slate-300">
+                  {language === 'bn'
+                    ? 'প্রতিটি ওডোমিটারসহ খরচ সরাসরি অ্যাকাউন্টিং খরচ ভাউচারে যুক্ত হয়।'
+                    : 'Every odometer-tracked fuel or repair entry creates a linked finance expense voucher.'}
                 </p>
               </div>
             </div>

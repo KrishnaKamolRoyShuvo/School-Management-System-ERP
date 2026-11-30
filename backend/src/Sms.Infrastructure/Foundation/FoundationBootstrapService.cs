@@ -175,6 +175,7 @@ public sealed partial class FoundationBootstrapService(
             PermissionCodes.HrPinReset,
             PermissionCodes.AdminSettingsManage,
             PermissionCodes.AdminUsersManage,
+            PermissionCodes.TransportManage,
             PermissionCodes.HelpRead
         ], ct);
 
@@ -202,6 +203,7 @@ public sealed partial class FoundationBootstrapService(
             PermissionCodes.HrPinReset,
             PermissionCodes.AdminSettingsManage,
             PermissionCodes.AdminUsersManage,
+            PermissionCodes.TransportManage,
             PermissionCodes.HelpRead
         ], ct);
 
@@ -229,6 +231,7 @@ public sealed partial class FoundationBootstrapService(
             PermissionCodes.HrPinReset,
             PermissionCodes.AdminSettingsManage,
             PermissionCodes.AdminUsersManage,
+            PermissionCodes.TransportManage,
             PermissionCodes.HelpRead
         ], ct);
 
@@ -253,6 +256,7 @@ public sealed partial class FoundationBootstrapService(
             PermissionCodes.HrPinReset,
             PermissionCodes.AdminSettingsManage,
             PermissionCodes.AdminUsersManage,
+            PermissionCodes.TransportManage,
             PermissionCodes.HelpRead
         ], ct);
 

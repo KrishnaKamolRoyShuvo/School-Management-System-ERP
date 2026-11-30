@@ -4,6 +4,11 @@ All notable changes to this project are documented in this file.
 
 ## [Unreleased]
 
+### Added — Phase P12 (Transport Fleet, Capacity Guard, Monthly Invoicing & Expenses)
+- Added Phase P12 PostgreSQL schema (`database/schema/13_p12_transport.sql`) with `transport.vehicles`, `transport.drivers`, `transport.routes`, `transport.route_stops`, `transport.student_assignments` (with seat-capacity trigger `VEHICLE_CAPACITY_EXCEEDED` and 1-active-assignment unique index), `transport.vehicle_expenses`, and idempotent monthly `TRANSPORT` fee schedule index.
+- Implemented `TransportFareAndCapacityEvaluator`, `TransportService`, and `TransportController` (`/api/v1/transport/*`) plugged into `P11.5` ECDSA licensing (`TRANSPORT`) and MSBuild/Vite build-time stripping (`-p:IncludeTransport=false`).
+- Added bilingual Light/Dark **Transport** web tab (`nav-transport`, `transport-panel`), FsCheck fare/capacity property tests, real PG16 integration tests, and 15-way parallel 3-seat microbus capacity concurrency tests.
+
 ### Added — Phase P11.5 (Basic Admin Panel, ECDSA Module Licensing & Build-Time Stripping)
 - Added Phase P11.5 PostgreSQL schema (`database/schema/12_p11_5_basic_admin_and_licensing.sql`) for `core.license_entitlements`, `core.basic_admin_module_settings`, and the `security.enforce_no_superadmin_permission_leak` trigger (`SUPERADMIN_PERMISSION_LOCKED`).
 - Implemented `EcdsaLicenseCryptoService` (ECDSA P-256 asymmetric signing/verification), `ModuleEntitlementMiddleware`, and `BasicAdminAndLicenseService` + `BasicAdminController` (`/api/v1/admin/*`) plus Super Admin license issuance/installation (`/api/v1/superadmin/license*`).

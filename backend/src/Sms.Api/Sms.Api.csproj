@@ -8,6 +8,7 @@
     <IncludeAccounting Condition="'$(IncludeAccounting)' == ''">true</IncludeAccounting>
     <IncludeFees Condition="'$(IncludeFees)' == ''">true</IncludeFees>
     <IncludeHrPayroll Condition="'$(IncludeHrPayroll)' == ''">true</IncludeHrPayroll>
+    <IncludeTransport Condition="'$(IncludeTransport)' == ''">true</IncludeTransport>
 
     <DefineConstants Condition="'$(IncludeAdmissions)' == 'false'">$(DefineConstants);EXCLUDE_ADMISSIONS</DefineConstants>
     <DefineConstants Condition="'$(IncludeLifecycle)' == 'false'">$(DefineConstants);EXCLUDE_LIFECYCLE</DefineConstants>
@@ -17,6 +18,7 @@
     <DefineConstants Condition="'$(IncludeAccounting)' == 'false'">$(DefineConstants);EXCLUDE_ACCOUNTING</DefineConstants>
     <DefineConstants Condition="'$(IncludeFees)' == 'false'">$(DefineConstants);EXCLUDE_FEES</DefineConstants>
     <DefineConstants Condition="'$(IncludeHrPayroll)' == 'false'">$(DefineConstants);EXCLUDE_HR_PAYROLL</DefineConstants>
+    <DefineConstants Condition="'$(IncludeTransport)' == 'false'">$(DefineConstants);EXCLUDE_TRANSPORT</DefineConstants>
   </PropertyGroup>
 
   <ItemGroup>
@@ -28,6 +30,7 @@
     <Compile Remove="Controllers\AccountingController.cs" Condition="'$(IncludeAccounting)' == 'false'" />
     <Compile Remove="Controllers\FeesController.cs" Condition="'$(IncludeFees)' == 'false'" />
     <Compile Remove="Controllers\HrPayrollController.cs" Condition="'$(IncludeHrPayroll)' == 'false'" />
+    <Compile Remove="Controllers\TransportController.cs" Condition="'$(IncludeTransport)' == 'false'" />
   </ItemGroup>
 
   <ItemGroup>

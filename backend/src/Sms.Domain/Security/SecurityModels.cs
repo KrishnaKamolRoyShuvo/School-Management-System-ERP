@@ -44,6 +44,7 @@ public static class PermissionCodes
     public const string HrPinReset = "hr.pin.reset";
     public const string AdminSettingsManage = "admin.settings.manage";
     public const string AdminUsersManage = "admin.users.manage";
+    public const string TransportManage = "transport.manage";
     public const string HelpRead = "help.read";
 }
 
