@@ -4,6 +4,12 @@ All notable changes to this project are documented in this file.
 
 ## [Unreleased]
 
+### Added — Phase P10 (Dynamic Fee Forms, Whole-Year Checkout, Anti-Fraud Cashback & Security CI)
+- Added unified `npm run verify` command and parallel CI `security-scan` job (Gitleaks secret scan, Trivy CVE scan, Semgrep OSS OWASP Top-10 SAST).
+- Added Phase P10 PostgreSQL schema (`database/schema/10_p10_fees_forms_and_cashback.sql`) for `fee_form_templates`, `fee_payments`, and `double_payment_cases`.
+- Implemented `DynamicFeeFormValidator`, `MidYearFeeScheduleGenerator`, `CashbackCodePolicy`, and `FeeService` (`/api/v1/fees/*`) with XSS-safe dynamic fee forms, mid-year billing, `INV-13` one-time Admission Fee checkout, QR-signed Bangla receipt PDFs, and 3-way double-payment resolution (`NextMonthCredit`, offline-resilient `OnlineCashback`, and SHA-256 hashed 4-digit `OfflineCounterCashback`).
+- Added bilingual Light/Dark **Fees & Billing** web tab, FsCheck schedule property tests, `CrossModuleGoldenPathTests` (`P2 -> P10 -> P9` on one PG16 DB), and 20-way `INV-13` concurrency tests.
+
 ### Added — Phase P9 (Double-Entry Cash-Basis Accounting Core)
 - Added Phase P9 PostgreSQL schema (`database/schema/09_p9_accounting_core.sql`) for `financial_years`, `cash_closes`, `deletion_requests`, immutable `deletion_archive`, and `expense_vouchers`.
 - Implemented `AccountingService` & `AccountingController` (`/api/v1/accounting/*`) with `NumberHold`/`NumberCounter` wiring, closed-financial-year guard, strict yesterday-closed cash gate, immediate Branch Admin + 6h Owner cash mismatch alert jobs, Maker-Checker expenses, Trial Balance, and 2-approver contra-journal deletion reversals.

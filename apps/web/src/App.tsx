@@ -26,6 +26,7 @@ import {
   CheckCircle2,
   ClipboardCheck,
   Clock,
+  CreditCard,
   Globe,
   GraduationCap,
   Landmark,
@@ -42,7 +43,7 @@ import {
   Users,
 } from 'lucide-react';
 
-type ActiveTab = 'diagnostics' | 'help' | 'admissions' | 'lifecycle' | 'attendance' | 'exams' | 'timetable' | 'accounting' | 'superadmin' | 'branches' | 'vault' | 'people';
+type ActiveTab = 'diagnostics' | 'help' | 'admissions' | 'lifecycle' | 'attendance' | 'exams' | 'timetable' | 'accounting' | 'fees' | 'superadmin' | 'branches' | 'vault' | 'people';
 
 export function App() {
   const [language, setLanguage] = useState<Language>(() =>
@@ -346,6 +347,20 @@ export function App() {
           >
             <Landmark className="h-4 w-4" aria-hidden="true" />
             <span>{t.navAccounting}</span>
+          </button>
+
+          <button
+            type="button"
+            data-testid="nav-fees"
+            onClick={() => setActiveTab('fees')}
+            className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium ${
+              activeTab === 'fees'
+                ? 'bg-blue-700 text-white'
+                : 'bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200'
+            }`}
+          >
+            <CreditCard className="h-4 w-4" aria-hidden="true" />
+            <span>{t.navFees}</span>
           </button>
 
           {currentUser && (
@@ -1200,6 +1215,61 @@ export function App() {
                   {language === 'bn'
                     ? 'পেমেন্ট বাতিলের জন্য দুইজন আলাদা অনুমোদনকারী প্রয়োজন এবং মূল এন্ট্রি আর্কাইভে সংরক্ষিত থাকে।'
                     : 'Reversals require two distinct approvers and write an immutable snapshot to deletion_archive.'}
+                </p>
+              </div>
+            </div>
+          </section>
+        )}
+
+        {activeTab === 'fees' && (
+          <section
+            data-testid="fees-panel"
+            className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 space-y-4"
+          >
+            <div>
+              <h2 className="text-lg font-semibold">
+                {language === 'bn'
+                  ? 'ডায়নামিক ফি ফর্ম, পূর্ণ-বর্ষ চেকআউট ও ৪-ডিজিট ক্যাশব্যাক'
+                  : 'Dynamic Fee Builder, Whole-Year Checkout & Anti-Fraud Cashback'}
+              </h2>
+              <p className="text-xs text-slate-600 dark:text-slate-300">
+                {language === 'bn'
+                  ? '১-বার ভর্তি ফি সুরক্ষা (INV-13), মধ্য-বর্ষ বিলিং এবং ডাবল পেমেন্টের ৩-পথ সমাধান।'
+                  : 'Blank-canvas fee forms, one-time Admission Fee guard (INV-13), and 3-way double-payment resolution.'}
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
+              <div className="rounded-lg border border-slate-200 dark:border-slate-800 p-4 space-y-1">
+                <h3 className="font-semibold">
+                  {language === 'bn' ? 'ব্ল্যাংক-ক্যানভাস ফর্ম বিল্ডার' : 'XSS-Safe Form Builder'}
+                </h3>
+                <p className="text-xs text-slate-600 dark:text-slate-300">
+                  {language === 'bn'
+                    ? 'পূর্ণ বাংলা ও ইংরেজি লেবেল, সীমা যাচাই ও ড্রপডাউন ছাড়া কোনো ফর্ম প্রকাশ হয় না।'
+                    : 'Enforces bilingual labels, min/max bounds, dropdown options, and XSS rejection before publishing.'}
+                </p>
+              </div>
+
+              <div className="rounded-lg border border-slate-200 dark:border-slate-800 p-4 space-y-1">
+                <h3 className="font-semibold">
+                  {language === 'bn' ? 'একবার ভর্তি ফি সুরক্ষা' : 'One-Time Admission Guard'}
+                </h3>
+                <p className="text-xs text-slate-600 dark:text-slate-300">
+                  {language === 'bn'
+                    ? 'একই এনরোলমেন্টে ভর্তি ফি একবারের বেশি পরিশোধ করা যায় না (DB ইউনিক ইনডেক্স)।'
+                    : 'PostgreSQL partial unique index (INV-13) blocks duplicate Admission Fee payments under any race.'}
+                </p>
+              </div>
+
+              <div className="rounded-lg border border-slate-200 dark:border-slate-800 p-4 space-y-1">
+                <h3 className="font-semibold">
+                  {language === 'bn' ? '৩-পথ ক্যাশব্যাক ও ৪-ডিজিট কোড' : '3-Way Cashback & 4-Digit PIN'}
+                </h3>
+                <p className="text-xs text-slate-600 dark:text-slate-300">
+                  {language === 'bn'
+                    ? 'পরবর্তী মাসের ক্রেডিট, অনলাইন রিফান্ড অথবা ক্যাশ কাউন্টারে ৪-ডিজিট কোড যাচাই।'
+                    : 'Next-month credit, offline-resilient online refund, or SHA-256 hashed 4-digit counter cashback.'}
                 </p>
               </div>
             </div>
