@@ -53,6 +53,8 @@ public static class PermissionCodes
     public const string ChatbotUse = "chatbot.use";
     public const string ReportsView = "reports.view";
     public const string ReportsExport = "reports.export";
+    public const string OpsView = "ops.view";
+    public const string OpsManage = "ops.manage";
     public const string HelpRead = "help.read";
 }
 

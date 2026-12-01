@@ -54,17 +54,17 @@ public sealed class AuthController(IAuthService authService, ICurrentUserContext
     public async Task<ActionResult<UserProfileDto>> Me(CancellationToken ct)
     {
         if (!currentUser.IsAuthenticated)
-            return Unauthorized();
+            return Unauthorized(new { code = "AUTH_REQUIRED", detail = "Sign in required." });
 
         var cookie = Request.Cookies[Middleware.SessionAuthenticationMiddleware.SessionCookieName];
         if (!string.IsNullOrEmpty(cookie))
         {
             var profile = await authService.ResolveSessionProfileAsync(cookie, ct);
-            return profile is null ? Unauthorized() : Ok(profile);
+            return profile is null ? Unauthorized(new { code = "AUTH_REQUIRED", detail = "Sign in required." }) : Ok(profile);
         }
 
         var jwtProfile = await authService.ResolveJwtProfileAsync(currentUser.UserId, currentUser.SessionId, ct);
-        return jwtProfile is null ? Unauthorized() : Ok(jwtProfile);
+        return jwtProfile is null ? Unauthorized(new { code = "AUTH_REQUIRED", detail = "Sign in required." }) : Ok(jwtProfile);
     }
 
     [HttpPost("logout")]
@@ -93,7 +93,7 @@ public sealed class AuthController(IAuthService authService, ICurrentUserContext
         Response.Cookies.Append(Middleware.SessionAuthenticationMiddleware.SessionCookieName, token, new CookieOptions
         {
             HttpOnly = true,
-            SameSite = SameSiteMode.Strict,
+            SameSite = SameSiteMode.Lax,
             Secure = Request.IsHttps,
             Expires = DateTimeOffset.UtcNow.AddDays(1)
         });

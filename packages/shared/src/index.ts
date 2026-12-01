@@ -224,6 +224,7 @@ export const translations = {
     navSync: 'Sync & Failover',
     navComms: 'Notices & Portal',
     navReports: 'Reports & Charts',
+    navOps: 'Ops & DR',
     navAdmin: 'Admin Settings',
     navPeople: 'Students & People',
     signInTitle: 'Sign In to Your Institution',
@@ -268,6 +269,7 @@ export const translations = {
     navSync: 'সিঙ্ক ও ফেইলওভার',
     navComms: 'নোটিশ ও পোর্টাল',
     navReports: 'রিপোর্ট ও চার্ট',
+    navOps: 'ব্যাকআপ ও অপস',
     navAdmin: 'অ্যাডমিন সেটিংস',
     navPeople: 'শিক্ষার্থী ও অভিভাবক',
     signInTitle: 'প্রতিষ্ঠানে লগইন করুন',
@@ -276,32 +278,71 @@ export const translations = {
   },
 } as const;
 
+export class ApiClientError extends Error {
+  readonly status: number;
+  readonly code: string;
+
+  constructor(status: number, code: string, message: string) {
+    super(message);
+    this.name = 'ApiClientError';
+    this.status = status;
+    this.code = code;
+  }
+}
+
 export function normalizeApiBaseUrl(rawUrl?: string): string {
-  const base = (rawUrl ?? 'http://localhost:8080').trim();
-  return base.replace(/\/+$/, '');
+  const trimmed = (rawUrl ?? '').trim();
+  if (trimmed) {
+    return trimmed.replace(/\/+$/, '');
+  }
+
+  if (typeof window !== 'undefined' && window.location?.hostname) {
+    return `http://${window.location.hostname}:8080`;
+  }
+
+  return 'http://localhost:8080';
 }
 
 async function apiJson<T>(path: string, init?: RequestInit, apiBaseUrl?: string): Promise<T> {
   const base = normalizeApiBaseUrl(apiBaseUrl);
-  const res = await fetch(`${base}${path}`, {
-    credentials: 'include',
-    headers: {
-      'Content-Type': 'application/json',
-      Accept: 'application/json',
-      ...(init?.headers ?? {}),
-    },
-    ...init,
-  });
+  let res: Response;
+  try {
+    res = await fetch(`${base}${path}`, {
+      credentials: 'include',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+        ...(init?.headers ?? {}),
+      },
+      ...init,
+    });
+  } catch {
+    throw new ApiClientError(0, 'NETWORK_UNREACHABLE', 'Unable to reach the school server right now.');
+  }
 
   if (res.status === 204) {
     return undefined as T;
   }
 
-  const data = await res.json();
-  if (!res.ok) {
-    const err = data as Partial<ApiErrorResponse>;
-    throw new Error(err.detail || err.code || 'REQUEST_FAILED');
+  const rawText = await res.text();
+  let data: unknown = null;
+  if (rawText.trim().length > 0) {
+    try {
+      data = JSON.parse(rawText);
+    } catch {
+      data = null;
+    }
   }
+
+  if (!res.ok) {
+    const err = (data && typeof data === 'object' ? data : {}) as Partial<ApiErrorResponse>;
+    throw new ApiClientError(
+      res.status,
+      err.code || `HTTP_${res.status}`,
+      err.detail || res.statusText || 'Request failed',
+    );
+  }
+
   return data as T;
 }
 
@@ -371,8 +412,215 @@ export interface StudentAttendanceSummaryDto {
   attendancePercentage: number;
 }
 
+export interface BootstrapSetupRequest {
+  institutionNameEn: string;
+  institutionNameBn: string;
+  eiin?: string;
+  topologyMode: string;
+  initialWingCode: string;
+  initialWingNameEn: string;
+  initialWingNameBn: string;
+  initialBranchCode: string;
+  initialBranchNameEn: string;
+  initialBranchNameBn: string;
+  superAdminUsername: string;
+  superAdminEmail: string;
+  superAdminPhoneE164: string;
+  superAdminPassword: string;
+  superAdminVaultPassphrase: string;
+  ownerUsername: string;
+  ownerEmail: string;
+  ownerPhoneE164: string;
+  ownerPassword: string;
+}
+
+export interface BootstrapSetupResponse {
+  institutionId: string;
+  initialBranchId: string;
+  superAdminTotpSecretBase32: string;
+  ownerTotpSecretBase32: string;
+  topologyMode: string;
+}
+
+export interface BasicAdminWorkspaceDto {
+  institutionNameEn: string;
+  institutionNameBn: string;
+  quietHoursRule: string;
+  license: {
+    hasInstalledLicense: boolean;
+    isSignatureValid: boolean;
+    isExpired: boolean;
+    enabledModules: string[];
+  };
+  entitledModules: Array<{
+    moduleCode: string;
+    isEnabledByAdmin: boolean;
+    settingsJson: string;
+  }>;
+  pendingOrFailedJobsCount: number;
+}
+
+export interface OpsJobRecordDto {
+  jobId: string;
+  branchId?: string | null;
+  jobType: string;
+  status: string;
+  attemptCount: number;
+  maxAttempts: number;
+  nextRunAt: string;
+}
+
+export interface TrialBalanceLineDto {
+  accountCode: string;
+  accountNameEn: string;
+  accountType: string;
+  totalDebit: number;
+  totalCredit: number;
+}
+
+export interface SyncConflictDto {
+  conflictId: string;
+  expectedOwnerBranch: string;
+  senderBranch: string;
+  entityType: string;
+  conflictReason: string;
+  status: string;
+  detectedAt: string;
+}
+
+export interface BranchOfflineStatusDto {
+  branchId: string;
+  branchCode: string;
+  isOfflineApplicable: boolean;
+  isWarningActive: boolean;
+  isMoneyLocked: boolean;
+  remainingDays: number;
+  remainingHours: number;
+  remainingMinutes: number;
+  lastSuccessfulSyncAt?: string | null;
+}
+
+export interface NoticeDto {
+  id: string;
+  branchId?: string | null;
+  titleEn: string;
+  titleBn: string;
+  bodyEn: string;
+  bodyBn: string;
+  audienceScope: string;
+  isPinned: boolean;
+  publishedAt: string;
+}
+
+export interface PortalSnapshotDto {
+  userId: string;
+  username: string;
+  primaryRole: string;
+  visibleNotices: NoticeDto[];
+  recentNotifications: unknown[];
+}
+
+export interface ChatbotResponseDto {
+  threadId: string;
+  intentCode: string;
+  blockedByGuard: boolean;
+  answer: string;
+  timestampUtc: string;
+}
+
+export interface ExecutiveDashboardDto {
+  branchId?: string | null;
+  generatedAtUtc: string;
+  occupancy: { totalCapacity: number; activeEnrolled: number; occupancyPercent: number };
+  attendance: { totalRecords: number; presentCount: number; lateCount: number; absentCount: number; excusedCount: number; attendanceRatePercent: number };
+  collection: { totalBilled: number; totalCollected: number; totalDue: number; collectionRatePercent: number };
+  incomeExpense: { totalIncome: number; totalExpense: number; netSurplus: number };
+  gradeDistribution: Array<{ letterGrade: string; studentCount: number; sharePercent: number }>;
+  branchSyncStatus: Array<{ branchId: string; branchCode: string; branchNameEn: string; syncLagMinutes?: number | null; openConflicts: number }>;
+}
+
+export interface ConsolidatedLedgerReportDto {
+  branchId?: string | null;
+  generatedAtUtc: string;
+  totalDebit: number;
+  totalCredit: number;
+  isBalanced: boolean;
+  lines: Array<{
+    branchId: string;
+    branchCode: string;
+    accountCode: string;
+    accountNameEn: string;
+    accountNameBn: string;
+    accountType: string;
+    totalDebit: number;
+    totalCredit: number;
+    netBalance: number;
+  }>;
+}
+
+export interface BackupSnapshotDto {
+  id: string;
+  branchId?: string | null;
+  backupScope: string;
+  storageLocation: string;
+  cloudSyncStatus: string;
+  encryptionAlgorithm: string;
+  payloadSha256Hex: string;
+  byteSize: number;
+  maxReceiptSerialBefore: number;
+  createdAtUtc: string;
+}
+
+export interface RestoreDrillDto {
+  id: string;
+  backupSnapshotId: string;
+  targetBranchCode: string;
+  serialBefore: number;
+  serialAfterJump: number;
+  counterJumpDelta: number;
+  checksumVerified: boolean;
+  status: string;
+  notes?: string | null;
+  executedAtUtc: string;
+}
+
+export interface UpgradeDrillDto {
+  id: string;
+  targetVersion: string;
+  centralUpgradedFirst: boolean;
+  schemaMigrationsApplied: number;
+  status: string;
+  reason: string;
+  executedAtUtc: string;
+}
+
+export interface ChatRetentionRunDto {
+  purgedThreadCount: number;
+  cutoffUtc: string;
+  executedAtUtc: string;
+}
+
+export interface OpsHealthOverviewDto {
+  checkedAtUtc: string;
+  databaseStatus: string;
+  databaseSizeBytes: number;
+  pendingJobs: number;
+  failedJobs: number;
+  deadLetterJobs: number;
+  openSyncConflicts: number;
+  backupCount: number;
+  lastBackupAtUtc?: string | null;
+  lastPassedRestoreDrillAtUtc?: string | null;
+  staleChatThreadsEligibleForPurge: number;
+}
+
 export const erpApi = {
   getBootstrapStatus: (base?: string) => apiJson<BootstrapStatusResponse>('/api/v1/bootstrap/status', undefined, base),
+  bootstrap: (payload: BootstrapSetupRequest, base?: string) =>
+    apiJson<BootstrapSetupResponse>('/api/v1/bootstrap', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }, base),
   getMe: (base?: string) => apiJson<UserProfileDto>('/api/v1/auth/me', undefined, base),
   login: (usernameOrEmail: string, password: string, base?: string) =>
     apiJson<LoginResponse>('/api/v1/auth/login', {
@@ -425,4 +673,62 @@ export const erpApi = {
       method: 'POST',
       body: JSON.stringify({ nameEn, dateOfBirth, phoneE164, birthRegistrationNumber }),
     }, base),
+  getBasicAdminWorkspace: (base?: string) =>
+    apiJson<BasicAdminWorkspaceDto>('/api/v1/admin/workspace', undefined, base),
+  getBasicAdminJobs: (base?: string) =>
+    apiJson<OpsJobRecordDto[]>('/api/v1/admin/troubleshooting/jobs', undefined, base),
+  retryBasicAdminJob: (jobId: string, base?: string) =>
+    apiJson<void>(`/api/v1/admin/troubleshooting/jobs/${jobId}/retry`, { method: 'POST' }, base),
+  getTrialBalance: (branchId: string, base?: string) =>
+    apiJson<TrialBalanceLineDto[]>(
+      `/api/v1/accounting/trial-balance?branchId=${encodeURIComponent(branchId)}`,
+      undefined,
+      base,
+    ),
+  getSyncConflicts: (base?: string) =>
+    apiJson<SyncConflictDto[]>('/api/v1/sync/conflicts', undefined, base),
+  getOfflineStatus: (branchId: string, base?: string) =>
+    apiJson<BranchOfflineStatusDto>(`/api/v1/sync/offline-status/${branchId}`, undefined, base),
+  listNotices: (base?: string) =>
+    apiJson<NoticeDto[]>('/api/v1/comms/notices', undefined, base),
+  getPortalMe: (base?: string) =>
+    apiJson<PortalSnapshotDto>('/api/v1/comms/portal/me', undefined, base),
+  askChatbot: (question: string, language: string, threadId?: string, base?: string) =>
+    apiJson<ChatbotResponseDto>('/api/v1/comms/chatbot/ask', {
+      method: 'POST',
+      body: JSON.stringify({ threadId: threadId ?? null, question, language }),
+    }, base),
+  getExecutiveDashboard: (branchId?: string, base?: string) =>
+    apiJson<ExecutiveDashboardDto>(
+      `/api/v1/reports/dashboard${branchId ? `?branchId=${encodeURIComponent(branchId)}` : ''}`,
+      undefined,
+      base,
+    ),
+  getConsolidatedLedger: (branchId?: string, base?: string) =>
+    apiJson<ConsolidatedLedgerReportDto>(
+      `/api/v1/reports/ledger${branchId ? `?branchId=${encodeURIComponent(branchId)}` : ''}`,
+      undefined,
+      base,
+    ),
+  getOpsHealthOverview: (base?: string) =>
+    apiJson<OpsHealthOverviewDto>('/api/v1/ops/health-overview', undefined, base),
+  listBackups: (base?: string) =>
+    apiJson<BackupSnapshotDto[]>('/api/v1/ops/backups', undefined, base),
+  createBackup: (payload: { branchId?: string | null; backupScope: string; syncToCloud: boolean }, base?: string) =>
+    apiJson<BackupSnapshotDto>('/api/v1/ops/backups', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }, base),
+  runRestoreDrill: (payload: { backupSnapshotId: string; targetBranchCode: string; counterJumpDelta: number }, base?: string) =>
+    apiJson<RestoreDrillDto>('/api/v1/ops/drills/restore', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }, base),
+  runUpgradeDrill: (payload: { nodeRole: string; centralVersion: string; targetVersion: string }, base?: string) =>
+    apiJson<UpgradeDrillDto>('/api/v1/ops/drills/upgrade', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }, base),
+  runChatRetentionPurge: (base?: string) =>
+    apiJson<ChatRetentionRunDto>('/api/v1/ops/retention/chat-purge', { method: 'POST' }, base),
 };

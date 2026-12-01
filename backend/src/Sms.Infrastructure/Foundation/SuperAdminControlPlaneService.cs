@@ -123,13 +123,13 @@ public sealed partial class SuperAdminControlPlaneService(
               FROM core.feature_flags
              WHERE institution_id = @inst
                AND feature_code = @code
-               AND (branch_id = @branch OR branch_id IS NULL)
+               AND (branch_id = CAST(@branch AS uuid) OR branch_id IS NULL)
              ORDER BY branch_id NULLS LAST
              LIMIT 1;
             """, conn);
         cmd.Parameters.AddWithValue("inst", institutionId);
         cmd.Parameters.AddWithValue("code", featureCode.Trim().ToLowerInvariant());
-        cmd.Parameters.AddWithValue("branch", (object?)branchId ?? DBNull.Value);
+        cmd.Parameters.Add(new NpgsqlParameter("branch", NpgsqlTypes.NpgsqlDbType.Uuid) { Value = (object?)branchId ?? DBNull.Value });
 
         var scalar = await cmd.ExecuteScalarAsync(ct);
         return scalar is not bool enabled || enabled;

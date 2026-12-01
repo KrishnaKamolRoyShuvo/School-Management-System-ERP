@@ -4,6 +4,12 @@ All notable changes to this project are documented in this file.
 
 ## [Unreleased]
 
+### Added — Phase P16 (Backup, Disaster Recovery, Retention & Ops + Full-Stack Audit)
+- Added Phase P16 PostgreSQL schema (`database/schema/16_p16_backup_dr_and_ops.sql`) for `core.backup_snapshots`, `core.restore_drills`, and `core.ops_upgrade_drills`, plus `PermissionCodes.OpsView` and `PermissionCodes.OpsManage`.
+- Implemented `NumberCounterJumpPolicy` (`>= +1000` serial jump), `CentralFirstUpgradePolicy`, `BackupIntegrityHelper`, `OpsAndDrService`, and `OpsController` (`/api/v1/ops/*`) with encrypted cloud-synced backups, SHA-256 restore drills, 120-day chat retention purge, and Vault audit logging.
+- Fixed full-stack audit bugs: typed `NpgsqlParameter` `Uuid` casts in `PeopleService.ListStudentsAsync` and `SuperAdminControlPlaneService`, empty-body JSON parse protection in `apiJson`, `SameSite=Lax` session cookies, First-Time Bootstrap UI, and live data + non-technical error handling across web tabs.
+- Added `OpsDomainTests` (including FsCheck 100-case property tests), `P16OpsAndDrTests` (real PG16), WCAG 2.1 AA checks on `nav-ops`, and `p16-full-functionality-audit.spec.ts` asserting 0 HTTP 500s across all tabs.
+
 ### Added — Phase P15 (Interactive Visual Dashboards & Reconciliation Reports)
 - Added `PermissionCodes.ReportsView` (`reports.view`) and `PermissionCodes.ReportsExport` (`reports.export`) seeded for `SuperAdmin`, `Owner`, `InstitutionAdmin`, and `BranchAdmin`.
 - Implemented `CsvFormulaSanitizer` (OWASP CSV formula-injection protection + RFC-4180 quoting), `DashboardMetricsCalculator`, `ReportingService`, `BanglaReceiptPdfGenerator.GenerateExecutiveReportPdf(...)`, and `ReportsController` (`/api/v1/reports/dashboard`, `/ledger`, `/ledger.csv`, `/executive.pdf`) with Vault audit logging (`REPORT_EXPORTED_CSV`, `REPORT_EXPORTED_PDF`).

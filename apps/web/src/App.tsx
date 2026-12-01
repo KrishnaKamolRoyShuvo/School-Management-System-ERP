@@ -1,19 +1,38 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
+  ApiClientError,
   erpApi,
   fetchSystemReadiness,
   formatCurrencyBdt,
   formatDocumentNumber,
   localizeDigits,
+  normalizeApiBaseUrl,
   translations,
   type AdmissionCycleDto,
+  type BackupSnapshotDto,
+  type BasicAdminWorkspaceDto,
+  type BootstrapSetupResponse,
+  type BootstrapStatusResponse,
+  type BranchOfflineStatusDto,
   type BulkImportResultDto,
+  type ChatRetentionRunDto,
+  type ChatbotResponseDto,
+  type ConsolidatedLedgerReportDto,
+  type ExecutiveDashboardDto,
   type HelpSearchResponse,
   type Language,
+  type NoticeDto,
+  type OpsHealthOverviewDto,
+  type OpsJobRecordDto,
+  type PortalSnapshotDto,
   type ReadinessResponse,
+  type RestoreDrillDto,
   type SuperAdminControlPlaneDto,
   type StudentProfileDto,
+  type SyncConflictDto,
   type ThemeMode,
+  type TrialBalanceLineDto,
+  type UpgradeDrillDto,
   type UserProfileDto,
   type VaultAuditEntryDto,
   type VaultIntegrityResultDto,
@@ -29,6 +48,7 @@ import {
   Clock,
   CreditCard,
   Globe,
+  HardDrive,
   GraduationCap,
   Landmark,
   Lock,
@@ -44,7 +64,7 @@ import {
   Users,
 } from 'lucide-react';
 
-type ActiveTab = 'diagnostics' | 'help' | 'admissions' | 'lifecycle' | 'attendance' | 'exams' | 'timetable' | 'accounting' | 'fees' | 'hr' | 'transport' | 'sync' | 'comms' | 'reports' | 'admin' | 'superadmin' | 'branches' | 'vault' | 'people';
+type ActiveTab = 'diagnostics' | 'help' | 'admissions' | 'lifecycle' | 'attendance' | 'exams' | 'timetable' | 'accounting' | 'fees' | 'hr' | 'transport' | 'sync' | 'comms' | 'reports' | 'ops' | 'admin' | 'superadmin' | 'branches' | 'vault' | 'people';
 
 const rawEnabledModules = (import.meta.env.VITE_ENABLED_MODULES ?? '').trim();
 const enabledModuleSet = rawEnabledModules
@@ -97,6 +117,104 @@ export function App() {
   const [importPreview, setImportPreview] = useState<BulkImportResultDto | null>(null);
   const [importError, setImportError] = useState<string | null>(null);
 
+  // Bootstrap & live module states
+  const [bootstrapStatus, setBootstrapStatus] = useState<BootstrapStatusResponse | null>(null);
+  const [bootstrapResult, setBootstrapResult] = useState<BootstrapSetupResponse | null>(null);
+  const [bootstrapError, setBootstrapError] = useState<string | null>(null);
+  const [bootInstEn, setBootInstEn] = useState('Dhaka Model School');
+  const [bootInstBn, setBootInstBn] = useState('ঢাকা মডেল স্কুল');
+  const [bootBranchCode, setBootBranchCode] = useState('DHKA');
+  const [bootSaUser, setBootSaUser] = useState('superadmin');
+  const [bootSaPass, setBootSaPass] = useState('SuperPass#2026!');
+  const [bootVaultPass, setBootVaultPass] = useState('VaultPass#2026!');
+
+  const [adminWorkspace, setAdminWorkspace] = useState<BasicAdminWorkspaceDto | null>(null);
+  const [adminJobs, setAdminJobs] = useState<OpsJobRecordDto[]>([]);
+  const [adminError, setAdminError] = useState<ApiClientError | null>(null);
+
+  const [trialBalance, setTrialBalance] = useState<TrialBalanceLineDto[] | null>(null);
+  const [accountingError, setAccountingError] = useState<ApiClientError | null>(null);
+
+  const [syncConflicts, setSyncConflicts] = useState<SyncConflictDto[]>([]);
+  const [offlineStatus, setOfflineStatus] = useState<BranchOfflineStatusDto | null>(null);
+  const [syncError, setSyncError] = useState<ApiClientError | null>(null);
+
+  const [notices, setNotices] = useState<NoticeDto[]>([]);
+  const [portalMe, setPortalMe] = useState<PortalSnapshotDto | null>(null);
+  const [commsError, setCommsError] = useState<ApiClientError | null>(null);
+  const [chatPrompt, setChatPrompt] = useState('');
+  const [chatResponse, setChatResponse] = useState<ChatbotResponseDto | null>(null);
+
+  const [dashboardData, setDashboardData] = useState<ExecutiveDashboardDto | null>(null);
+  const [ledgerReport, setLedgerReport] = useState<ConsolidatedLedgerReportDto | null>(null);
+  const [reportsError, setReportsError] = useState<ApiClientError | null>(null);
+
+  const [opsHealth, setOpsHealth] = useState<OpsHealthOverviewDto | null>(null);
+  const [opsBackups, setOpsBackups] = useState<BackupSnapshotDto[]>([]);
+  const [lastRestoreDrill, setLastRestoreDrill] = useState<RestoreDrillDto | null>(null);
+  const [lastUpgradeDrill, setLastUpgradeDrill] = useState<UpgradeDrillDto | null>(null);
+  const [lastRetentionRun, setLastRetentionRun] = useState<ChatRetentionRunDto | null>(null);
+  const [opsError, setOpsError] = useState<ApiClientError | null>(null);
+
+  const toApiError = (err: unknown): ApiClientError =>
+    err instanceof ApiClientError
+      ? err
+      : new ApiClientError(0, 'REQUEST_FAILED', err instanceof Error ? err.message : 'Request failed');
+
+  const renderApiNotice = (err: ApiClientError | null, onRetry: () => void) => {
+    if (!err) return null;
+    if (err.status === 401) {
+      return (
+        <div
+          role="status"
+          className="rounded-lg border border-blue-300 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/40 p-4 text-sm text-blue-900 dark:text-blue-200 flex flex-wrap items-center justify-between gap-2"
+        >
+          <span>
+            {language === 'bn'
+              ? 'এই বিভাগের তথ্য দেখতে অনুগ্রহ করে লগইন করুন।'
+              : 'Sign in on the Diagnostics tab to load live institution records.'}
+          </span>
+          <button
+            type="button"
+            onClick={() => setActiveTab('diagnostics')}
+            className="rounded-md bg-blue-700 px-3 py-1.5 text-xs font-semibold text-white"
+          >
+            {language === 'bn' ? 'লগইন করুন' : 'Go to Sign In'}
+          </button>
+        </div>
+      );
+    }
+    if (err.status === 403) {
+      return (
+        <div
+          role="alert"
+          className="rounded-lg border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/40 p-4 text-sm text-amber-900 dark:text-amber-200"
+        >
+          {err.message}
+        </div>
+      );
+    }
+    return (
+      <div
+        role="alert"
+        className="rounded-lg border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/40 p-4 text-sm text-amber-900 dark:text-amber-200 flex flex-wrap items-center justify-between gap-2"
+      >
+        <span>
+          {err.status === 0
+            ? `${t.statusUnreachableTitle} — ${t.statusUnreachableBody}`
+            : `${t.statusUnreachableTitle}: ${err.message}`}
+        </span>
+        <button
+          type="button"
+          onClick={onRetry}
+          className="rounded-md border border-amber-700 px-3 py-1 text-xs font-semibold"
+        >
+          {language === 'bn' ? 'আবার চেষ্টা করুন' : 'Retry'}
+        </button>
+      </div>
+    );
+  };
+
   const t = translations[language];
   const apiBase = import.meta.env.VITE_API_BASE_URL as string | undefined;
 
@@ -127,6 +245,10 @@ export function App() {
   useEffect(() => {
     void loadReadiness();
     void erpApi
+      .getBootstrapStatus(apiBase)
+      .then(setBootstrapStatus)
+      .catch(() => setBootstrapStatus(null));
+    void erpApi
       .getMe(apiBase)
       .then((profile) => setCurrentUser(profile))
       .catch(() => setCurrentUser(null));
@@ -141,6 +263,151 @@ export function App() {
       setControlPlane(null);
     }
   }, [apiBase, currentUser]);
+
+  useEffect(() => {
+    if (currentUser) {
+      void refreshControlPlane();
+    } else {
+      setControlPlane(null);
+    }
+  }, [currentUser, refreshControlPlane]);
+
+  const loadAdminTab = useCallback(async () => {
+    setAdminError(null);
+    try {
+      const [ws, jobs] = await Promise.all([
+        erpApi.getBasicAdminWorkspace(apiBase),
+        erpApi.getBasicAdminJobs(apiBase),
+      ]);
+      setAdminWorkspace(ws);
+      setAdminJobs(jobs);
+    } catch (err) {
+      setAdminError(toApiError(err));
+    }
+  }, [apiBase]);
+
+  const loadAccountingTab = useCallback(async () => {
+    setAccountingError(null);
+    if (!currentUser) {
+      setAccountingError(new ApiClientError(401, 'AUTH_REQUIRED', 'Sign in required.'));
+      return;
+    }
+    try {
+      let branchId = controlPlane?.branches?.[0]?.id;
+      if (!branchId) {
+        const cp = await erpApi.getControlPlane(apiBase);
+        setControlPlane(cp);
+        branchId = cp.branches[0]?.id;
+      }
+      if (!branchId) {
+        setTrialBalance([]);
+        return;
+      }
+      const tb = await erpApi.getTrialBalance(branchId, apiBase);
+      setTrialBalance(tb);
+    } catch (err) {
+      setAccountingError(toApiError(err));
+    }
+  }, [apiBase, controlPlane, currentUser]);
+
+  const loadSyncTab = useCallback(async () => {
+    setSyncError(null);
+    try {
+      const conflicts = await erpApi.getSyncConflicts(apiBase);
+      setSyncConflicts(conflicts);
+      const firstBranchId = controlPlane?.branches?.[0]?.id;
+      if (firstBranchId) {
+        const status = await erpApi.getOfflineStatus(firstBranchId, apiBase);
+        setOfflineStatus(status);
+      }
+    } catch (err) {
+      setSyncError(toApiError(err));
+    }
+  }, [apiBase, controlPlane]);
+
+  const loadCommsTab = useCallback(async () => {
+    setCommsError(null);
+    try {
+      const [noticeList, portal] = await Promise.all([
+        erpApi.listNotices(apiBase),
+        erpApi.getPortalMe(apiBase),
+      ]);
+      setNotices(noticeList);
+      setPortalMe(portal);
+    } catch (err) {
+      setCommsError(toApiError(err));
+    }
+  }, [apiBase]);
+
+  const loadReportsTab = useCallback(async () => {
+    setReportsError(null);
+    try {
+      const [dash, ledger] = await Promise.all([
+        erpApi.getExecutiveDashboard(undefined, apiBase),
+        erpApi.getConsolidatedLedger(undefined, apiBase),
+      ]);
+      setDashboardData(dash);
+      setLedgerReport(ledger);
+    } catch (err) {
+      setReportsError(toApiError(err));
+    }
+  }, [apiBase]);
+
+  const loadOpsTab = useCallback(async () => {
+    setOpsError(null);
+    try {
+      const [health, backups] = await Promise.all([
+        erpApi.getOpsHealthOverview(apiBase),
+        erpApi.listBackups(apiBase),
+      ]);
+      setOpsHealth(health);
+      setOpsBackups(backups);
+    } catch (err) {
+      setOpsError(toApiError(err));
+    }
+  }, [apiBase]);
+
+  const handleBootstrap = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setBootstrapError(null);
+    try {
+      const res = await erpApi.bootstrap(
+        {
+          institutionNameEn: bootInstEn,
+          institutionNameBn: bootInstBn,
+          eiin: '108916',
+          topologyMode: 'Hybrid',
+          initialWingCode: 'MAIN',
+          initialWingNameEn: 'Main Wing',
+          initialWingNameBn: 'মূল শাখা',
+          initialBranchCode: bootBranchCode.trim().toUpperCase(),
+          initialBranchNameEn: 'Main Branch',
+          initialBranchNameBn: 'প্রধান শাখা',
+          superAdminUsername: bootSaUser,
+          superAdminEmail: `${bootSaUser}@school.edu.bd`,
+          superAdminPhoneE164: '+8801711000001',
+          superAdminPassword: bootSaPass,
+          superAdminVaultPassphrase: bootVaultPass,
+          ownerUsername: 'owner',
+          ownerEmail: 'owner@school.edu.bd',
+          ownerPhoneE164: '+8801711000002',
+          ownerPassword: bootSaPass,
+        },
+        apiBase,
+      );
+      setBootstrapResult(res);
+      setBootstrapStatus({
+        isBootstrapped: true,
+        institutionNameEn: bootInstEn,
+        institutionNameBn: bootInstBn,
+        topologyMode: res.topologyMode,
+      });
+      setUsername(bootSaUser);
+      setPassword(bootSaPass);
+    } catch (err) {
+      setBootstrapError(err instanceof Error ? err.message : 'Bootstrap failed');
+    }
+  };
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -345,7 +612,10 @@ export function App() {
           <button
             type="button"
             data-testid="nav-accounting"
-            onClick={() => setActiveTab('accounting')}
+            onClick={() => {
+              setActiveTab('accounting');
+              void loadAccountingTab();
+            }}
             className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium ${
               activeTab === 'accounting'
                 ? 'bg-blue-700 text-white'
@@ -405,7 +675,10 @@ export function App() {
           <button
             type="button"
             data-testid="nav-sync"
-            onClick={() => setActiveTab('sync')}
+            onClick={() => {
+              setActiveTab('sync');
+              void loadSyncTab();
+            }}
             className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium ${
               activeTab === 'sync'
                 ? 'bg-blue-700 text-white'
@@ -419,7 +692,10 @@ export function App() {
           <button
             type="button"
             data-testid="nav-comms"
-            onClick={() => setActiveTab('comms')}
+            onClick={() => {
+              setActiveTab('comms');
+              void loadCommsTab();
+            }}
             className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium ${
               activeTab === 'comms'
                 ? 'bg-blue-700 text-white'
@@ -433,7 +709,10 @@ export function App() {
           <button
             type="button"
             data-testid="nav-reports"
-            onClick={() => setActiveTab('reports')}
+            onClick={() => {
+              setActiveTab('reports');
+              void loadReportsTab();
+            }}
             className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium ${
               activeTab === 'reports'
                 ? 'bg-blue-700 text-white'
@@ -446,8 +725,28 @@ export function App() {
 
           <button
             type="button"
+            data-testid="nav-ops"
+            onClick={() => {
+              setActiveTab('ops');
+              void loadOpsTab();
+            }}
+            className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium ${
+              activeTab === 'ops'
+                ? 'bg-blue-700 text-white'
+                : 'bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200'
+            }`}
+          >
+            <HardDrive className="h-4 w-4" aria-hidden="true" />
+            <span>{t.navOps}</span>
+          </button>
+
+          <button
+            type="button"
             data-testid="nav-admin"
-            onClick={() => setActiveTab('admin')}
+            onClick={() => {
+              setActiveTab('admin');
+              void loadAdminTab();
+            }}
             className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium ${
               activeTab === 'admin'
                 ? 'bg-blue-700 text-white'
@@ -661,6 +960,72 @@ export function App() {
                 </div>
               </div>
             </section>
+
+            {!currentUser && bootstrapStatus && !bootstrapStatus.isBootstrapped && (
+              <section
+                aria-labelledby="bootstrap-heading"
+                data-testid="bootstrap-panel"
+                className="rounded-xl border border-blue-300 dark:border-blue-800 bg-white dark:bg-slate-900 p-6 max-w-2xl space-y-4"
+              >
+                <div>
+                  <h2 id="bootstrap-heading" className="text-base font-semibold">
+                    {language === 'bn' ? 'প্রাথমিক প্রতিষ্ঠান সেটআপ (Bootstrap)' : 'Initial School Setup (First-Time Bootstrap)'}
+                  </h2>
+                  <p className="text-xs text-slate-600 dark:text-slate-300">
+                    {language === 'bn'
+                      ? 'ডাটাবেজে কোনো প্রতিষ্ঠান পাওয়া যায়নি। প্রথম সুপার অ্যাডমিন ও প্রধান শাখা তৈরি করুন।'
+                      : 'No institution is configured yet. Create your initial institution, branch code, and Super Admin.'}
+                  </p>
+                </div>
+                {bootstrapError && (
+                  <p role="alert" className="text-sm text-red-700 dark:text-red-300">
+                    {bootstrapError}
+                  </p>
+                )}
+                <form data-testid="bootstrap-form" onSubmit={(e) => void handleBootstrap(e)} className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+                  <div>
+                    <label htmlFor="boot-inst-en" className="block text-xs font-medium mb-1">Institution Name (EN)</label>
+                    <input id="boot-inst-en" value={bootInstEn} onChange={(e) => setBootInstEn(e.target.value)} required className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2" />
+                  </div>
+                  <div>
+                    <label htmlFor="boot-inst-bn" className="block text-xs font-medium mb-1">Institution Name (BN)</label>
+                    <input id="boot-inst-bn" value={bootInstBn} onChange={(e) => setBootInstBn(e.target.value)} required className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2" />
+                  </div>
+                  <div>
+                    <label htmlFor="boot-branch-code" className="block text-xs font-medium mb-1">Branch Code (4 Letters)</label>
+                    <input id="boot-branch-code" value={bootBranchCode} onChange={(e) => setBootBranchCode(e.target.value)} maxLength={4} required className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 font-mono uppercase" />
+                  </div>
+                  <div>
+                    <label htmlFor="boot-sa-user" className="block text-xs font-medium mb-1">Super Admin Username</label>
+                    <input id="boot-sa-user" value={bootSaUser} onChange={(e) => setBootSaUser(e.target.value)} required className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2" />
+                  </div>
+                  <div>
+                    <label htmlFor="boot-sa-pass" className="block text-xs font-medium mb-1">Super Admin Password (10+ chars)</label>
+                    <input id="boot-sa-pass" type="password" value={bootSaPass} onChange={(e) => setBootSaPass(e.target.value)} required className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2" />
+                  </div>
+                  <div>
+                    <label htmlFor="boot-vault-pass" className="block text-xs font-medium mb-1">Vault Passphrase (10+ chars)</label>
+                    <input id="boot-vault-pass" type="password" value={bootVaultPass} onChange={(e) => setBootVaultPass(e.target.value)} required className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2" />
+                  </div>
+                  <div className="sm:col-span-2">
+                    <button type="submit" data-testid="bootstrap-submit" className="rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-800">
+                      {language === 'bn' ? 'প্রতিষ্ঠান চালু করুন' : 'Initialize Institution'}
+                    </button>
+                  </div>
+                </form>
+              </section>
+            )}
+
+            {bootstrapResult && (
+              <div data-testid="bootstrap-success" className="rounded-xl border border-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 p-4 text-sm space-y-1">
+                <div className="font-semibold text-emerald-900 dark:text-emerald-200">
+                  Institution Initialized! Save your Super Admin 2FA TOTP secret:
+                </div>
+                <div className="font-mono text-xs break-all" data-testid="bootstrap-totp-secret">
+                  {bootstrapResult.superAdminTotpSecretBase32}
+                </div>
+              </div>
+            )}
 
             {!currentUser && (
               <section
@@ -1313,6 +1678,36 @@ export function App() {
                 </p>
               </div>
             </div>
+
+            {renderApiNotice(accountingError, () => void loadAccountingTab())}
+
+            {trialBalance && (() => {
+              const totalDebit = trialBalance.reduce((acc, l) => acc + l.totalDebit, 0);
+              const totalCredit = trialBalance.reduce((acc, l) => acc + l.totalCredit, 0);
+              const isBalanced = Math.abs(totalDebit - totalCredit) < 0.005;
+              return (
+                <div className="rounded-lg border border-slate-200 dark:border-slate-800 p-4 space-y-2 text-sm">
+                  <div className="flex flex-wrap items-center justify-between gap-2 font-semibold">
+                    <span>Live Trial Balance</span>
+                    <span className={isBalanced ? 'text-emerald-700 dark:text-emerald-300' : 'text-rose-700 dark:text-rose-300'}>
+                      Debit {formatCurrencyBdt(totalDebit, language)} · Credit {formatCurrencyBdt(totalCredit, language)} ({isBalanced ? 'Balanced' : 'Unbalanced'})
+                    </span>
+                  </div>
+                  {trialBalance.length === 0 ? (
+                    <p className="text-xs text-slate-600 dark:text-slate-300">No posted journal lines yet.</p>
+                  ) : (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                      {trialBalance.slice(0, 8).map((l) => (
+                        <div key={l.accountCode} className="rounded border border-slate-200 dark:border-slate-800 p-2 flex justify-between">
+                          <span>{l.accountCode} · {l.accountNameEn}</span>
+                          <span className="font-mono">D {l.totalDebit.toFixed(2)} / C {l.totalCredit.toFixed(2)}</span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              );
+            })()}
           </section>
         )}
 
@@ -1478,6 +1873,33 @@ export function App() {
                 </p>
               </div>
             </div>
+
+            {renderApiNotice(adminError, () => void loadAdminTab())}
+
+            {adminWorkspace && (
+              <div className="rounded-lg border border-slate-200 dark:border-slate-800 p-4 space-y-2 text-xs">
+                <div className="font-semibold text-sm">
+                  Active License Modules: {adminWorkspace.license.enabledModules.length > 0 ? adminWorkspace.license.enabledModules.join(', ') : 'All Core Modules (Unrestricted)'}
+                </div>
+                <div>
+                  Background Jobs in Scope: <strong>{adminJobs.length}</strong>
+                </div>
+                {adminJobs.slice(0, 5).map((j) => (
+                  <div key={j.jobId} className="flex items-center justify-between rounded border border-slate-200 dark:border-slate-800 p-2">
+                    <span className="font-mono">{j.jobType} · {j.status}</span>
+                    {j.status === 'Failed' && (
+                      <button
+                        type="button"
+                        onClick={() => void erpApi.retryBasicAdminJob(j.jobId, apiBase).then(loadAdminTab)}
+                        className="rounded bg-blue-700 px-2 py-1 text-white font-semibold"
+                      >
+                        Retry
+                      </button>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
           </section>
         )}
 
@@ -1588,6 +2010,23 @@ export function App() {
                 </p>
               </div>
             </div>
+
+            {renderApiNotice(syncError, () => void loadSyncTab())}
+
+            {!syncError && currentUser && (
+              <div className="rounded-lg border border-slate-200 dark:border-slate-800 p-4 space-y-2 text-xs">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-semibold text-sm">
+                    Open Sync Conflicts: {syncConflicts.length}
+                  </span>
+                  {offlineStatus && (
+                    <span className="font-mono">
+                      Branch {offlineStatus.branchCode}: {offlineStatus.remainingDays}d remaining · MONEY_LOCK {String(offlineStatus.isMoneyLocked)}
+                    </span>
+                  )}
+                </div>
+              </div>
+            )}
           </section>
         )}
 
@@ -1643,6 +2082,47 @@ export function App() {
                 </p>
               </div>
             </div>
+
+            {renderApiNotice(commsError, () => void loadCommsTab())}
+
+            {portalMe && (
+              <div className="rounded-lg border border-slate-200 dark:border-slate-800 p-4 space-y-3 text-xs">
+                <div className="font-semibold text-sm">
+                  Portal: {portalMe.username} ({portalMe.primaryRole}) · Visible Notices: {notices.length}
+                </div>
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    if (!chatPrompt.trim()) return;
+                    void erpApi
+                      .askChatbot(chatPrompt, language, chatResponse?.threadId, apiBase)
+                      .then(setChatResponse)
+                      .catch((err) => setCommsError(toApiError(err)));
+                  }}
+                  className="flex flex-wrap gap-2"
+                >
+                  <input
+                    data-testid="chatbot-input"
+                    value={chatPrompt}
+                    onChange={(e) => setChatPrompt(e.target.value)}
+                    placeholder="Ask Zero-Leak Assistant (e.g. notices, attendance, fees)..."
+                    className="flex-1 min-w-[220px] rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-sm"
+                  />
+                  <button
+                    type="submit"
+                    data-testid="chatbot-send"
+                    className="rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white"
+                  >
+                    Ask
+                  </button>
+                </form>
+                {chatResponse && (
+                  <div data-testid="chatbot-reply" className="rounded border border-slate-200 dark:border-slate-800 p-3">
+                    {chatResponse.answer}
+                  </div>
+                )}
+              </div>
+            )}
           </section>
         )}
 
@@ -1664,43 +2144,45 @@ export function App() {
               </p>
             </div>
 
+            {renderApiNotice(reportsError, () => void loadReportsTab())}
+
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 text-sm">
               {[
                 {
                   title: language === 'bn' ? 'আসন ব্যবহার (Occupancy)' : 'Seat Occupancy',
-                  value: '84.5%',
+                  value: `${(dashboardData?.occupancy.occupancyPercent ?? 0).toFixed(1)}%`,
                   barClass: 'bg-blue-700 dark:bg-blue-400',
-                  width: '84.5%',
+                  width: `${Math.min(100, dashboardData?.occupancy.occupancyPercent ?? 0)}%`,
                 },
                 {
                   title: language === 'bn' ? 'উপস্থিতির হার (Attendance)' : 'Attendance Rate',
-                  value: '93.2%',
+                  value: `${(dashboardData?.attendance.attendanceRatePercent ?? 0).toFixed(1)}%`,
                   barClass: 'bg-emerald-700 dark:bg-emerald-400',
-                  width: '93.2%',
+                  width: `${Math.min(100, dashboardData?.attendance.attendanceRatePercent ?? 0)}%`,
                 },
                 {
                   title: language === 'bn' ? 'ফি আদায় বনাম বকেয়া' : 'Collection vs Dues',
-                  value: '88.0%',
+                  value: `${(dashboardData?.collection.collectionRatePercent ?? 0).toFixed(1)}%`,
                   barClass: 'bg-indigo-700 dark:bg-indigo-400',
-                  width: '88%',
+                  width: `${Math.min(100, dashboardData?.collection.collectionRatePercent ?? 0)}%`,
                 },
                 {
-                  title: language === 'bn' ? 'আয় বনাম ব্যয় (Surplus)' : 'Income vs Expense',
-                  value: '76.0%',
+                  title: language === 'bn' ? 'আয় বনাম ব্যয় (Surplus)' : 'Net Surplus (BDT)',
+                  value: formatCurrencyBdt(dashboardData?.incomeExpense.netSurplus ?? 0, language),
                   barClass: 'bg-teal-700 dark:bg-teal-400',
-                  width: '76%',
+                  width: dashboardData && dashboardData.incomeExpense.totalIncome > 0 ? '100%' : '0%',
                 },
                 {
-                  title: language === 'bn' ? 'গ্রেড বিন্যাস (A+ / A)' : 'Grade Distribution (A+ / A)',
-                  value: '68.4%',
+                  title: language === 'bn' ? 'গ্রেড বিন্যাস (Published)' : 'Published Grade Groups',
+                  value: String(dashboardData?.gradeDistribution.length ?? 0),
                   barClass: 'bg-amber-700 dark:bg-amber-400',
-                  width: '68.4%',
+                  width: dashboardData && dashboardData.gradeDistribution.length > 0 ? '100%' : '0%',
                 },
                 {
-                  title: language === 'bn' ? 'শাখা সিঙ্ক বিলম্ব (Sync Lag)' : 'Branch Sync Health',
-                  value: '99.1%',
+                  title: language === 'bn' ? 'শাখা সিঙ্ক (Active Branches)' : 'Monitored Branches',
+                  value: String(dashboardData?.branchSyncStatus.length ?? 0),
                   barClass: 'bg-cyan-700 dark:bg-cyan-400',
-                  width: '99.1%',
+                  width: dashboardData && dashboardData.branchSyncStatus.length > 0 ? '100%' : '0%',
                 },
               ].map((chart) => (
                 <div
@@ -1716,7 +2198,7 @@ export function App() {
                     aria-label={chart.title}
                     aria-valuemin={0}
                     aria-valuemax={100}
-                    aria-valuenow={Number.parseFloat(chart.value)}
+                    aria-valuenow={Number.isFinite(Number.parseFloat(chart.width)) ? Number.parseFloat(chart.width) : 0}
                     className="h-2.5 w-full rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden"
                   >
                     <div className={`h-full rounded-full ${chart.barClass}`} style={{ width: chart.width }} />
@@ -1725,18 +2207,177 @@ export function App() {
               ))}
             </div>
 
-            <div className="rounded-lg border border-slate-200 dark:border-slate-800 p-4 text-xs text-slate-700 dark:text-slate-200 space-y-1">
-              <p className="font-semibold text-sm">
-                {language === 'bn'
-                  ? 'সমন্বিত খতিয়ান ও নিরাপদ এক্সপোর্ট (CSV Injection Safe)'
-                  : 'Consolidated Ledger & Formula-Safe Exports (CSV / Bilingual PDF)'}
-              </p>
-              <p>
-                {language === 'bn'
-                  ? 'GET /api/v1/reports/dashboard, /ledger, /ledger.csv (OWASP ফর্মুলা সুরক্ষা) ও /executive.pdf (বাংলা+ইংরেজি)।'
-                  : 'Backed by GET /api/v1/reports/dashboard, /ledger, /ledger.csv (OWASP formula-sanitized), and /executive.pdf (Bangla + English).'}
-              </p>
+            <div className="rounded-lg border border-slate-200 dark:border-slate-800 p-4 text-xs text-slate-700 dark:text-slate-200 flex flex-wrap items-center justify-between gap-3">
+              <div className="space-y-1">
+                <p className="font-semibold text-sm">
+                  {language === 'bn'
+                    ? 'সমন্বিত খতিয়ান ও নিরাপদ এক্সপোর্ট (CSV Injection Safe)'
+                    : 'Consolidated Ledger & Formula-Safe Exports (CSV / Bilingual PDF)'}
+                </p>
+                <p>
+                  {ledgerReport
+                    ? `Debit ${formatCurrencyBdt(ledgerReport.totalDebit, language)} · Credit ${formatCurrencyBdt(ledgerReport.totalCredit, language)} (${ledgerReport.isBalanced ? 'Balanced' : 'Unbalanced'})`
+                    : 'GET /api/v1/reports/dashboard, /ledger, /ledger.csv (OWASP formula-sanitized), and /executive.pdf (Bangla + English).'}
+                </p>
+              </div>
+              {currentUser && (
+                <div className="flex flex-wrap gap-2">
+                  <a
+                    href={`${normalizeApiBaseUrl(apiBase)}/api/v1/reports/ledger.csv`}
+                    className="rounded-md border border-slate-300 dark:border-slate-700 px-3 py-1.5 font-semibold"
+                  >
+                    Download Ledger CSV
+                  </a>
+                  <a
+                    href={`${normalizeApiBaseUrl(apiBase)}/api/v1/reports/executive.pdf`}
+                    className="rounded-md bg-blue-700 px-3 py-1.5 font-semibold text-white"
+                  >
+                    Download Executive PDF
+                  </a>
+                </div>
+              )}
             </div>
+          </section>
+        )}
+
+        {activeTab === 'ops' && (
+          <section
+            data-testid="ops-panel"
+            className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 space-y-5"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="text-lg font-semibold">
+                  {language === 'bn'
+                    ? 'ব্যাকআপ, ডিজাস্টার রিকভারি, রিটেনশন ও অপস'
+                    : 'Backup, Disaster Recovery, Retention & Ops'}
+                </h2>
+                <p className="text-xs text-slate-600 dark:text-slate-300">
+                  {language === 'bn'
+                    ? 'AES-256-GCM এনক্রিপ্টেড ব্যাকআপ, রিস্টোর ড্রিল (+১০০০ সিরিয়াল জাম্প), ১২০-দিন চ্যাট রিটেনশন ও সেন্ট্রাল-ফার্স্ট আপগ্রেড।'
+                    : 'AES-256-GCM encrypted backups, NumberCounter +1000 restore drill verification, 120-day chat purge, and central-first upgrades.'}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => void loadOpsTab()}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 dark:border-slate-700 px-3 py-1.5 text-sm font-medium"
+              >
+                <RefreshCw className="h-4 w-4" aria-hidden="true" />
+                <span>{language === 'bn' ? 'রিফ্রেশ' : 'Refresh'}</span>
+              </button>
+            </div>
+
+            {renderApiNotice(opsError, () => void loadOpsTab())}
+
+            {opsHealth && (
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-3 text-xs">
+                <div className="rounded-lg border border-slate-200 dark:border-slate-800 p-3">
+                  <div className="text-slate-600 dark:text-slate-300">Database Status</div>
+                  <div className="font-semibold text-sm">{opsHealth.databaseStatus}</div>
+                </div>
+                <div className="rounded-lg border border-slate-200 dark:border-slate-800 p-3">
+                  <div className="text-slate-600 dark:text-slate-300">Encrypted Backups</div>
+                  <div className="font-semibold text-sm" data-testid="ops-backup-count">{opsHealth.backupCount}</div>
+                </div>
+                <div className="rounded-lg border border-slate-200 dark:border-slate-800 p-3">
+                  <div className="text-slate-600 dark:text-slate-300">Failed / DeadLetter Jobs</div>
+                  <div className="font-semibold text-sm">{opsHealth.failedJobs} / {opsHealth.deadLetterJobs}</div>
+                </div>
+                <div className="rounded-lg border border-slate-200 dark:border-slate-800 p-3">
+                  <div className="text-slate-600 dark:text-slate-300">120d Purge Eligible Chats</div>
+                  <div className="font-semibold text-sm">{opsHealth.staleChatThreadsEligibleForPurge}</div>
+                </div>
+              </div>
+            )}
+
+            {currentUser && (
+              <div className="flex flex-wrap gap-2 text-sm">
+                <button
+                  type="button"
+                  data-testid="ops-create-backup"
+                  onClick={() =>
+                    void erpApi
+                      .createBackup({ backupScope: 'CentralFull', syncToCloud: true }, apiBase)
+                      .then(() => loadOpsTab())
+                      .catch((err) => setOpsError(toApiError(err)))
+                  }
+                  className="rounded-lg bg-blue-700 px-3 py-2 font-semibold text-white"
+                >
+                  Create Encrypted Cloud Backup
+                </button>
+
+                <button
+                  type="button"
+                  data-testid="ops-restore-drill"
+                  disabled={opsBackups.length === 0}
+                  onClick={() => {
+                    const snap = opsBackups[0];
+                    const branchCode = controlPlane?.branches?.[0]?.branchCode ?? 'DHKA';
+                    if (!snap) return;
+                    void erpApi
+                      .runRestoreDrill({ backupSnapshotId: snap.id, targetBranchCode: branchCode, counterJumpDelta: 1000 }, apiBase)
+                      .then((drill) => {
+                        setLastRestoreDrill(drill);
+                        return loadOpsTab();
+                      })
+                      .catch((err) => setOpsError(toApiError(err)));
+                  }}
+                  className="rounded-lg bg-emerald-700 px-3 py-2 font-semibold text-white disabled:opacity-50"
+                >
+                  Run Restore +1000 Drill
+                </button>
+
+                <button
+                  type="button"
+                  data-testid="ops-chat-purge"
+                  onClick={() =>
+                    void erpApi
+                      .runChatRetentionPurge(apiBase)
+                      .then((run) => {
+                        setLastRetentionRun(run);
+                        return loadOpsTab();
+                      })
+                      .catch((err) => setOpsError(toApiError(err)))
+                  }
+                  className="rounded-lg border border-slate-300 dark:border-slate-700 px-3 py-2 font-semibold"
+                >
+                  Run 120d Chat Purge
+                </button>
+
+                <button
+                  type="button"
+                  data-testid="ops-upgrade-drill"
+                  onClick={() =>
+                    void erpApi
+                      .runUpgradeDrill({ nodeRole: 'Central', centralVersion: '1.16.0', targetVersion: '1.16.0' }, apiBase)
+                      .then(setLastUpgradeDrill)
+                      .catch((err) => setOpsError(toApiError(err)))
+                  }
+                  className="rounded-lg border border-slate-300 dark:border-slate-700 px-3 py-2 font-semibold"
+                >
+                  Run Central-First Upgrade Drill
+                </button>
+              </div>
+            )}
+
+            {lastRestoreDrill && (
+              <div data-testid="ops-restore-result" className="rounded-lg border border-emerald-400 p-3 text-xs">
+                Restore Drill <strong>{lastRestoreDrill.status}</strong> · {lastRestoreDrill.targetBranchCode} Serial jumped from {lastRestoreDrill.serialBefore} to {lastRestoreDrill.serialAfterJump} (+{lastRestoreDrill.counterJumpDelta})
+              </div>
+            )}
+
+            {lastRetentionRun && (
+              <div data-testid="ops-retention-result" className="rounded-lg border border-slate-300 dark:border-slate-700 p-3 text-xs">
+                120-Day Chat Retention Purge: <strong>{lastRetentionRun.purgedThreadCount}</strong> inactive threads purged.
+              </div>
+            )}
+
+            {lastUpgradeDrill && (
+              <div data-testid="ops-upgrade-result" className="rounded-lg border border-slate-300 dark:border-slate-700 p-3 text-xs">
+                Upgrade Drill: <strong>{lastUpgradeDrill.status}</strong> ({lastUpgradeDrill.schemaMigrationsApplied} migrations verified) — {lastUpgradeDrill.reason}
+              </div>
+            )}
           </section>
         )}
 

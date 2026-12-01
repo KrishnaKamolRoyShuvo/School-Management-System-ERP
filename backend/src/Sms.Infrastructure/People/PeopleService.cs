@@ -165,21 +165,27 @@ public sealed class PeopleService(
         await using var conn = new NpgsqlConnection(dbContext.Database.GetConnectionString());
         await conn.OpenAsync(ct);
 
+        var allowed = currentUser.AllowedBranchIds.ToArray();
+        var allowedFilter = allowed.Length > 0 ? "AND s.branch_id = ANY(@allowed)" : string.Empty;
+
         var list = new List<StudentProfileDto>();
-        await using var cmd = new NpgsqlCommand("""
+        await using var cmd = new NpgsqlCommand($"""
             SELECT s.id, s.person_id, s.branch_id, s.wing_id, s.student_code,
                    p.name_en, p.name_bn, p.date_of_birth, p.gender, p.blood_group, p.religion, p.phone_e164, s.status
               FROM people.students s
               JOIN people.persons p ON p.id = s.person_id
              WHERE s.institution_id = @inst
-               AND (@branch IS NULL OR s.branch_id = @branch)
-               AND (COALESCE(array_length(@allowed, 1), 0) = 0 OR s.branch_id = ANY(@allowed))
+               AND (CAST(@branch AS uuid) IS NULL OR s.branch_id = CAST(@branch AS uuid))
+               {allowedFilter}
              ORDER BY s.created_at DESC
              LIMIT 100;
             """, conn);
         cmd.Parameters.AddWithValue("inst", currentUser.InstitutionId);
-        cmd.Parameters.AddWithValue("branch", (object?)branchId ?? DBNull.Value);
-        cmd.Parameters.AddWithValue("allowed", currentUser.AllowedBranchIds.ToArray());
+        cmd.Parameters.Add(new NpgsqlParameter("branch", NpgsqlTypes.NpgsqlDbType.Uuid) { Value = (object?)branchId ?? DBNull.Value });
+        if (allowed.Length > 0)
+        {
+            cmd.Parameters.Add(new NpgsqlParameter("allowed", NpgsqlTypes.NpgsqlDbType.Array | NpgsqlTypes.NpgsqlDbType.Uuid) { Value = allowed });
+        }
 
         await using var r = await cmd.ExecuteReaderAsync(ct);
         while (await r.ReadAsync(ct))
