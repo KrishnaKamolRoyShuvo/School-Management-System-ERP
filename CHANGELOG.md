@@ -4,6 +4,11 @@ All notable changes to this project are documented in this file.
 
 ## [Unreleased]
 
+### Added — Phase P18 (Pilot Rollout, Login UX Polish & Complete Mastery Curriculum — Stage 1 Complete)
+- Replaced initial planning `README.md` with top-loaded quick-start, bootstrap/2FA authentication, module map, and build-time stripping documentation.
+- Added prominent header **Sign In** / **লগইন** button (`header-signin-btn`) and active user badge (`header-user-badge`) in `apps/web/src/App.tsx`.
+- Completed local pilot rollout runbooks (`PILOT_BRANCH_DEPLOYMENT_RUNBOOK.md`, `DATA_MIGRATION_CHECKLIST.md`, `ACCOUNTANT_COA_SIGNOFF_CHECKLIST.md`) and full `P0`–`P18` mastery curriculum (`docs/learning/00_COMPLETE_MASTERY_CURRICULUM.md`).
+
 ### Added — Phase P17 (Autonomous Security, Layout, Concurrency & 10,000-Student Load Audit)
 - Added `P17SecurityAuditMatrixTests` (`SEC_N01..N12` real PG16 negative security suite covering unauthenticated blocks, forged JWT rejection, brute-force lockout, cross-branch isolation, vertical privilege escalation, SQL/CSV/prompt injection neutralization, tampered ECDSA licenses, security headers, DB immutability triggers, and DR counter-jump/upgrade guards).
 - Added `P17TenThousandStudentLoadTests` seeding 10,000 real students, 10,000 enrollments across 200 sections, 10,000 attendance records, and 10,000 fee schedules via PostgreSQL binary `COPY` and verifying exact dashboard aggregates + 60 concurrent mixed reads with 0 failures and sub-500ms p95 latency.

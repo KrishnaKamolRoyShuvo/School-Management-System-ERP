@@ -466,7 +466,33 @@ export function App() {
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            {!currentUser ? (
+              <button
+                type="button"
+                data-testid="header-signin-btn"
+                onClick={() => {
+                  setActiveTab('diagnostics');
+                  setTimeout(() => {
+                    const target = document.getElementById('login-user') ?? document.getElementById('boot-inst-en');
+                    target?.focus();
+                  }, 0);
+                }}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-blue-700 px-3 py-2 text-sm font-semibold text-white hover:bg-blue-800 focus:outline-none focus:ring-2 focus:ring-blue-600"
+              >
+                <Lock className="h-4 w-4" aria-hidden="true" />
+                <span>{language === 'bn' ? 'লগইন' : 'Sign In'}</span>
+              </button>
+            ) : (
+              <span
+                data-testid="header-user-badge"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-300 dark:border-emerald-700 bg-emerald-50 dark:bg-emerald-950/40 px-3 py-1.5 text-xs font-semibold text-emerald-900 dark:text-emerald-200"
+              >
+                <Users className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>{currentUser.username} ({currentUser.roles[0] ?? 'User'})</span>
+              </span>
+            )}
+
             <button
               type="button"
               data-testid="lang-toggle"
