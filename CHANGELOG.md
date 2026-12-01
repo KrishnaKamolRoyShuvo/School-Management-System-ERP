@@ -4,6 +4,11 @@ All notable changes to this project are documented in this file.
 
 ## [Unreleased]
 
+### Added — Phase P17 (Autonomous Security, Layout, Concurrency & 10,000-Student Load Audit)
+- Added `P17SecurityAuditMatrixTests` (`SEC_N01..N12` real PG16 negative security suite covering unauthenticated blocks, forged JWT rejection, brute-force lockout, cross-branch isolation, vertical privilege escalation, SQL/CSV/prompt injection neutralization, tampered ECDSA licenses, security headers, DB immutability triggers, and DR counter-jump/upgrade guards).
+- Added `P17TenThousandStudentLoadTests` seeding 10,000 real students, 10,000 enrollments across 200 sections, 10,000 attendance records, and 10,000 fee schedules via PostgreSQL binary `COPY` and verifying exact dashboard aggregates + 60 concurrent mixed reads with 0 failures and sub-500ms p95 latency.
+- Extended `deployment/scripts/load-test.k6.js` with `ten_k_executive_reports`, added `deployment/scripts/owasp-zap-baseline.sh`, and added `tests/e2e/p17-bilingual-responsive-audit.spec.ts` auditing Desktop/Mobile × EN/BN × Light/Dark WCAG 2.1 AA and Bangla overflow.
+
 ### Added — Phase P16 (Backup, Disaster Recovery, Retention & Ops + Full-Stack Audit)
 - Added Phase P16 PostgreSQL schema (`database/schema/16_p16_backup_dr_and_ops.sql`) for `core.backup_snapshots`, `core.restore_drills`, and `core.ops_upgrade_drills`, plus `PermissionCodes.OpsView` and `PermissionCodes.OpsManage`.
 - Implemented `NumberCounterJumpPolicy` (`>= +1000` serial jump), `CentralFirstUpgradePolicy`, `BackupIntegrityHelper`, `OpsAndDrService`, and `OpsController` (`/api/v1/ops/*`) with encrypted cloud-synced backups, SHA-256 restore drills, 120-day chat retention purge, and Vault audit logging.

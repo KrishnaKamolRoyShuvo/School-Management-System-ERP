@@ -29,23 +29,28 @@ public sealed class ReportingService(
         await conn.OpenAsync(ct);
 
         var allowedBranchIds = GetAllowedBranchFilter();
-        var branchFilter = allowedBranchIds is { Length: > 0 } ? "AND s.branch_id = ANY(@allowedBranches)" : string.Empty;
+        var sBranchFilter = allowedBranchIds is { Length: > 0 } ? "AND s.branch_id = ANY(@allowedBranches)" : string.Empty;
+        var eBranchFilter = allowedBranchIds is { Length: > 0 } ? "AND e.branch_id = ANY(@allowedBranches)" : string.Empty;
         var directBranchFilter = allowedBranchIds is { Length: > 0 } ? "AND branch_id = ANY(@allowedBranches)" : string.Empty;
         var jlBranchFilter = allowedBranchIds is { Length: > 0 } ? "AND jl.branch_id = ANY(@allowedBranches)" : string.Empty;
         var etBranchFilter = allowedBranchIds is { Length: > 0 } ? "AND et.branch_id = ANY(@allowedBranches)" : string.Empty;
         var bBranchFilter = allowedBranchIds is { Length: > 0 } ? "AND b.id = ANY(@allowedBranches)" : string.Empty;
 
-        // 1. Occupancy
+        // 1. Occupancy (separate subqueries avoid multiplicative join inflation of section capacity)
         int totalCapacity = 0, activeEnrolled = 0;
         await using (var cmd = new NpgsqlCommand($"""
-            SELECT COALESCE(SUM(s.capacity), 0)::int,
-                   COALESCE(COUNT(e.id) FILTER (WHERE e.status = 'Active'), 0)::int
-            FROM academics.sections s
-            LEFT JOIN academics.enrollments e
-                ON e.section_id = s.id AND e.institution_id = s.institution_id
-            WHERE s.institution_id = @instId
-              AND (CAST(@branchId AS uuid) IS NULL OR s.branch_id = CAST(@branchId AS uuid))
-              {branchFilter};
+            SELECT
+                (SELECT COALESCE(SUM(s.capacity), 0)::int
+                 FROM academics.sections s
+                 WHERE s.institution_id = @instId
+                   AND (CAST(@branchId AS uuid) IS NULL OR s.branch_id = CAST(@branchId AS uuid))
+                   {sBranchFilter}),
+                (SELECT COALESCE(COUNT(e.id), 0)::int
+                 FROM academics.enrollments e
+                 WHERE e.institution_id = @instId
+                   AND e.status = 'Active'
+                   AND (CAST(@branchId AS uuid) IS NULL OR e.branch_id = CAST(@branchId AS uuid))
+                   {eBranchFilter});
             """, conn))
         {
             BindScopeParams(cmd, branchId, allowedBranchIds);
