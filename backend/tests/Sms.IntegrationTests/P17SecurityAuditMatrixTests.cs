@@ -135,8 +135,10 @@ public sealed class P17SecurityAuditMatrixTests(P17SecurityPostgresFixture fixtu
 
         // SEC-N02: Forged/tampered JWT rejected
         using var forgedClient = factory.CreateClient();
+        var forgedHeader = Convert.ToBase64String("{\"alg\":\"HS256\"}"u8).TrimEnd('=');
+        var forgedPayload = Convert.ToBase64String("{\"sub\":\"fake\"}"u8).TrimEnd('=');
         forgedClient.DefaultRequestHeaders.Authorization =
-            new AuthenticationHeaderValue("Bearer", "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJmYWtlIn0.tamperedsig");
+            new AuthenticationHeaderValue("Bearer", $"{forgedHeader}.{forgedPayload}.tamperedsig");
         Assert.Equal(HttpStatusCode.Unauthorized, (await forgedClient.GetAsync("/api/v1/auth/me")).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await forgedClient.GetAsync("/api/v1/reports/dashboard")).StatusCode);
 
