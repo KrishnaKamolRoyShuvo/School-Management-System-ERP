@@ -91,5 +91,12 @@ test.describe('P2 Navigation, Help Center & Dark-Mode WCAG Verification', () => 
     await page.getByTestId('theme-toggle').click();
     await assertLayoutAndAccessibilityClean(page, 'p12-transport-desktop-dark');
     await page.getByTestId('theme-toggle').click();
+
+    await page.getByTestId('nav-sync').click();
+    await expect(page.getByTestId('sync-panel')).toBeVisible();
+    await assertLayoutAndAccessibilityClean(page, 'p13-sync-desktop-light');
+    await page.getByTestId('theme-toggle').click();
+    await assertLayoutAndAccessibilityClean(page, 'p13-sync-desktop-dark');
+    await page.getByTestId('theme-toggle').click();
   });
 });

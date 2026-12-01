@@ -32,6 +32,13 @@ public sealed class OutboxSyncCoordinator
     {
         await using var tx = await connection.BeginTransactionAsync(cancellationToken);
 
+        await using (var lockCmd = new NpgsqlCommand(
+            "SELECT pg_advisory_xact_lock(hashtextextended('sync_evt_' || @id::text, 1301));", connection, tx))
+        {
+            lockCmd.Parameters.AddWithValue("id", evt.EventId);
+            await lockCmd.ExecuteNonQueryAsync(cancellationToken);
+        }
+
         // 1. Replay / duplicate delivery check
         await using (var dupCmd = new NpgsqlCommand(
             "SELECT 1 FROM sync.sync_inbox_applied WHERE event_id = @id;", connection, tx))

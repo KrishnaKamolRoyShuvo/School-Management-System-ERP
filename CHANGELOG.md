@@ -4,6 +4,12 @@ All notable changes to this project are documented in this file.
 
 ## [Unreleased]
 
+### Added — Phase P13 (Multi-Node Sync, Failover & 7-Day Offline Lock)
+- Added Phase P13 PostgreSQL schema (`database/schema/14_p13_sync_and_failover.sql`) for `sync.branch_nodes`, `sync.cross_branch_transfer_handshakes`, and `sync.failover_drills`, plus `pg_advisory_xact_lock` idempotency hardening in `OutboxSyncCoordinator`.
+- Implemented `MoneyLockPolicy`, `ClockDriftPolicy`, `PatroniFailoverEvaluator`, `SyncService`, `MoneyLockMiddleware`, `SyncController` (`/api/v1/sync/*`), and `docker/patroni-two-node.yml` (Main + Standby + Witness HA reference).
+- Enforced AES-256-GCM + HMAC-SHA256 signed sync batches, instant node key revocation (`403 NODE_KEY_REVOKED`), >5-minute clock drift alert jobs, One-Owner conflict resolution, cross-branch transfer completion, and Day-7 `MONEY_LOCK` with automatic sync-clear.
+- Added bilingual Light/Dark **Sync & Failover** web tab (`nav-sync`, `sync-panel`), FsCheck offline-lock property tests, real PG16 integration tests, and 20-way parallel duplicate sync push concurrency tests.
+
 ### Added — Phase P12 (Transport Fleet, Capacity Guard, Monthly Invoicing & Expenses)
 - Added Phase P12 PostgreSQL schema (`database/schema/13_p12_transport.sql`) with `transport.vehicles`, `transport.drivers`, `transport.routes`, `transport.route_stops`, `transport.student_assignments` (with seat-capacity trigger `VEHICLE_CAPACITY_EXCEEDED` and 1-active-assignment unique index), `transport.vehicle_expenses`, and idempotent monthly `TRANSPORT` fee schedule index.
 - Implemented `TransportFareAndCapacityEvaluator`, `TransportService`, and `TransportController` (`/api/v1/transport/*`) plugged into `P11.5` ECDSA licensing (`TRANSPORT`) and MSBuild/Vite build-time stripping (`-p:IncludeTransport=false`).

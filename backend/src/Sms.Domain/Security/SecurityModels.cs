@@ -45,6 +45,8 @@ public static class PermissionCodes
     public const string AdminSettingsManage = "admin.settings.manage";
     public const string AdminUsersManage = "admin.users.manage";
     public const string TransportManage = "transport.manage";
+    public const string SyncManage = "sync.manage";
+    public const string SyncConflictsResolve = "sync.conflicts.resolve";
     public const string HelpRead = "help.read";
 }
 

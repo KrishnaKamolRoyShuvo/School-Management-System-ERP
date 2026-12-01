@@ -176,6 +176,8 @@ public sealed partial class FoundationBootstrapService(
             PermissionCodes.AdminSettingsManage,
             PermissionCodes.AdminUsersManage,
             PermissionCodes.TransportManage,
+            PermissionCodes.SyncManage,
+            PermissionCodes.SyncConflictsResolve,
             PermissionCodes.HelpRead
         ], ct);
 
@@ -204,6 +206,8 @@ public sealed partial class FoundationBootstrapService(
             PermissionCodes.AdminSettingsManage,
             PermissionCodes.AdminUsersManage,
             PermissionCodes.TransportManage,
+            PermissionCodes.SyncManage,
+            PermissionCodes.SyncConflictsResolve,
             PermissionCodes.HelpRead
         ], ct);
 
@@ -232,6 +236,8 @@ public sealed partial class FoundationBootstrapService(
             PermissionCodes.AdminSettingsManage,
             PermissionCodes.AdminUsersManage,
             PermissionCodes.TransportManage,
+            PermissionCodes.SyncManage,
+            PermissionCodes.SyncConflictsResolve,
             PermissionCodes.HelpRead
         ], ct);
 
@@ -257,6 +263,8 @@ public sealed partial class FoundationBootstrapService(
             PermissionCodes.AdminSettingsManage,
             PermissionCodes.AdminUsersManage,
             PermissionCodes.TransportManage,
+            PermissionCodes.SyncManage,
+            PermissionCodes.SyncConflictsResolve,
             PermissionCodes.HelpRead
         ], ct);
 

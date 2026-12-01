@@ -43,7 +43,7 @@ import {
   Users,
 } from 'lucide-react';
 
-type ActiveTab = 'diagnostics' | 'help' | 'admissions' | 'lifecycle' | 'attendance' | 'exams' | 'timetable' | 'accounting' | 'fees' | 'hr' | 'transport' | 'admin' | 'superadmin' | 'branches' | 'vault' | 'people';
+type ActiveTab = 'diagnostics' | 'help' | 'admissions' | 'lifecycle' | 'attendance' | 'exams' | 'timetable' | 'accounting' | 'fees' | 'hr' | 'transport' | 'sync' | 'admin' | 'superadmin' | 'branches' | 'vault' | 'people';
 
 const rawEnabledModules = (import.meta.env.VITE_ENABLED_MODULES ?? '').trim();
 const enabledModuleSet = rawEnabledModules
@@ -400,6 +400,20 @@ export function App() {
               <span>{t.navTransport}</span>
             </button>
           )}
+
+          <button
+            type="button"
+            data-testid="nav-sync"
+            onClick={() => setActiveTab('sync')}
+            className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium ${
+              activeTab === 'sync'
+                ? 'bg-blue-700 text-white'
+                : 'bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200'
+            }`}
+          >
+            <RefreshCw className="h-4 w-4" aria-hidden="true" />
+            <span>{t.navSync}</span>
+          </button>
 
           <button
             type="button"
@@ -1487,6 +1501,61 @@ export function App() {
                   {language === 'bn'
                     ? 'প্রতিটি ওডোমিটারসহ খরচ সরাসরি অ্যাকাউন্টিং খরচ ভাউচারে যুক্ত হয়।'
                     : 'Every odometer-tracked fuel or repair entry creates a linked finance expense voucher.'}
+                </p>
+              </div>
+            </div>
+          </section>
+        )}
+
+        {activeTab === 'sync' && (
+          <section
+            data-testid="sync-panel"
+            className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 space-y-4"
+          >
+            <div>
+              <h2 className="text-lg font-semibold">
+                {language === 'bn'
+                  ? 'মাল্টি-নোড সিঙ্ক, পাত্রোনি ফেইলওভার ও ৭-দিনের অফলাইন লক'
+                  : 'Multi-Node Sync, Patroni Failover & 7-Day Offline Lock'}
+              </h2>
+              <p className="text-xs text-slate-600 dark:text-slate-300">
+                {language === 'bn'
+                  ? 'এনক্রিপ্টেড শাখা-কেন্দ্রীয় সিঙ্ক, কনফ্লিক্ট কিউ, ৫ম দিনের সতর্কতা ও ৭ম দিনে MONEY_LOCK।'
+                  : 'AES-GCM + HMAC signed sync, One-Owner conflict queue, Day-5 warning, Day-7 MONEY_LOCK, and Patroni HA drill.'}
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
+              <div className="rounded-lg border border-slate-200 dark:border-slate-800 p-4 space-y-1">
+                <h3 className="font-semibold">
+                  {language === 'bn' ? 'এনক্রিপ্টেড সিঙ্ক ও কী বাতিল' : 'Signed Sync & Key Revocation'}
+                </h3>
+                <p className="text-xs text-slate-600 dark:text-slate-300">
+                  {language === 'bn'
+                    ? 'চুরি হওয়া শাখা সার্ভারের নোড কী তাৎক্ষণিক বাতিল ও >৫ মিনিট ঘড়ি বিচ্যুতি অ্যালার্ট।'
+                    : 'Instant stolen node key revocation, AES-GCM packet decryption, and >5 min clock drift alerts.'}
+                </p>
+              </div>
+
+              <div className="rounded-lg border border-slate-200 dark:border-slate-800 p-4 space-y-1">
+                <h3 className="font-semibold">
+                  {language === 'bn' ? '৭-দিনের অফলাইন MONEY_LOCK' : '7-Day Offline MONEY_LOCK'}
+                </h3>
+                <p className="text-xs text-slate-600 dark:text-slate-300">
+                  {language === 'bn'
+                    ? 'সিঙ্ক ছাড়া ৭ দিন পার হলে আর্থিক লেনদেন বন্ধ হয়; উপস্থিতি ও দেখা সচল থাকে।'
+                    : 'Blocks financial/role writes after 7 days offline while keeping attendance & read views active.'}
+                </p>
+              </div>
+
+              <div className="rounded-lg border border-slate-200 dark:border-slate-800 p-4 space-y-1">
+                <h3 className="font-semibold">
+                  {language === 'bn' ? 'পাত্রোনি ফেইলওভার ও কনফ্লিক্ট কিউ' : 'Conflict Queue & HA Failover'}
+                </h3>
+                <p className="text-xs text-slate-600 dark:text-slate-300">
+                  {language === 'bn'
+                    ? 'এক-মালিক কনফ্লিক্ট পর্যালোচনা, ক্রস-ব্রাঞ্চ ট্রান্সফার সম্পন্ন ও সিরিয়াল জাম্প যাচাই।'
+                    : 'One-Owner conflict resolution, cross-branch transfer completion, and Patroni + Witness drill.'}
                 </p>
               </div>
             </div>

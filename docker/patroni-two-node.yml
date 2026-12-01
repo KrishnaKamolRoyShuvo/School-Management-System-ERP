@@ -1,0 +1,34 @@
+# Patroni + Witness Two-Node Branch HA Reference Configuration (D-022 / Spike P-002)
+# Enforces synchronous_mode: true + synchronous_mode_strict: false so local branch writes
+# survive standby outage without split-brain, while witness quorum fences stale primary.
+
+services:
+  etcd-witness:
+    image: quay.io/coreos/etcd:v3.5.15
+    command:
+      - /usr/local/bin/etcd
+      - --name=witness
+      - --listen-client-urls=http://0.0.0.0:2379
+      - --advertise-client-urls=http://etcd-witness:2379
+
+  pg-primary:
+    image: postgres:16-alpine
+    environment:
+      PATRONI_NAME: pg-primary
+      PATRONI_SCOPE: sms-branch-ha
+      PATRONI_ETCD3_HOSTS: etcd-witness:2379
+      PATRONI_POSTGRESQL_SYNCHRONOUS_MODE: "true"
+      PATRONI_POSTGRESQL_SYNCHRONOUS_MODE_STRICT: "false"
+      POSTGRES_USER: sms_ha
+      POSTGRES_PASSWORD: change_me_in_production
+
+  pg-standby:
+    image: postgres:16-alpine
+    environment:
+      PATRONI_NAME: pg-standby
+      PATRONI_SCOPE: sms-branch-ha
+      PATRONI_ETCD3_HOSTS: etcd-witness:2379
+      PATRONI_POSTGRESQL_SYNCHRONOUS_MODE: "true"
+      PATRONI_POSTGRESQL_SYNCHRONOUS_MODE_STRICT: "false"
+      POSTGRES_USER: sms_ha
+      POSTGRES_PASSWORD: change_me_in_production

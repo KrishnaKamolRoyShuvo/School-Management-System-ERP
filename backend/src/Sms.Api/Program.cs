@@ -12,6 +12,7 @@ using Sms.Application.Hr;
 using Sms.Application.Lifecycle;
 using Sms.Application.People;
 using Sms.Application.Security;
+using Sms.Application.Sync;
 using Sms.Application.Timetable;
 using Sms.Application.Transport;
 using Sms.Domain.Common;
@@ -28,6 +29,7 @@ using Sms.Infrastructure.Lifecycle;
 using Sms.Infrastructure.People;
 using Sms.Infrastructure.Persistence;
 using Sms.Infrastructure.Security;
+using Sms.Infrastructure.Sync;
 using Sms.Infrastructure.Timetable;
 using Sms.Infrastructure.Transport;
 
@@ -57,6 +59,7 @@ builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<ISuperAdminService, SuperAdminControlPlaneService>();
 builder.Services.AddScoped<IHelpSearchService, HelpSearchService>();
 builder.Services.AddSingleton<ILicenseCryptoService, EcdsaLicenseCryptoService>();
+builder.Services.AddScoped<ISyncService, SyncService>();
 builder.Services.AddScoped<IBasicAdminService, BasicAdminAndLicenseService>();
 builder.Services.AddScoped<IPeopleService, PeopleService>();
 builder.Services.AddScoped<IAcademicsService, AcademicsService>();
@@ -145,6 +148,7 @@ if (app.Environment.IsDevelopment())
 app.UseCors();
 app.UseMiddleware<SessionAuthenticationMiddleware>();
 app.UseMiddleware<ModuleEntitlementMiddleware>();
+app.UseMiddleware<MoneyLockMiddleware>();
 app.MapControllers();
 
 app.MapGet("/", () => Results.Ok(new
