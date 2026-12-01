@@ -4,6 +4,12 @@ All notable changes to this project are documented in this file.
 
 ## [Unreleased]
 
+### Added — Phase P14 (Targeted Notices, Rate-Limited Notifications, Portals, Zero-Leak v1 Chatbot & Mobile Cache)
+- Added Phase P14 PostgreSQL schema (`database/schema/15_p14_comms_portals_and_chatbot.sql`) for `comms.notices`, `comms.notification_deliveries`, `comms.chat_threads`, and `comms.chat_messages`, plus `Teacher`, `Student`, `Guardian`, and `Staff` portal roles.
+- Implemented `NotificationRateAndQuietHoursPolicy`, `NoticeAudienceEvaluator`, `ZeroLeakChatbotGuard`, `CommsAndPortalService`, and `CommsController` (`/api/v1/comms/*`) with role-targeted notices, hourly rate ceilings (`429`), caller-scoped portals, prompt-injection blocking, cross-user thread isolation (`404`), and 120-day inactive chat purge.
+- Added HTTPS enforcement and WebCrypto `AES-GCM` read-only offline snapshot caching in `apps/mobile/src/offlineCache.ts` and `apps/mobile/App.tsx`.
+- Added bilingual Light/Dark **Notices & Portal** web tab (`nav-comms`, `comms-panel`), FsCheck chatbot red-team property tests, and real PG16 integration tests.
+
 ### Added — Phase P13 (Multi-Node Sync, Failover & 7-Day Offline Lock)
 - Added Phase P13 PostgreSQL schema (`database/schema/14_p13_sync_and_failover.sql`) for `sync.branch_nodes`, `sync.cross_branch_transfer_handshakes`, and `sync.failover_drills`, plus `pg_advisory_xact_lock` idempotency hardening in `OutboxSyncCoordinator`.
 - Implemented `MoneyLockPolicy`, `ClockDriftPolicy`, `PatroniFailoverEvaluator`, `SyncService`, `MoneyLockMiddleware`, `SyncController` (`/api/v1/sync/*`), and `docker/patroni-two-node.yml` (Main + Standby + Witness HA reference).

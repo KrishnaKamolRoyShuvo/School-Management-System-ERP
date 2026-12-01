@@ -178,6 +178,10 @@ public sealed partial class FoundationBootstrapService(
             PermissionCodes.TransportManage,
             PermissionCodes.SyncManage,
             PermissionCodes.SyncConflictsResolve,
+            PermissionCodes.CommsNoticesManage,
+            PermissionCodes.CommsNotificationsSend,
+            PermissionCodes.PortalAccess,
+            PermissionCodes.ChatbotUse,
             PermissionCodes.HelpRead
         ], ct);
 
@@ -208,6 +212,10 @@ public sealed partial class FoundationBootstrapService(
             PermissionCodes.TransportManage,
             PermissionCodes.SyncManage,
             PermissionCodes.SyncConflictsResolve,
+            PermissionCodes.CommsNoticesManage,
+            PermissionCodes.CommsNotificationsSend,
+            PermissionCodes.PortalAccess,
+            PermissionCodes.ChatbotUse,
             PermissionCodes.HelpRead
         ], ct);
 
@@ -238,6 +246,10 @@ public sealed partial class FoundationBootstrapService(
             PermissionCodes.TransportManage,
             PermissionCodes.SyncManage,
             PermissionCodes.SyncConflictsResolve,
+            PermissionCodes.CommsNoticesManage,
+            PermissionCodes.CommsNotificationsSend,
+            PermissionCodes.PortalAccess,
+            PermissionCodes.ChatbotUse,
             PermissionCodes.HelpRead
         ], ct);
 
@@ -265,7 +277,21 @@ public sealed partial class FoundationBootstrapService(
             PermissionCodes.TransportManage,
             PermissionCodes.SyncManage,
             PermissionCodes.SyncConflictsResolve,
+            PermissionCodes.CommsNoticesManage,
+            PermissionCodes.CommsNotificationsSend,
+            PermissionCodes.PortalAccess,
+            PermissionCodes.ChatbotUse,
             PermissionCodes.HelpRead
+        ], ct);
+
+        await SeedRoleAsync(conn, tx, institutionId, RoleCodes.Teacher, "Teacher", "শিক্ষক",
+        [PermissionCodes.PortalAccess, PermissionCodes.ChatbotUse, PermissionCodes.HelpRead], ct);
+        await SeedRoleAsync(conn, tx, institutionId, RoleCodes.Student, "Student", "শিক্ষার্থী",
+        [PermissionCodes.PortalAccess, PermissionCodes.ChatbotUse, PermissionCodes.HelpRead], ct);
+        await SeedRoleAsync(conn, tx, institutionId, RoleCodes.Guardian, "Guardian", "অভিভাবক",
+        [PermissionCodes.PortalAccess, PermissionCodes.ChatbotUse, PermissionCodes.HelpRead], ct);
+        await SeedRoleAsync(conn, tx, institutionId, RoleCodes.Staff, "Staff", "কর্মচারী",
+        [PermissionCodes.PortalAccess, PermissionCodes.ChatbotUse, PermissionCodes.HelpRead
         ], ct);
 
         // Seed default Super Admin feature switches, approval rules & simulated integrations

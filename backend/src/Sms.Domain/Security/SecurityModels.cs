@@ -47,6 +47,10 @@ public static class PermissionCodes
     public const string TransportManage = "transport.manage";
     public const string SyncManage = "sync.manage";
     public const string SyncConflictsResolve = "sync.conflicts.resolve";
+    public const string CommsNoticesManage = "comms.notices.manage";
+    public const string CommsNotificationsSend = "comms.notifications.send";
+    public const string PortalAccess = "portal.access";
+    public const string ChatbotUse = "chatbot.use";
     public const string HelpRead = "help.read";
 }
 
@@ -57,6 +61,10 @@ public static class RoleCodes
     public const string Auditor = "AUDITOR";
     public const string InstitutionAdmin = "INSTITUTION_ADMIN";
     public const string BranchAdmin = "BRANCH_ADMIN";
+    public const string Teacher = "TEACHER";
+    public const string Student = "STUDENT";
+    public const string Guardian = "GUARDIAN";
+    public const string Staff = "STAFF";
 }
 
 /// <summary>

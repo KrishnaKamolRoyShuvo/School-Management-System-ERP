@@ -13,28 +13,47 @@ export const STANDARD_VIEWPORTS = [
  * and WCAG 2.1 AA contrast/accessibility compliance across Light and Dark modes.
  */
 export async function assertLayoutAndAccessibilityClean(page: Page, contextLabel: string) {
-  const overflow = await page.evaluate(() => ({
-    scrollWidth: document.documentElement.scrollWidth,
-    innerWidth: window.innerWidth,
-  }));
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+      ),
+  );
+
+  const snapshot = await page.evaluate(() => {
+    const scrollWidth = document.documentElement.scrollWidth;
+    const innerWidth = window.innerWidth;
+    const buttonBoxes: Array<{ x: number; y: number; width: number; height: number }> = [];
+
+    for (const btn of document.querySelectorAll('button')) {
+      const style = window.getComputedStyle(btn);
+      if (style.display === 'none' || style.visibility === 'hidden') {
+        continue;
+      }
+      const rect = btn.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) {
+        continue;
+      }
+      buttonBoxes.push({
+        x: rect.x,
+        y: rect.y,
+        width: rect.width,
+        height: rect.height,
+      });
+    }
+
+    return { scrollWidth, innerWidth, buttonBoxes };
+  });
 
   expect(
-    overflow.scrollWidth,
-    `Horizontal overflow detected in ${contextLabel}: scrollWidth=${overflow.scrollWidth} > innerWidth=${overflow.innerWidth}`,
-  ).toBeLessThanOrEqual(overflow.innerWidth);
+    snapshot.scrollWidth,
+    `Horizontal overflow detected in ${contextLabel}: scrollWidth=${snapshot.scrollWidth} > innerWidth=${snapshot.innerWidth}`,
+  ).toBeLessThanOrEqual(snapshot.innerWidth);
 
-  const buttons = page.locator('button:visible');
-  const count = await buttons.count();
-  const boxes: Array<{ x: number; y: number; width: number; height: number }> = [];
-
-  for (let i = 0; i < count; i++) {
-    const box = await buttons.nth(i).boundingBox();
-    expect(box, `Visible button #${i} missing bounding box in ${contextLabel}`).not.toBeNull();
-    if (box) {
-      expect(box.width).toBeGreaterThan(20);
-      expect(box.height).toBeGreaterThan(20);
-      boxes.push(box);
-    }
+  const boxes = snapshot.buttonBoxes;
+  for (let i = 0; i < boxes.length; i++) {
+    expect(boxes[i].width).toBeGreaterThan(20);
+    expect(boxes[i].height).toBeGreaterThan(20);
   }
 
   for (let i = 0; i < boxes.length; i++) {

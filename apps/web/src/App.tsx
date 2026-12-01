@@ -43,7 +43,7 @@ import {
   Users,
 } from 'lucide-react';
 
-type ActiveTab = 'diagnostics' | 'help' | 'admissions' | 'lifecycle' | 'attendance' | 'exams' | 'timetable' | 'accounting' | 'fees' | 'hr' | 'transport' | 'sync' | 'admin' | 'superadmin' | 'branches' | 'vault' | 'people';
+type ActiveTab = 'diagnostics' | 'help' | 'admissions' | 'lifecycle' | 'attendance' | 'exams' | 'timetable' | 'accounting' | 'fees' | 'hr' | 'transport' | 'sync' | 'comms' | 'admin' | 'superadmin' | 'branches' | 'vault' | 'people';
 
 const rawEnabledModules = (import.meta.env.VITE_ENABLED_MODULES ?? '').trim();
 const enabledModuleSet = rawEnabledModules
@@ -413,6 +413,20 @@ export function App() {
           >
             <RefreshCw className="h-4 w-4" aria-hidden="true" />
             <span>{t.navSync}</span>
+          </button>
+
+          <button
+            type="button"
+            data-testid="nav-comms"
+            onClick={() => setActiveTab('comms')}
+            className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium ${
+              activeTab === 'comms'
+                ? 'bg-blue-700 text-white'
+                : 'bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200'
+            }`}
+          >
+            <BookOpen className="h-4 w-4" aria-hidden="true" />
+            <span>{t.navComms}</span>
           </button>
 
           <button
@@ -1556,6 +1570,61 @@ export function App() {
                   {language === 'bn'
                     ? 'এক-মালিক কনফ্লিক্ট পর্যালোচনা, ক্রস-ব্রাঞ্চ ট্রান্সফার সম্পন্ন ও সিরিয়াল জাম্প যাচাই।'
                     : 'One-Owner conflict resolution, cross-branch transfer completion, and Patroni + Witness drill.'}
+                </p>
+              </div>
+            </div>
+          </section>
+        )}
+
+        {activeTab === 'comms' && (
+          <section
+            data-testid="comms-panel"
+            className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 space-y-4"
+          >
+            <div>
+              <h2 className="text-lg font-semibold">
+                {language === 'bn'
+                  ? 'টার্গেটেড নোটিশ বোর্ড, পোর্টাল, জিরো-লিক চ্যাটবট ও মোবাইল অ্যাপ'
+                  : 'Targeted Notice Board, Role Portals, Zero-Leak v1 Chatbot & Mobile App'}
+              </h2>
+              <p className="text-xs text-slate-600 dark:text-slate-300">
+                {language === 'bn'
+                  ? 'রোল-ভিত্তিক নোটিশ (D-036), ঘণ্টাপ্রতি রেট সীমা, ১২০-দিন চ্যাট রিটেনশন ও এনক্রিপ্টেড মোবাইল অফলাইন ক্যাশ।'
+                  : 'Audience-filtered notices (D-036), hourly rate ceilings, 120-day chat retention, and encrypted mobile cache.'}
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
+              <div className="rounded-lg border border-slate-200 dark:border-slate-800 p-4 space-y-1">
+                <h3 className="font-semibold">
+                  {language === 'bn' ? 'রোল-ভিত্তিক নোটিশ ও রেট সীমা' : 'Targeted Notices & Rate Ceilings'}
+                </h3>
+                <p className="text-xs text-slate-600 dark:text-slate-300">
+                  {language === 'bn'
+                    ? 'শিক্ষার্থী, অভিভাবক ও শিক্ষকদের জন্য আলাদা নোটিশ ফিল্টার ও SMS/Push রেট সীমা।'
+                    : 'Backend-enforced role/branch audience filtering and simulated SMS/Push/Email rate ceilings.'}
+                </p>
+              </div>
+
+              <div className="rounded-lg border border-slate-200 dark:border-slate-800 p-4 space-y-1">
+                <h3 className="font-semibold">
+                  {language === 'bn' ? 'জিরো-লিক v1 চ্যাটবট (১২০ দিন)' : 'Zero-Leak v1 Chatbot (120d)'}
+                </h3>
+                <p className="text-xs text-slate-600 dark:text-slate-300">
+                  {language === 'bn'
+                    ? 'প্রম্পট-ইনজেকশন সুরক্ষা, নিজস্ব অ্যাকাউন্ট স্কোপ ও ১২০ দিনের নিষ্ক্রিয় চ্যাট অটো-মুছে ফেলা।'
+                    : 'Deterministic caller-scoped assistant blocking prompt injection, with 120-day inactive thread purge.'}
+                </p>
+              </div>
+
+              <div className="rounded-lg border border-slate-200 dark:border-slate-800 p-4 space-y-1">
+                <h3 className="font-semibold">
+                  {language === 'bn' ? 'রোল পোর্টাল ও মোবাইল অফলাইন ক্যাশ' : 'Role Portals & Mobile Cache'}
+                </h3>
+                <p className="text-xs text-slate-600 dark:text-slate-300">
+                  {language === 'bn'
+                    ? 'অভিভাবক, শিক্ষার্থী, শিক্ষক ও স্টাফ পোর্টাল এবং HTTPS + AES-GCM অফলাইন স্ন্যাপশট।'
+                    : 'Parent/Student/Teacher/Staff portals plus Android/iOS HTTPS client with AES-GCM read-only cache.'}
                 </p>
               </div>
             </div>
