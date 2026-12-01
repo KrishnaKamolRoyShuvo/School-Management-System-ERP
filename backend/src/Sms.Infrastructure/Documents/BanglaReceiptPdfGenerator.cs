@@ -6,6 +6,7 @@ using QuestPDF.Drawing;
 using QuestPDF.Fluent;
 using QuestPDF.Helpers;
 using QuestPDF.Infrastructure;
+using Sms.Contracts.Reports;
 
 namespace Sms.Infrastructure.Documents;
 
@@ -194,6 +195,75 @@ public sealed class BanglaReceiptPdfGenerator
                     {
                         row.ConstantItem(72).Image(qrPngBytes);
                         row.RelativeItem().PaddingLeft(10).AlignBottom().Text("হিসাবরক্ষণ ও এইচআর অনুমোদিত\nVerified Payslip QR");
+                    });
+                });
+            });
+        });
+
+        return document.GeneratePdf();
+    }
+
+    public static byte[] GenerateExecutiveReportPdf(ExecutiveDashboardDto dashboard, ConsolidatedLedgerReportDto ledger)
+    {
+        EnsureFontRegistered();
+
+        var document = Document.Create(container =>
+        {
+            container.Page(page =>
+            {
+                page.Size(PageSizes.A4);
+                page.Margin(28);
+                page.DefaultTextStyle(x => x.FontFamily(BengaliFontFamily).FontSize(10));
+
+                page.Header().Column(col =>
+                {
+                    col.Item().Text("নির্বাহী ও আর্থিক সমন্বয় প্রতিবেদন / Executive & Reconciliation Report")
+                        .Bold().FontSize(14);
+                    col.Item().Text($"Generated (UTC): {dashboard.GeneratedAtUtc:yyyy-MM-dd HH:mm:ss} | Branch Scope: {(dashboard.BranchId?.ToString() ?? "All Branches (Consolidated)")}")
+                        .FontSize(9);
+                });
+
+                page.Content().PaddingVertical(12).Column(col =>
+                {
+                    col.Spacing(8);
+
+                    col.Item().Text("১. অপারেশন ও অর্থনৈতিক সারসংক্ষেপ / KPI Summary").Bold().FontSize(11);
+                    col.Item().Text($"• Seat Occupancy (আসন ব্যবহার): {dashboard.Occupancy.ActiveEnrolled}/{dashboard.Occupancy.TotalCapacity} ({dashboard.Occupancy.OccupancyPercent:F2}%)");
+                    col.Item().Text($"• Attendance Rate (উপস্থিতি হার): {dashboard.Attendance.AttendanceRatePercent:F2}% (Present {dashboard.Attendance.PresentCount}, Late {dashboard.Attendance.LateCount}, Absent {dashboard.Attendance.AbsentCount})");
+                    col.Item().Text($"• Fee Collection vs Dues (আদায় বনাম বকেয়া): Collected {dashboard.Collection.TotalCollected:N2} BDT / Billed {dashboard.Collection.TotalBilled:N2} BDT (Due {dashboard.Collection.TotalDue:N2} BDT, {dashboard.Collection.CollectionRatePercent:F2}%)");
+                    col.Item().Text($"• Income vs Expense (আয় বনাম ব্যয়): Income {dashboard.IncomeExpense.TotalIncome:N2} BDT | Expense {dashboard.IncomeExpense.TotalExpense:N2} BDT | Net Surplus {dashboard.IncomeExpense.NetSurplus:N2} BDT");
+
+                    col.Item().PaddingTop(6).Text("২. সমন্বিত খতিয়ান / Consolidated Ledger").Bold().FontSize(11);
+                    col.Item().Text($"Total Debit: {ledger.TotalDebit:N2} BDT | Total Credit: {ledger.TotalCredit:N2} BDT | Balanced: {(ledger.IsBalanced ? "YES (সুষম)" : "NO (অসঙ্গতি)")}");
+
+                    col.Item().PaddingTop(4).Table(table =>
+                    {
+                        table.ColumnsDefinition(columns =>
+                        {
+                            columns.RelativeColumn(1);
+                            columns.RelativeColumn(1);
+                            columns.RelativeColumn(2.2f);
+                            columns.RelativeColumn(1.2f);
+                            columns.RelativeColumn(1.2f);
+                        });
+
+                        table.Header(header =>
+                        {
+                            header.Cell().BorderBottom(1).PaddingVertical(3).Text("Branch").Bold();
+                            header.Cell().BorderBottom(1).PaddingVertical(3).Text("Code").Bold();
+                            header.Cell().BorderBottom(1).PaddingVertical(3).Text("Account").Bold();
+                            header.Cell().BorderBottom(1).PaddingVertical(3).AlignRight().Text("Debit").Bold();
+                            header.Cell().BorderBottom(1).PaddingVertical(3).AlignRight().Text("Credit").Bold();
+                        });
+
+                        foreach (var line in ledger.Lines.Take(40))
+                        {
+                            table.Cell().PaddingVertical(2).Text(line.BranchCode);
+                            table.Cell().PaddingVertical(2).Text(line.AccountCode);
+                            table.Cell().PaddingVertical(2).Text($"{line.AccountNameEn} ({line.AccountNameBn})");
+                            table.Cell().PaddingVertical(2).AlignRight().Text($"{line.TotalDebit:N2}");
+                            table.Cell().PaddingVertical(2).AlignRight().Text($"{line.TotalCredit:N2}");
+                        }
                     });
                 });
             });

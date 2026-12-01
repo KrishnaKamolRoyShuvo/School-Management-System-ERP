@@ -51,6 +51,8 @@ public static class PermissionCodes
     public const string CommsNotificationsSend = "comms.notifications.send";
     public const string PortalAccess = "portal.access";
     public const string ChatbotUse = "chatbot.use";
+    public const string ReportsView = "reports.view";
+    public const string ReportsExport = "reports.export";
     public const string HelpRead = "help.read";
 }
 

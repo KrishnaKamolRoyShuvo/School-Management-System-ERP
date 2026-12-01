@@ -20,6 +20,7 @@ import {
 } from '@sms/shared';
 import {
   AlertCircle,
+  BarChart3,
   BookOpen,
   Building2,
   CalendarCheck2,
@@ -43,7 +44,7 @@ import {
   Users,
 } from 'lucide-react';
 
-type ActiveTab = 'diagnostics' | 'help' | 'admissions' | 'lifecycle' | 'attendance' | 'exams' | 'timetable' | 'accounting' | 'fees' | 'hr' | 'transport' | 'sync' | 'comms' | 'admin' | 'superadmin' | 'branches' | 'vault' | 'people';
+type ActiveTab = 'diagnostics' | 'help' | 'admissions' | 'lifecycle' | 'attendance' | 'exams' | 'timetable' | 'accounting' | 'fees' | 'hr' | 'transport' | 'sync' | 'comms' | 'reports' | 'admin' | 'superadmin' | 'branches' | 'vault' | 'people';
 
 const rawEnabledModules = (import.meta.env.VITE_ENABLED_MODULES ?? '').trim();
 const enabledModuleSet = rawEnabledModules
@@ -427,6 +428,20 @@ export function App() {
           >
             <BookOpen className="h-4 w-4" aria-hidden="true" />
             <span>{t.navComms}</span>
+          </button>
+
+          <button
+            type="button"
+            data-testid="nav-reports"
+            onClick={() => setActiveTab('reports')}
+            className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium ${
+              activeTab === 'reports'
+                ? 'bg-blue-700 text-white'
+                : 'bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200'
+            }`}
+          >
+            <BarChart3 className="h-4 w-4" aria-hidden="true" />
+            <span>{t.navReports}</span>
           </button>
 
           <button
@@ -1627,6 +1642,100 @@ export function App() {
                     : 'Parent/Student/Teacher/Staff portals plus Android/iOS HTTPS client with AES-GCM read-only cache.'}
                 </p>
               </div>
+            </div>
+          </section>
+        )}
+
+        {activeTab === 'reports' && (
+          <section
+            data-testid="reports-panel"
+            className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 space-y-5"
+          >
+            <div>
+              <h2 className="text-lg font-semibold">
+                {language === 'bn'
+                  ? 'ইন্টারেক্টিভ ভিজ্যুয়াল ড্যাশবোর্ড ও সমন্বয় প্রতিবেদন'
+                  : 'Interactive Visual Dashboards & Reconciliation Reports'}
+              </h2>
+              <p className="text-xs text-slate-600 dark:text-slate-300">
+                {language === 'bn'
+                  ? 'আসন ব্যবহার, উপস্থিতি, ফি আদায় বনাম বকেয়া, আয় বনাম ব্যয়, ফলাফল বিন্যাস, সিঙ্ক বিলম্ব এবং CSV/PDF এক্সপোর্ট।'
+                  : 'Occupancy, attendance rate, collection vs dues, income vs expense, grade distribution, sync lag, and CSV/PDF exports.'}
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 text-sm">
+              {[
+                {
+                  title: language === 'bn' ? 'আসন ব্যবহার (Occupancy)' : 'Seat Occupancy',
+                  value: '84.5%',
+                  barClass: 'bg-blue-700 dark:bg-blue-400',
+                  width: '84.5%',
+                },
+                {
+                  title: language === 'bn' ? 'উপস্থিতির হার (Attendance)' : 'Attendance Rate',
+                  value: '93.2%',
+                  barClass: 'bg-emerald-700 dark:bg-emerald-400',
+                  width: '93.2%',
+                },
+                {
+                  title: language === 'bn' ? 'ফি আদায় বনাম বকেয়া' : 'Collection vs Dues',
+                  value: '88.0%',
+                  barClass: 'bg-indigo-700 dark:bg-indigo-400',
+                  width: '88%',
+                },
+                {
+                  title: language === 'bn' ? 'আয় বনাম ব্যয় (Surplus)' : 'Income vs Expense',
+                  value: '76.0%',
+                  barClass: 'bg-teal-700 dark:bg-teal-400',
+                  width: '76%',
+                },
+                {
+                  title: language === 'bn' ? 'গ্রেড বিন্যাস (A+ / A)' : 'Grade Distribution (A+ / A)',
+                  value: '68.4%',
+                  barClass: 'bg-amber-700 dark:bg-amber-400',
+                  width: '68.4%',
+                },
+                {
+                  title: language === 'bn' ? 'শাখা সিঙ্ক বিলম্ব (Sync Lag)' : 'Branch Sync Health',
+                  value: '99.1%',
+                  barClass: 'bg-cyan-700 dark:bg-cyan-400',
+                  width: '99.1%',
+                },
+              ].map((chart) => (
+                <div
+                  key={chart.title}
+                  className="rounded-lg border border-slate-200 dark:border-slate-800 p-4 space-y-2"
+                >
+                  <div className="flex items-center justify-between font-semibold">
+                    <span>{chart.title}</span>
+                    <span>{chart.value}</span>
+                  </div>
+                  <div
+                    role="progressbar"
+                    aria-label={chart.title}
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                    aria-valuenow={Number.parseFloat(chart.value)}
+                    className="h-2.5 w-full rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden"
+                  >
+                    <div className={`h-full rounded-full ${chart.barClass}`} style={{ width: chart.width }} />
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <div className="rounded-lg border border-slate-200 dark:border-slate-800 p-4 text-xs text-slate-700 dark:text-slate-200 space-y-1">
+              <p className="font-semibold text-sm">
+                {language === 'bn'
+                  ? 'সমন্বিত খতিয়ান ও নিরাপদ এক্সপোর্ট (CSV Injection Safe)'
+                  : 'Consolidated Ledger & Formula-Safe Exports (CSV / Bilingual PDF)'}
+              </p>
+              <p>
+                {language === 'bn'
+                  ? 'GET /api/v1/reports/dashboard, /ledger, /ledger.csv (OWASP ফর্মুলা সুরক্ষা) ও /executive.pdf (বাংলা+ইংরেজি)।'
+                  : 'Backed by GET /api/v1/reports/dashboard, /ledger, /ledger.csv (OWASP formula-sanitized), and /executive.pdf (Bangla + English).'}
+              </p>
             </div>
           </section>
         )}

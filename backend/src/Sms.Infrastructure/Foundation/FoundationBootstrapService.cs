@@ -182,6 +182,8 @@ public sealed partial class FoundationBootstrapService(
             PermissionCodes.CommsNotificationsSend,
             PermissionCodes.PortalAccess,
             PermissionCodes.ChatbotUse,
+            PermissionCodes.ReportsView,
+            PermissionCodes.ReportsExport,
             PermissionCodes.HelpRead
         ], ct);
 
@@ -216,6 +218,8 @@ public sealed partial class FoundationBootstrapService(
             PermissionCodes.CommsNotificationsSend,
             PermissionCodes.PortalAccess,
             PermissionCodes.ChatbotUse,
+            PermissionCodes.ReportsView,
+            PermissionCodes.ReportsExport,
             PermissionCodes.HelpRead
         ], ct);
 
@@ -250,6 +254,8 @@ public sealed partial class FoundationBootstrapService(
             PermissionCodes.CommsNotificationsSend,
             PermissionCodes.PortalAccess,
             PermissionCodes.ChatbotUse,
+            PermissionCodes.ReportsView,
+            PermissionCodes.ReportsExport,
             PermissionCodes.HelpRead
         ], ct);
 
@@ -281,6 +287,8 @@ public sealed partial class FoundationBootstrapService(
             PermissionCodes.CommsNotificationsSend,
             PermissionCodes.PortalAccess,
             PermissionCodes.ChatbotUse,
+            PermissionCodes.ReportsView,
+            PermissionCodes.ReportsExport,
             PermissionCodes.HelpRead
         ], ct);
 

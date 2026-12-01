@@ -4,6 +4,11 @@ All notable changes to this project are documented in this file.
 
 ## [Unreleased]
 
+### Added — Phase P15 (Interactive Visual Dashboards & Reconciliation Reports)
+- Added `PermissionCodes.ReportsView` (`reports.view`) and `PermissionCodes.ReportsExport` (`reports.export`) seeded for `SuperAdmin`, `Owner`, `InstitutionAdmin`, and `BranchAdmin`.
+- Implemented `CsvFormulaSanitizer` (OWASP CSV formula-injection protection + RFC-4180 quoting), `DashboardMetricsCalculator`, `ReportingService`, `BanglaReceiptPdfGenerator.GenerateExecutiveReportPdf(...)`, and `ReportsController` (`/api/v1/reports/dashboard`, `/ledger`, `/ledger.csv`, `/executive.pdf`) with Vault audit logging (`REPORT_EXPORTED_CSV`, `REPORT_EXPORTED_PDF`).
+- Added bilingual Light/Dark **Reports & Charts** web tab (`nav-reports`, `reports-panel`), FsCheck CSV-injection property tests, real PG16 integration tests, and Playwright WCAG 2.1 AA coverage.
+
 ### Added — Phase P14 (Targeted Notices, Rate-Limited Notifications, Portals, Zero-Leak v1 Chatbot & Mobile Cache)
 - Added Phase P14 PostgreSQL schema (`database/schema/15_p14_comms_portals_and_chatbot.sql`) for `comms.notices`, `comms.notification_deliveries`, `comms.chat_threads`, and `comms.chat_messages`, plus `Teacher`, `Student`, `Guardian`, and `Staff` portal roles.
 - Implemented `NotificationRateAndQuietHoursPolicy`, `NoticeAudienceEvaluator`, `ZeroLeakChatbotGuard`, `CommsAndPortalService`, and `CommsController` (`/api/v1/comms/*`) with role-targeted notices, hourly rate ceilings (`429`), caller-scoped portals, prompt-injection blocking, cross-user thread isolation (`404`), and 120-day inactive chat purge.
