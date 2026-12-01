@@ -1,74 +1,176 @@
-import { render, screen, waitFor } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from './App';
 
-describe('P0 Web Foundation Shell', () => {
+function jsonResponse(body: unknown, status = 200): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { 'Content-Type': 'application/json' },
+  });
+}
+
+function mockReadyAndAuth({
+  bootstrapped,
+  me,
+}: {
+  bootstrapped: boolean;
+  me: unknown | null;
+}) {
+  return vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+    const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
+
+    if (url.includes('/api/v1/health/ready')) {
+      return jsonResponse({
+        status: 'Ready',
+        timestampUtc: '2026-12-02T00:00:00Z',
+        database: { provider: 'PostgreSQL', status: 'Healthy' },
+        tenant: {
+          code: 'DEFAULT',
+          institutionName: 'Dhaka Model School',
+          defaultTimeZoneId: 'Asia/Dhaka',
+          defaultLocale: 'en',
+        },
+        enabledModules: [
+          'Foundation',
+          'Students',
+          'Admissions',
+          'Accounting',
+          'Comms',
+          'Reports',
+          'Ops',
+          'Security',
+        ],
+      });
+    }
+
+    if (url.includes('/api/v1/bootstrap/status')) {
+      return jsonResponse({
+        isBootstrapped: bootstrapped,
+        tenantCode: 'DEFAULT',
+        institutionName: 'Dhaka Model School',
+      });
+    }
+
+    if (url.includes('/api/v1/auth/me')) {
+      if (!me) {
+        return jsonResponse({ message: 'Unauthorized' }, 401);
+      }
+      return jsonResponse(me);
+    }
+
+    if (url.includes('/api/v1/branches')) {
+      return jsonResponse({ items: [] });
+    }
+
+    if (url.includes('/api/v1/reports/dashboard')) {
+      return jsonResponse({
+        activeEnrolled: 0,
+        totalCapacity: 0,
+        attendanceRatePercent: 0,
+        totalCollected: 0,
+        totalDue: 0,
+        netSurplus: 0,
+      });
+    }
+
+    return jsonResponse({}, 404);
+  });
+}
+
+describe('Login-First App Shell', () => {
   beforeEach(() => {
-    localStorage.clear();
-    document.documentElement.classList.remove('dark');
+    window.localStorage.clear();
+  });
+
+  afterEach(() => {
+    cleanup();
     vi.restoreAllMocks();
   });
 
-  it('FND_WebShell_RendersReadinessSwitchesToBanglaDigitsAndKeepsDocumentNumberLatin', async () => {
-    vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce({
-      ok: true,
-      json: async () => ({
-        status: 'Ready',
-        topologyMode: 'Hybrid',
-        branchCode: 'DHKU',
-        businessDateDhaka: '2026-11-30',
-        simulationConsoleEnabled: true,
-        database: {
-          isReachable: true,
-          latencyMs: 4,
-          verifiedSchemas: [
-            'core', 'security', 'people', 'academics', 'admission', 'attendance',
-            'exams', 'finance', 'hr', 'comms', 'sync', 'vault',
-          ],
-        },
-        offlineWindow: {
-          isOfflineApplicable: false,
-          isWarningActive: false,
-          isMoneyLocked: false,
-          remainingDays: 7,
-          remainingHours: 0,
-          remainingMinutes: 0,
-        },
-        timestampUtc: '2026-11-29T18:30:00Z',
-      }),
-    } as Response);
+  it('redirects unauthenticated bootstrapped users to /login with zero sidebar and toggles language and theme', async () => {
+    mockReadyAndAuth({ bootstrapped: true, me: null });
 
-    const user = userEvent.setup();
-    render(<App />);
+    render(
+      <MemoryRouter initialEntries={['/']}>
+        <App />
+      </MemoryRouter>,
+    );
 
     await waitFor(() => {
-      expect(screen.getByTestId('readiness-panel')).toBeInTheDocument();
+      expect(screen.getByTestId('login-panel')).toBeInTheDocument();
     });
 
-    expect(screen.getByTestId('sample-doc-number')).toHaveTextContent('DHKU-000123');
-    expect(screen.getByTestId('sample-fee-amount')).toHaveTextContent('৳ 5,000.00');
+    expect(screen.queryByTestId('app-sidebar')).not.toBeInTheDocument();
 
-    // Switch to Bangla: amounts switch to Bangla digits while document number stays Latin (D-004)
-    await user.click(screen.getByTestId('lang-toggle'));
-    expect(screen.getByTestId('sample-fee-amount')).toHaveTextContent('৳ ৫,০০০.০০');
-    expect(screen.getByTestId('sample-doc-number')).toHaveTextContent('DHKU-000123');
+    const langToggle = screen.getByTestId('lang-toggle');
+    fireEvent.click(langToggle);
+    expect(screen.getByText('ইউজারনেম বা ইমেইল')).toBeInTheDocument();
 
-    // Switch to Night Mode
-    await user.click(screen.getByTestId('theme-toggle'));
+    const themeToggle = screen.getByTestId('theme-toggle');
+    fireEvent.click(themeToggle);
     expect(document.documentElement.classList.contains('dark')).toBe(true);
   });
 
-  it('FND_WebShell_ShowsEmpatheticOfflineNoticeWithRetryWhenServerUnreachable', async () => {
-    vi.spyOn(globalThis, 'fetch').mockRejectedValueOnce(new Error('Network down'));
+  it('redirects unbootstrapped users to /setup wizard', async () => {
+    mockReadyAndAuth({ bootstrapped: false, me: null });
 
-    render(<App />);
+    render(
+      <MemoryRouter initialEntries={['/']}>
+        <App />
+      </MemoryRouter>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId('bootstrap-form')).toBeInTheDocument();
+    });
+    expect(screen.queryByTestId('app-sidebar')).not.toBeInTheDocument();
+  });
+
+  it('shows empathetic offline notice with Retry button when server is unreachable', async () => {
+    vi.spyOn(globalThis, 'fetch').mockRejectedValue(new TypeError('Failed to fetch'));
+
+    render(
+      <MemoryRouter initialEntries={['/']}>
+        <App />
+      </MemoryRouter>,
+    );
 
     await waitFor(() => {
       expect(screen.getByTestId('offline-notice')).toBeInTheDocument();
     });
 
-    expect(screen.getByText(/Unable to Reach the School Server Right Now/i)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Retry Connection/i })).toBeEnabled();
+    const retryBtn = screen.getByRole('button', { name: /retry connection/i });
+    expect(retryBtn).toBeEnabled();
+  });
+
+  it('renders RBAC-filtered sidebar for authenticated STUDENT role', async () => {
+    mockReadyAndAuth({
+      bootstrapped: true,
+      me: {
+        userId: 'stu-1',
+        username: 'student1',
+        fullName: 'Amina Rahman',
+        roles: ['STUDENT'],
+        permissions: ['portal.access', 'chatbot.use', 'help.read'],
+      },
+    });
+
+    render(
+      <MemoryRouter initialEntries={['/dashboard']}>
+        <App />
+      </MemoryRouter>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId('app-sidebar')).toBeInTheDocument();
+    });
+
+    expect(screen.getByTestId('nav-dashboard')).toBeInTheDocument();
+    expect(screen.getByTestId('nav-comms')).toBeInTheDocument();
+    expect(screen.queryByTestId('nav-accounting')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('nav-superadmin')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('nav-ops')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('nav-vault')).not.toBeInTheDocument();
   });
 });

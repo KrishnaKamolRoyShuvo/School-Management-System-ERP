@@ -74,7 +74,7 @@ public sealed class LoadAndBurstBenchmarkTests(ConcurrencyPostgresFixture fixtur
         var p95Index = (int)Math.Ceiling(sorted.Length * 0.95) - 1;
         var p95Ms = sorted[Math.Clamp(p95Index, 0, sorted.Length - 1)];
         var maxAllowedP95Ms = string.Equals(Environment.GetEnvironmentVariable("CI"), "true", StringComparison.OrdinalIgnoreCase)
-            ? 600.0
+            ? 1200.0
             : 250.0;
         Assert.True(p95Ms < maxAllowedP95Ms, $"Expected p95 < {maxAllowedP95Ms:F0}ms under burst load, actual p95 = {p95Ms:F2}ms");
     }

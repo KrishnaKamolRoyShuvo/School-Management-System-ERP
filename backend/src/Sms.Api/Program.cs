@@ -8,6 +8,7 @@ using Sms.Application.Common.Interfaces;
 using Sms.Application.Comms;
 using Sms.Application.Exams;
 using Sms.Application.Fees;
+using Sms.Application.Foundation;
 using Sms.Application.Health;
 using Sms.Application.Hr;
 using Sms.Application.Lifecycle;
@@ -61,6 +62,7 @@ builder.Services.AddSingleton<IFieldEncryptionService>(sp => sp.GetRequiredServi
 builder.Services.AddSingleton<JwtTokenService>();
 builder.Services.AddScoped<ICurrentUserContext, HttpCurrentUserContext>();
 builder.Services.AddScoped<IBootstrapService, FoundationBootstrapService>();
+builder.Services.AddScoped<IDevSampleDataSeeder, DevSampleDataSeeder>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<ISuperAdminService, SuperAdminControlPlaneService>();
 builder.Services.AddScoped<IHelpSearchService, HelpSearchService>();

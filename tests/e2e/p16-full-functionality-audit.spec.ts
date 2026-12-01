@@ -33,8 +33,10 @@ function computeTotp(secretBase32: string): string {
   return String(code % 1_000_000).padStart(6, '0');
 }
 
-test.describe('P16 Full-Stack Live Functionality & Zero-500 Audit', () => {
-  test('E2E_P16_AllTabsWorkWithZero500sAndLiveBootstrapOpsFlow', async ({ page }) => {
+test.describe('P16 Full-Stack Login-First Journey & Zero-500 Audit', () => {
+  test('E2E_P16_BootstrapQrLoginSeedAndWalkAllAuthenticatedModules', async ({ page }) => {
+    test.setTimeout(90_000);
+
     const serverErrors: string[] = [];
     const pageErrors: string[] = [];
 
@@ -48,79 +50,97 @@ test.describe('P16 Full-Stack Live Functionality & Zero-500 Audit', () => {
     });
 
     await page.goto('/');
+    await expect(page.getByTestId('bootstrap-form')).toBeVisible();
+
+    // 1. Complete Bootstrap Wizard and verify scannable QR code + secret
+    await page.getByTestId('bootstrap-submit').click();
+    await expect(page.getByTestId('bootstrap-success')).toBeVisible();
+    await expect(page.getByTestId('bootstrap-totp-qr')).toBeVisible();
+    const qrSrc = await page.getByTestId('bootstrap-totp-qr').getAttribute('src');
+    expect(qrSrc).toMatch(/^data:image\/png;base64,/);
+
+    const totpSecret = (await page.getByTestId('bootstrap-totp-secret').innerText()).trim();
+    expect(totpSecret.length).toBeGreaterThan(10);
+
+    // 2. Proceed to /login, sign in with credentials + TOTP -> land on /dashboard
+    await page.getByTestId('proceed-to-signin').click();
+    await expect(page.getByTestId('login-panel')).toBeVisible();
+    await page.locator('#login-user').fill('superadmin');
+    await page.locator('#login-pass').fill('SuperPass#2026!');
+    await page.getByRole('button', { name: 'Continue' }).click();
+
+    await expect(page.locator('#totp-input')).toBeVisible();
+    await page.locator('#totp-input').fill(computeTotp(totpSecret));
+    await page.getByRole('button', { name: 'Verify 2FA' }).click();
+
+    await expect(page.getByTestId('app-sidebar')).toBeVisible();
+    await expect(page.getByTestId('kpi-active-students')).toBeVisible();
+
+    // 3. Seed realistic sample school data from Dashboard
+    await page.getByTestId('dev-seed-btn').click();
+    await expect(page.getByTestId('dev-seed-success')).toBeVisible();
+    await expect(page.getByTestId('kpi-active-students')).toContainText('6 / 80');
+
+    // 4. Walk every core authenticated module via left sidebar
+    await page.getByTestId('nav-students').click();
+    await expect(page.getByTestId('student-card')).toHaveCount(6);
+
+    await page.getByTestId('nav-admissions').click();
+    await expect(page.getByTestId('admission-cycle-card').first()).toBeVisible();
+
+    await page.getByTestId('nav-accounting').click();
+    await expect(page.getByText('Live Trial Balance')).toBeVisible();
+
+    await page.getByTestId('nav-reports').click();
+    await expect(page.getByText('Download Ledger CSV')).toBeVisible();
+    await expect(page.getByText('Download Executive PDF')).toBeVisible();
+
+    // Verify HttpOnly session cookie persists across hard reload
+    await page.reload();
+    await expect(page.getByTestId('app-sidebar')).toBeVisible();
+    await expect(page.getByText('Download Ledger CSV')).toBeVisible();
+
+    await page.getByTestId('nav-comms').click();
+    await expect(page.getByTestId('chatbot-input')).toBeVisible();
+    await page.getByTestId('chatbot-input').fill('Show my notices');
+    await page.getByTestId('chatbot-send').click();
+    await expect(page.getByTestId('chatbot-reply')).toBeVisible();
+
+    await page.getByTestId('nav-ops').click();
+    await expect(page.getByTestId('ops-panel')).toBeVisible();
+    await page.getByTestId('ops-create-backup').click();
+    await expect(page.getByTestId('ops-backup-count')).toHaveText('1');
+    await page.getByTestId('ops-restore-drill').click();
+    await expect(page.getByTestId('ops-restore-result')).toContainText('Passed');
+    await page.getByTestId('ops-chat-purge').click();
+    await expect(page.getByTestId('ops-retention-result')).toContainText('120-Day Chat Retention Purge');
+    await page.getByTestId('ops-upgrade-drill').click();
+    await expect(page.getByTestId('ops-upgrade-result')).toContainText('Passed');
+
+    await page.getByTestId('nav-admin').click();
+    await expect(page.getByText(/Active License Modules/i)).toBeVisible();
+
+    await page.getByTestId('nav-superadmin').click();
+    await expect(page.getByText(/Super Admin Control Plane/i)).toBeVisible();
+
+    await page.getByTestId('nav-branches').click();
+    await expect(page.getByText('Branch Code Directory')).toBeVisible();
+
+    await page.getByTestId('nav-diagnostics').click();
     await expect(page.getByTestId('readiness-panel')).toBeVisible();
+    await expect(page.getByTestId('sample-doc-number')).toHaveText(/^[A-Z]{4}-\d{6}$/);
 
-    // 1. Visit unauthenticated tabs -> verify ZERO 500s and no misleading "Server Unreachable"
-    for (const testId of ['nav-help', 'nav-admissions', 'nav-accounting', 'nav-sync', 'nav-comms', 'nav-reports', 'nav-ops', 'nav-admin']) {
-      await page.getByTestId(testId).click();
-    }
+    await page.getByTestId('nav-vault').click();
+    await page.getByRole('button', { name: 'Run Integrity Check' }).click();
+    await expect(page.getByText(/Chain Intact:/i)).toBeVisible();
 
-    // Return to Diagnostics and check if First-Time Bootstrap is available
-    await page.getByRole('button', { name: /Diagnostics|সার্ভার স্ট্যাটাস/i }).click();
-    const bootstrapForm = page.getByTestId('bootstrap-form');
+    await page.getByTestId('nav-help').click();
+    await expect(page.getByRole('searchbox')).toBeVisible();
 
-    if (await bootstrapForm.isVisible()) {
-      await page.getByTestId('bootstrap-submit').click();
-      await expect(page.getByTestId('bootstrap-success')).toBeVisible();
-      const totpSecret = (await page.getByTestId('bootstrap-totp-secret').innerText()).trim();
-
-      await page.getByRole('button', { name: 'Continue' }).click();
-      await expect(page.locator('#totp-input')).toBeVisible();
-      await page.locator('#totp-input').fill(computeTotp(totpSecret));
-      await page.getByRole('button', { name: 'Verify 2FA' }).click();
-
-      // Authenticated! Super Admin, Branches, People, Vault tabs appear
-      await expect(page.getByRole('button', { name: /Sign Out|লগআউট/i })).toBeVisible();
-
-      await page.getByTestId('nav-help').click();
-      await expect(page.getByRole('searchbox')).toBeVisible();
-
-      await page.getByTestId('nav-admissions').click();
-      await expect(page.getByTestId('admissions-panel')).toBeVisible();
-
-      await page.getByRole('button', { name: /Super Admin|সুপার অ্যাডমিন/i }).click();
-      await expect(page.getByText(/Super Admin Control Plane/i)).toBeVisible();
-
-      await page.getByRole('button', { name: /Branches|শাখা ডিরেক্টরি/i }).click();
-      await expect(page.getByText('Branch Code Directory')).toBeVisible();
-
-      await page.getByRole('button', { name: /Students & People|শিক্ষার্থী ও অভিভাবক/i }).click();
-      await expect(page.getByRole('heading', { name: /Students & People|শিক্ষার্থী ও অভিভাবক/i })).toBeVisible();
-
-      await page.getByTestId('nav-accounting').click();
-      await expect(page.getByText('Live Trial Balance')).toBeVisible();
-
-      await page.getByTestId('nav-admin').click();
-      await expect(page.getByText(/Active License Modules/i)).toBeVisible();
-
-      await page.getByTestId('nav-sync').click();
-      await expect(page.getByText(/Open Sync Conflicts/i)).toBeVisible();
-
-      await page.getByTestId('nav-comms').click();
-      await expect(page.getByTestId('chatbot-input')).toBeVisible();
-      await page.getByTestId('chatbot-input').fill('Show my notices');
-      await page.getByTestId('chatbot-send').click();
-      await expect(page.getByTestId('chatbot-reply')).toBeVisible();
-
-      await page.getByTestId('nav-reports').click();
-      await expect(page.getByText('Download Ledger CSV')).toBeVisible();
-      await expect(page.getByText('Download Executive PDF')).toBeVisible();
-
-      await page.getByTestId('nav-ops').click();
-      await expect(page.getByTestId('ops-panel')).toBeVisible();
-      await page.getByTestId('ops-create-backup').click();
-      await expect(page.getByTestId('ops-backup-count')).toHaveText('1');
-      await page.getByTestId('ops-restore-drill').click();
-      await expect(page.getByTestId('ops-restore-result')).toContainText('Passed');
-      await page.getByTestId('ops-chat-purge').click();
-      await expect(page.getByTestId('ops-retention-result')).toContainText('120-Day Chat Retention Purge');
-      await page.getByTestId('ops-upgrade-drill').click();
-      await expect(page.getByTestId('ops-upgrade-result')).toContainText('Passed');
-
-      await page.getByRole('button', { name: /Security Vault|সিকিউরিটি ভল্ট/i }).click();
-      await page.getByRole('button', { name: 'Run Integrity Check' }).click();
-      await expect(page.getByText(/Chain Intact:/i)).toBeVisible();
-    }
+    // 5. Sign out -> returns to /login and sidebar disappears
+    await page.getByTestId('sign-out-btn').click();
+    await expect(page.getByTestId('login-panel')).toBeVisible();
+    await expect(page.getByTestId('app-sidebar')).toHaveCount(0);
 
     expect(serverErrors, `Unexpected HTTP 5xx responses: ${serverErrors.join(', ')}`).toEqual([]);
     expect(pageErrors, `Unexpected uncaught JS errors: ${pageErrors.join(', ')}`).toEqual([]);

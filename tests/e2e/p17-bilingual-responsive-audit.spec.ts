@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { assertLayoutAndAccessibilityClean } from './helpers/assertLayoutClean';
 
-async function runBilingualViewportAudit(
+async function runPublicBilingualViewportAudit(
   page: Page,
   vp: { name: string; width: number; height: number },
 ) {
@@ -17,41 +17,41 @@ async function runBilingualViewportAudit(
     pageErrors.push(err.message);
   });
 
-  await page.goto('/');
-  await expect(page.getByTestId('readiness-panel')).toBeVisible();
   await page.setViewportSize({ width: vp.width, height: vp.height });
 
-  const panels: Array<{ testId: string | null; label: string }> = [
-    { testId: null, label: 'diagnostics' },
-    { testId: 'nav-help', label: 'help' },
-    { testId: 'nav-admissions', label: 'admissions' },
-    { testId: 'nav-reports', label: 'reports' },
-    { testId: 'nav-ops', label: 'ops' },
-    { testId: 'nav-comms', label: 'comms' },
-    { testId: 'nav-admin', label: 'admin' },
+  const routes = [
+    { path: '/login', label: 'login', readyTestId: 'login-panel' },
+    { path: '/public/help', label: 'public-help', readyTestId: null },
+    { path: '/public/admissions', label: 'public-admissions', readyTestId: 'admissions-panel' },
   ];
 
   for (const lang of ['en', 'bn'] as const) {
+    await page.goto('/login');
+    await expect(
+      page.getByTestId('login-panel').or(page.getByTestId('bootstrap-form')),
+    ).toBeVisible();
+
     const toggleText = (await page.getByTestId('lang-toggle').innerText()).trim();
     const isCurrentlyBn = toggleText === 'English';
     if ((lang === 'bn' && !isCurrentlyBn) || (lang === 'en' && isCurrentlyBn)) {
       await page.getByTestId('lang-toggle').click();
     }
 
-    for (const panel of panels) {
-      if (panel.testId) {
-        await page.getByTestId(panel.testId).click();
+    for (const route of routes) {
+      await page.goto(route.path);
+      if (route.readyTestId === 'login-panel') {
+        await expect(
+          page.getByTestId('login-panel').or(page.getByTestId('bootstrap-form')),
+        ).toBeVisible();
+      } else if (route.readyTestId) {
+        await expect(page.getByTestId(route.readyTestId)).toBeVisible();
       } else {
-        await page.getByRole('button', { name: /Diagnostics|সার্ভার স্ট্যাটাস/i }).click();
-        await expect(page.getByTestId('sample-doc-number')).toHaveText(/^[A-Z]{4}-\d{6}$/);
-        if (lang === 'bn') {
-          await expect(page.getByTestId('sample-fee-amount')).toContainText(/[০-৯]/);
-        }
+        await expect(page.getByRole('searchbox')).toBeVisible();
       }
 
-      await assertLayoutAndAccessibilityClean(page, `p17-${panel.label}-${vp.name}-${lang}-light`);
+      await assertLayoutAndAccessibilityClean(page, `p17-${route.label}-${vp.name}-${lang}-light`);
       await page.getByTestId('theme-toggle').click();
-      await assertLayoutAndAccessibilityClean(page, `p17-${panel.label}-${vp.name}-${lang}-dark`);
+      await assertLayoutAndAccessibilityClean(page, `p17-${route.label}-${vp.name}-${lang}-dark`);
       await page.getByTestId('theme-toggle').click();
     }
   }
@@ -60,14 +60,14 @@ async function runBilingualViewportAudit(
   expect(pageErrors, `Unexpected JS errors: ${pageErrors.join(', ')}`).toEqual([]);
 }
 
-test.describe('P17 Bilingual (EN/BN) Responsive Overflow, Dark-Mode & WCAG 2.1 AA Matrix', () => {
-  test('E2E_P17_BilingualDesktopLightDarkZeroOverflowAndZero500s', async ({ page }) => {
+test.describe('P17 Bilingual (EN/BN) & Responsive Desktop/Mobile Audit', () => {
+  test('E2E_P17_Desktop_1440x900_ZeroOverflowAndWcagAcrossEnBnLightDark', async ({ page }) => {
     test.setTimeout(60_000);
-    await runBilingualViewportAudit(page, { name: 'desktop', width: 1440, height: 900 });
+    await runPublicBilingualViewportAudit(page, { name: 'desktop', width: 1440, height: 900 });
   });
 
-  test('E2E_P17_BilingualMobileLightDarkZeroOverflowAndZero500s', async ({ page }) => {
+  test('E2E_P17_Mobile_390x844_ZeroOverflowAndWcagAcrossEnBnLightDark', async ({ page }) => {
     test.setTimeout(60_000);
-    await runBilingualViewportAudit(page, { name: 'mobile', width: 390, height: 844 });
+    await runPublicBilingualViewportAudit(page, { name: 'mobile', width: 390, height: 844 });
   });
 });

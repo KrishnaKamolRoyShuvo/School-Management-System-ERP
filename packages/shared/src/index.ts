@@ -296,8 +296,8 @@ export function normalizeApiBaseUrl(rawUrl?: string): string {
     return trimmed.replace(/\/+$/, '');
   }
 
-  if (typeof window !== 'undefined' && window.location?.hostname) {
-    return `http://${window.location.hostname}:8080`;
+  if (typeof window !== 'undefined') {
+    return '';
   }
 
   return 'http://localhost:8080';
@@ -437,9 +437,22 @@ export interface BootstrapSetupRequest {
 export interface BootstrapSetupResponse {
   institutionId: string;
   initialBranchId: string;
+  branchCode?: string;
   superAdminTotpSecretBase32: string;
+  superAdminTotpUri?: string;
+  superAdminTotpQrDataUri?: string | null;
   ownerTotpSecretBase32: string;
-  topologyMode: string;
+  ownerTotpUri?: string;
+  ownerTotpQrDataUri?: string | null;
+  topologyMode?: string;
+}
+
+export interface DevSeedResultDto {
+  alreadySeeded: boolean;
+  studentsSeeded: number;
+  sectionsSeeded: number;
+  feeSchedulesSeeded: number;
+  noticesSeeded: number;
 }
 
 export interface BasicAdminWorkspaceDto {
@@ -731,4 +744,6 @@ export const erpApi = {
     }, base),
   runChatRetentionPurge: (base?: string) =>
     apiJson<ChatRetentionRunDto>('/api/v1/ops/retention/chat-purge', { method: 'POST' }, base),
+  seedSampleData: (base?: string) =>
+    apiJson<DevSeedResultDto>('/api/v1/dev/seed-sample-data', { method: 'POST' }, base),
 };

@@ -34,7 +34,16 @@ public sealed record BootstrapResponse(
     string SuperAdminTotpSecretBase32,
     string SuperAdminTotpUri,
     string OwnerTotpSecretBase32,
-    string OwnerTotpUri);
+    string OwnerTotpUri,
+    string? SuperAdminTotpQrDataUri = null,
+    string? OwnerTotpQrDataUri = null);
+
+public sealed record DevSeedResultDto(
+    bool AlreadySeeded,
+    int StudentsSeeded,
+    int SectionsSeeded,
+    int FeeSchedulesSeeded,
+    int NoticesSeeded);
 
 public sealed record LoginRequest(
     string UsernameOrEmail,

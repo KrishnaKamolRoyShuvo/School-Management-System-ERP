@@ -1,6 +1,7 @@
 using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
+using QRCoder;
 using Sms.Application.Common.Exceptions;
 using Sms.Application.Common.Interfaces;
 using Sms.Application.Security;
@@ -343,14 +344,28 @@ public sealed partial class FoundationBootstrapService(
             ClientIpPlaintext: "127.0.0.1",
             SensitiveJsonPayload: $$"""{"branchCode":"{{branchCode}}","topology":"{{request.TopologyMode}}"}"""), ct);
 
+        var saUri = totpService.BuildOtpAuthUri("SchoolManagementERP", request.SuperAdminEmail, superAdminTotp);
+        var ownerUri = totpService.BuildOtpAuthUri("SchoolManagementERP", request.OwnerEmail, ownerTotp);
+
         return new BootstrapResponse(
             InstitutionId: institutionId,
             InitialBranchId: branchId,
             BranchCode: branchCode,
             SuperAdminTotpSecretBase32: superAdminTotp,
-            SuperAdminTotpUri: totpService.BuildOtpAuthUri("SchoolManagementERP", request.SuperAdminEmail, superAdminTotp),
+            SuperAdminTotpUri: saUri,
             OwnerTotpSecretBase32: ownerTotp,
-            OwnerTotpUri: totpService.BuildOtpAuthUri("SchoolManagementERP", request.OwnerEmail, ownerTotp));
+            OwnerTotpUri: ownerUri,
+            SuperAdminTotpQrDataUri: RenderQrDataUri(saUri),
+            OwnerTotpQrDataUri: RenderQrDataUri(ownerUri));
+    }
+
+    private static string RenderQrDataUri(string payload)
+    {
+        using var generator = new QRCodeGenerator();
+        using var data = generator.CreateQrCode(payload, QRCodeGenerator.ECCLevel.M);
+        using var pngQr = new PngByteQRCode(data);
+        var bytes = pngQr.GetGraphic(5);
+        return $"data:image/png;base64,{Convert.ToBase64String(bytes)}";
     }
 
     private async Task<Guid> CreateUserAsync(
