@@ -59,7 +59,8 @@ const NAV_GROUPS: NavGroup[] = [
     groupEn: 'Academics',
     groupBn: 'একাডেমিক্স',
     items: [
-      { to: '/students', labelEn: 'Students & People', labelBn: 'শিক্ষার্থী ও অভিভাবক', icon: Users, permission: 'students.lifecycle.manage', testId: 'nav-students' },
+      { to: '/academics', labelEn: 'Academics & Structure', labelBn: 'একাডেমিক কাঠামো', icon: BookOpen, permission: 'academics.structure.manage', testId: 'nav-academics' },
+      { to: '/students', labelEn: 'Students & People', labelBn: 'শিক্ষার্থী ও অভিভাবক', icon: Users, permission: 'academics.structure.manage', testId: 'nav-students' },
       { to: '/admissions', labelEn: 'Admissions', labelBn: 'ভর্তি পোর্টাল', icon: GraduationCap, permission: 'admission.manage', moduleCode: 'ADMISSIONS', testId: 'nav-admissions' },
       { to: '/lifecycle', labelEn: 'Lifecycle & Import', labelBn: 'প্রমোশন ও ইমপোর্ট', icon: Upload, permission: 'students.lifecycle.manage', moduleCode: 'LIFECYCLE', testId: 'nav-lifecycle' },
       { to: '/attendance', labelEn: 'Attendance', labelBn: 'উপস্থিতি', icon: CalendarCheck2, permission: 'attendance.mark', moduleCode: 'ATTENDANCE', testId: 'nav-attendance' },

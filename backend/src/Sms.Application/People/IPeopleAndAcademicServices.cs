@@ -10,6 +10,7 @@ public interface IPeopleService
     Task<GuardianLinkDto> LinkGuardianAsync(Guid studentId, LinkGuardianRequest request, CancellationToken ct = default);
     Task<GuardianLinkDto> UpdateGuardianFlagsAsync(Guid studentId, Guid linkId, UpdateGuardianFlagsRequest request, CancellationToken ct = default);
     Task<EmployeeProfileDto> CreateEmployeeAsync(CreateEmployeeRequest request, CancellationToken ct = default);
+    Task<IReadOnlyList<EmployeeProfileDto>> ListEmployeesAsync(Guid? branchId = null, CancellationToken ct = default);
     Task<StoredDocumentDto> UploadPersonDocumentAsync(
         Guid branchId, Guid personId, string documentType, string originalFilename, Stream fileStream, CancellationToken ct = default);
     Task<(byte[] Bytes, string MimeType, string FileName)?> DownloadDocumentAsync(Guid documentId, CancellationToken ct = default);
@@ -17,6 +18,7 @@ public interface IPeopleService
 
 public interface IAcademicsService
 {
+    Task<AcademicOverviewDto> GetOverviewAsync(Guid? branchId = null, CancellationToken ct = default);
     Task<AcademicSetupResultDto> CreateAcademicSetupAsync(CreateAcademicSetupRequest request, CancellationToken ct = default);
     Task<SubjectDto> CreateSubjectAsync(CreateSubjectRequest request, CancellationToken ct = default);
     Task<Guid> EnsureSubjectGroupAsync(string code, string nameEn, string nameBn, CancellationToken ct = default);

@@ -6,7 +6,10 @@ import { AppShell } from './layouts/AppShell';
 import { LoginPage } from './pages/auth/LoginPage';
 import { SetupWizardPage } from './pages/auth/SetupWizardPage';
 import { DashboardPage } from './pages/dashboard/DashboardPage';
-import { AdmissionsPage, HelpPage, LifecyclePage, StudentsPage } from './pages/modules/CoreAcademicPages';
+import { HelpPage, LifecyclePage } from './pages/modules/CoreAcademicPages';
+import { AcademicsPage } from './pages/modules/AcademicsPage';
+import { AdmissionsPage } from './pages/modules/AdmissionsPage';
+import { PeoplePage } from './pages/modules/PeoplePage';
 import { AccountingPage, ReportsPage } from './pages/modules/FinanceAndReportsPages';
 import { CommsPage, OpsPage, SyncPage } from './pages/modules/OpsAndCommsPages';
 import {
@@ -123,7 +126,8 @@ export function App() {
         <Route path="/public/help" element={<PublicPageShell><HelpPage /></PublicPageShell>} />
 
         <Route path="/dashboard" element={<ProtectedRoute><DashboardPage /></ProtectedRoute>} />
-        <Route path="/students" element={<ProtectedRoute><StudentsPage /></ProtectedRoute>} />
+        <Route path="/academics" element={<ProtectedRoute><AcademicsPage /></ProtectedRoute>} />
+        <Route path="/students" element={<ProtectedRoute><PeoplePage /></ProtectedRoute>} />
         <Route path="/admissions" element={<ProtectedRoute><AdmissionsPage /></ProtectedRoute>} />
         <Route path="/lifecycle" element={<ProtectedRoute><LifecyclePage /></ProtectedRoute>} />
         <Route path="/attendance" element={<ProtectedRoute><ModulePendingWavePage titleEn="Attendance" titleBn="উপস্থিতি" apiPrefix="/api/v1/attendance/*" /></ProtectedRoute>} />

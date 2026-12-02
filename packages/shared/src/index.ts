@@ -137,6 +137,21 @@ export interface HelpSearchItemDto {
   matchTier: 'Exact' | 'Close' | 'Related';
 }
 
+export interface GuardianLinkDto {
+  linkId: string;
+  guardianId: string;
+  nameEn: string;
+  nameBn: string;
+  phoneE164: string;
+  relationship: string;
+  isLegalGuardian: boolean;
+  seeResults: boolean;
+  seeAttendance: boolean;
+  seeFeesAndPay: boolean;
+  getSms: boolean;
+  pickUpChild: boolean;
+}
+
 export interface StudentProfileDto {
   studentId: string;
   personId: string;
@@ -151,6 +166,7 @@ export interface StudentProfileDto {
   religion: string;
   phoneE164: string;
   status: string;
+  guardians?: GuardianLinkDto[];
 }
 
 export interface HelpSearchResponse {
@@ -369,6 +385,7 @@ export interface AdmissionCycleDto {
   occupiedSeats: number;
   availableSeats: number;
   seatHoldTtlMinutes: number;
+  minPassingScore?: number;
   genderPolicy: string;
   status: string;
 }
@@ -627,6 +644,181 @@ export interface OpsHealthOverviewDto {
   staleChatThreadsEligibleForPurge: number;
 }
 
+export interface EmployeeProfileDto {
+  employeeId: string;
+  personId: string;
+  branchId: string;
+  employeeCode: string;
+  nameEn: string;
+  nameBn: string;
+  employmentCategory: string;
+  departmentName: string;
+  designationName: string;
+  status: string;
+}
+
+export interface AcademicSessionItemDto {
+  id: string;
+  wingId: string;
+  code: string;
+  nameEn: string;
+  nameBn: string;
+  startDate: string;
+  endDate: string;
+  isActive: boolean;
+}
+
+export interface AcademicClassItemDto {
+  id: string;
+  code: string;
+  nameEn: string;
+  nameBn: string;
+  sortOrder: number;
+}
+
+export interface AcademicShiftItemDto {
+  id: string;
+  branchId: string;
+  code: string;
+  nameEn: string;
+  nameBn: string;
+}
+
+export interface AcademicSectionItemDto {
+  id: string;
+  branchId: string;
+  wingId: string;
+  academicSessionId: string;
+  classId: string;
+  shiftId: string;
+  name: string;
+  capacity: number;
+  genderPolicy: string;
+  classNameEn: string;
+  sessionCode: string;
+  shiftNameEn: string;
+  activeEnrolled: number;
+}
+
+export interface SubjectDto {
+  id: string;
+  code: string;
+  nameEn: string;
+  nameBn: string;
+  paperType: string;
+  evaluationMode: string;
+}
+
+export interface SubjectGroupItemDto {
+  id: string;
+  code: string;
+  nameEn: string;
+  nameBn: string;
+}
+
+export interface EnrollmentSummaryDto {
+  enrollmentId: string;
+  studentId: string;
+  studentCode: string;
+  studentNameEn: string;
+  studentNameBn: string;
+  sectionId: string;
+  sectionName: string;
+  classNameEn: string;
+  sessionCode: string;
+  rollNumber: number;
+  status: string;
+  subjectGroupNameEn?: string | null;
+}
+
+export interface AcademicOverviewDto {
+  sessions: AcademicSessionItemDto[];
+  classes: AcademicClassItemDto[];
+  shifts: AcademicShiftItemDto[];
+  sections: AcademicSectionItemDto[];
+  subjects: SubjectDto[];
+  subjectGroups: SubjectGroupItemDto[];
+  enrollments: EnrollmentSummaryDto[];
+}
+
+export interface AcademicSetupResultDto {
+  sessionId: string;
+  classId: string;
+  shiftId: string;
+  sectionId: string;
+}
+
+export interface EnrollmentDto {
+  enrollmentId: string;
+  studentId: string;
+  branchId: string;
+  academicSessionId: string;
+  classId: string;
+  sectionId: string;
+  subjectGroupId?: string | null;
+  rollNumber: number;
+  status: string;
+}
+
+export interface AdmissionApplicationDto {
+  applicationId: string;
+  cycleId: string;
+  branchId: string;
+  trackingCode: string;
+  applicantNameEn: string;
+  applicantNameBn: string;
+  dateOfBirth: string;
+  gender: string;
+  guardianNameEn: string;
+  guardianPhoneE164: string;
+  examScore?: number | null;
+  meritRank?: number | null;
+  waitlistPosition?: number | null;
+  status: string;
+  convertedStudentId?: string | null;
+  convertedEnrollmentId?: string | null;
+  isIdempotentReplay: boolean;
+}
+
+export interface MeritListPublishResultDto {
+  cycleId: string;
+  meritListedCount: number;
+  waitlistedCount: number;
+  rejectedCount: number;
+  applications: AdmissionApplicationDto[];
+}
+
+export interface SeatHoldDto {
+  holdId: string;
+  cycleId: string;
+  applicationId: string;
+  status: string;
+  heldAtUtc: string;
+  expiresAtUtc: string;
+  remainingAvailableSeats: number;
+}
+
+export interface ExpireAndPromoteResultDto {
+  cycleId: string;
+  expiredHoldCount: number;
+  promotedWaitlistCount: number;
+  promotedApplicationIds: string[];
+}
+
+export interface AdmissionConfirmationDto {
+  applicationId: string;
+  studentId: string;
+  enrollmentId: string;
+  guardianId: string;
+  studentCode: string;
+  rollNumber: number;
+  isSiblingGuardianMatched: boolean;
+  isIdempotentReplay: boolean;
+  firstTimeGuardianCode?: string | null;
+  guardianCodeHint: string;
+  guardianCodeExpiresAtUtc: string;
+}
+
 export const erpApi = {
   getBootstrapStatus: (base?: string) => apiJson<BootstrapStatusResponse>('/api/v1/bootstrap/status', undefined, base),
   bootstrap: (payload: BootstrapSetupRequest, base?: string) =>
@@ -746,4 +938,258 @@ export const erpApi = {
     apiJson<ChatRetentionRunDto>('/api/v1/ops/retention/chat-purge', { method: 'POST' }, base),
   seedSampleData: (base?: string) =>
     apiJson<DevSeedResultDto>('/api/v1/dev/seed-sample-data', { method: 'POST' }, base),
+  getAcademicOverview: (branchId?: string, base?: string) =>
+    apiJson<AcademicOverviewDto>(
+      `/api/v1/academics/overview${branchId ? `?branchId=${encodeURIComponent(branchId)}` : ''}`,
+      undefined,
+      base,
+    ),
+  createAcademicSetup: (
+    payload: {
+      branchId: string;
+      wingId: string;
+      sessionCode: string;
+      sessionNameEn: string;
+      sessionNameBn: string;
+      sessionStartDate: string;
+      sessionEndDate: string;
+      classCode: string;
+      classNameEn: string;
+      classNameBn: string;
+      sortOrder: number;
+      shiftCode: string;
+      shiftNameEn: string;
+      shiftNameBn: string;
+      sectionName: string;
+      sectionCapacity: number;
+      genderPolicy: string;
+    },
+    base?: string,
+  ) =>
+    apiJson<AcademicSetupResultDto>('/api/v1/academics/setup', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }, base),
+  createSubject: (
+    payload: { code: string; nameEn: string; nameBn: string; paperType: string; evaluationMode: string },
+    base?: string,
+  ) =>
+    apiJson<SubjectDto>('/api/v1/academics/subjects', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }, base),
+  ensureSubjectGroup: (
+    payload: { code: string; nameEn: string; nameBn: string },
+    base?: string,
+  ) =>
+    apiJson<{ id: string }>('/api/v1/academics/subject-groups', {
+      method: 'POST',
+      body: JSON.stringify({ ...payload, paperType: 'SinglePaper', evaluationMode: 'NumericMarks' }),
+    }, base),
+  createEnrollment: (
+    payload: {
+      studentId: string;
+      academicSessionId: string;
+      classId: string;
+      sectionId: string;
+      subjectGroupId?: string | null;
+      rollNumber: number;
+      subjects: Array<{ subjectId: string; subjectRole: string }>;
+    },
+    base?: string,
+  ) =>
+    apiJson<EnrollmentDto>('/api/v1/academics/enrollments', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }, base),
+  getStudent: (studentId: string, base?: string) =>
+    apiJson<StudentProfileDto>(`/api/v1/people/students/${encodeURIComponent(studentId)}`, undefined, base),
+  createStudent: (
+    payload: {
+      branchId: string;
+      wingId: string;
+      nameEn: string;
+      nameBn: string;
+      dateOfBirth: string;
+      gender: string;
+      bloodGroup: string;
+      religion: string;
+      addressEn: string;
+      addressBn: string;
+      phoneE164: string;
+      birthRegistrationNumber?: string | null;
+      nationalIdNumber?: string | null;
+      studentCode: string;
+    },
+    base?: string,
+  ) =>
+    apiJson<StudentProfileDto>('/api/v1/people/students', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }, base),
+  linkGuardian: (
+    studentId: string,
+    payload: {
+      nameEn: string;
+      nameBn: string;
+      dateOfBirth: string;
+      gender: string;
+      addressEn: string;
+      addressBn: string;
+      phoneE164: string;
+      nationalIdNumber?: string | null;
+      relationship: string;
+      isLegalGuardian: boolean;
+      replaceLinkId?: string | null;
+    },
+    base?: string,
+  ) =>
+    apiJson<GuardianLinkDto>(`/api/v1/people/students/${encodeURIComponent(studentId)}/guardians`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }, base),
+  updateGuardianFlags: (
+    studentId: string,
+    linkId: string,
+    payload: {
+      seeResults: boolean;
+      seeAttendance: boolean;
+      seeFeesAndPay: boolean;
+      getSms: boolean;
+      pickUpChild: boolean;
+      reason: string;
+    },
+    base?: string,
+  ) =>
+    apiJson<GuardianLinkDto>(
+      `/api/v1/people/students/${encodeURIComponent(studentId)}/guardians/${encodeURIComponent(linkId)}/flags`,
+      {
+        method: 'PUT',
+        body: JSON.stringify(payload),
+      },
+      base,
+    ),
+  listEmployees: (branchId?: string, base?: string) =>
+    apiJson<EmployeeProfileDto[]>(
+      `/api/v1/people/employees${branchId ? `?branchId=${encodeURIComponent(branchId)}` : ''}`,
+      undefined,
+      base,
+    ),
+  createEmployee: (
+    payload: {
+      branchId: string;
+      nameEn: string;
+      nameBn: string;
+      dateOfBirth: string;
+      gender: string;
+      addressEn: string;
+      addressBn: string;
+      phoneE164: string;
+      nationalIdNumber?: string | null;
+      employeeCode: string;
+      employmentCategory: string;
+      departmentName: string;
+      designationName: string;
+      payoutDetailsJson?: string | null;
+    },
+    base?: string,
+  ) =>
+    apiJson<EmployeeProfileDto>('/api/v1/people/employees', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }, base),
+  createAdmissionCycle: (
+    payload: {
+      branchId: string;
+      wingId: string;
+      academicSessionId: string;
+      classId: string;
+      sectionId: string;
+      code: string;
+      nameEn: string;
+      nameBn: string;
+      opensAtUtc: string;
+      closesAtUtc: string;
+      seatCapacity: number;
+      seatHoldTtlMinutes: number;
+      minAgeYears?: number | null;
+      maxAgeYears?: number | null;
+      minPassingScore: number;
+      genderPolicy: string;
+    },
+    base?: string,
+  ) =>
+    apiJson<AdmissionCycleDto>('/api/v1/admissions/cycles', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }, base),
+  submitAdmissionApplication: (
+    payload: {
+      cycleId: string;
+      idempotencyKey?: string | null;
+      applicantNameEn: string;
+      applicantNameBn: string;
+      dateOfBirth: string;
+      gender: string;
+      bloodGroup: string;
+      religion: string;
+      addressEn: string;
+      addressBn: string;
+      phoneE164: string;
+      birthRegistrationNumber?: string | null;
+      guardianNameEn: string;
+      guardianNameBn: string;
+      guardianPhoneE164: string;
+      guardianRelationship: string;
+      guardianNationalIdNumber?: string | null;
+    },
+    base?: string,
+  ) =>
+    apiJson<AdmissionApplicationDto>('/api/v1/admissions/applications', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }, base),
+  listCycleApplications: (cycleId: string, base?: string) =>
+    apiJson<AdmissionApplicationDto[]>(
+      `/api/v1/admissions/cycles/${encodeURIComponent(cycleId)}/applications`,
+      undefined,
+      base,
+    ),
+  publishMeritList: (
+    cycleId: string,
+    scores: Array<{ applicationId: string; examScore: number }>,
+    base?: string,
+  ) =>
+    apiJson<MeritListPublishResultDto>(
+      `/api/v1/admissions/cycles/${encodeURIComponent(cycleId)}/merit-list`,
+      {
+        method: 'POST',
+        body: JSON.stringify({ scores }),
+      },
+      base,
+    ),
+  reserveSeatHold: (applicationId: string, overrideTtlMinutes?: number, base?: string) =>
+    apiJson<SeatHoldDto>(
+      `/api/v1/admissions/applications/${encodeURIComponent(applicationId)}/hold-seat`,
+      {
+        method: 'POST',
+        body: JSON.stringify({ overrideTtlMinutes: overrideTtlMinutes ?? null }),
+      },
+      base,
+    ),
+  expireAndPromoteWaitlist: (cycleId: string, base?: string) =>
+    apiJson<ExpireAndPromoteResultDto>(
+      `/api/v1/admissions/cycles/${encodeURIComponent(cycleId)}/expire-and-promote`,
+      { method: 'POST' },
+      base,
+    ),
+  confirmAdmission: (applicationId: string, customStudentCode?: string, base?: string) =>
+    apiJson<AdmissionConfirmationDto>(
+      `/api/v1/admissions/applications/${encodeURIComponent(applicationId)}/confirm`,
+      {
+        method: 'POST',
+        body: JSON.stringify({ customStudentCode: customStudentCode ?? null }),
+      },
+      base,
+    ),
 };

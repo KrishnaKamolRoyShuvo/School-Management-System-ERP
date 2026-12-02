@@ -441,51 +441,58 @@ public sealed class PeopleService(
         var nidEnc = string.IsNullOrWhiteSpace(request.NationalIdNumber) ? null : encryptionService.Encrypt(request.NationalIdNumber.Trim());
         var nidHash = string.IsNullOrWhiteSpace(request.NationalIdNumber) ? null : encryptionService.ComputeBlindHash(request.NationalIdNumber.Trim());
 
-        await using (var pCmd = new NpgsqlCommand("""
-            INSERT INTO people.persons (
-                id, institution_id, name_en, name_bn, date_of_birth, gender,
-                address_en, address_bn, phone_e164, national_id_encrypted, national_id_blind_hash
-            ) VALUES (
-                @id, @inst, @nen, @nbn, @dob, @gen, @aen, @abn, @phone, @nenc, @nhash
-            );
-            """, conn, tx))
-        {
-            pCmd.Parameters.AddWithValue("id", personId);
-            pCmd.Parameters.AddWithValue("inst", currentUser.InstitutionId);
-            pCmd.Parameters.AddWithValue("nen", request.NameEn.Trim());
-            pCmd.Parameters.AddWithValue("nbn", request.NameBn.Trim());
-            pCmd.Parameters.AddWithValue("dob", request.DateOfBirth);
-            pCmd.Parameters.AddWithValue("gen", request.Gender.Trim());
-            pCmd.Parameters.AddWithValue("aen", request.AddressEn.Trim());
-            pCmd.Parameters.AddWithValue("abn", request.AddressBn.Trim());
-            pCmd.Parameters.AddWithValue("phone", request.PhoneE164.Trim());
-            pCmd.Parameters.AddWithValue("nenc", (object?)nidEnc ?? DBNull.Value);
-            pCmd.Parameters.AddWithValue("nhash", (object?)nidHash ?? DBNull.Value);
-            await pCmd.ExecuteNonQueryAsync(ct);
-        }
-
         var empId = Guid.CreateVersion7();
         var payoutEnc = string.IsNullOrWhiteSpace(request.PayoutDetailsJson) ? null : encryptionService.Encrypt(request.PayoutDetailsJson);
 
-        await using (var eCmd = new NpgsqlCommand("""
-            INSERT INTO people.employees (
-                id, institution_id, branch_id, person_id, employee_code,
-                employment_category, department_name, designation_name, payout_details_encrypted
-            ) VALUES (
-                @id, @inst, @branch, @pid, @code, @cat, @dept, @desig, @payout
-            );
-            """, conn, tx))
+        try
         {
-            eCmd.Parameters.AddWithValue("id", empId);
-            eCmd.Parameters.AddWithValue("inst", currentUser.InstitutionId);
-            eCmd.Parameters.AddWithValue("branch", request.BranchId);
-            eCmd.Parameters.AddWithValue("pid", personId);
-            eCmd.Parameters.AddWithValue("code", request.EmployeeCode.Trim().ToUpperInvariant());
-            eCmd.Parameters.AddWithValue("cat", request.EmploymentCategory.Trim());
-            eCmd.Parameters.AddWithValue("dept", request.DepartmentName.Trim());
-            eCmd.Parameters.AddWithValue("desig", request.DesignationName.Trim());
-            eCmd.Parameters.AddWithValue("payout", (object?)payoutEnc ?? DBNull.Value);
-            await eCmd.ExecuteNonQueryAsync(ct);
+            await using (var pCmd = new NpgsqlCommand("""
+                INSERT INTO people.persons (
+                    id, institution_id, name_en, name_bn, date_of_birth, gender,
+                    address_en, address_bn, phone_e164, national_id_encrypted, national_id_blind_hash
+                ) VALUES (
+                    @id, @inst, @nen, @nbn, @dob, @gen, @aen, @abn, @phone, @nenc, @nhash
+                );
+                """, conn, tx))
+            {
+                pCmd.Parameters.AddWithValue("id", personId);
+                pCmd.Parameters.AddWithValue("inst", currentUser.InstitutionId);
+                pCmd.Parameters.AddWithValue("nen", request.NameEn.Trim());
+                pCmd.Parameters.AddWithValue("nbn", request.NameBn.Trim());
+                pCmd.Parameters.AddWithValue("dob", request.DateOfBirth);
+                pCmd.Parameters.AddWithValue("gen", request.Gender.Trim());
+                pCmd.Parameters.AddWithValue("aen", request.AddressEn.Trim());
+                pCmd.Parameters.AddWithValue("abn", request.AddressBn.Trim());
+                pCmd.Parameters.AddWithValue("phone", request.PhoneE164.Trim());
+                pCmd.Parameters.AddWithValue("nenc", (object?)nidEnc ?? DBNull.Value);
+                pCmd.Parameters.AddWithValue("nhash", (object?)nidHash ?? DBNull.Value);
+                await pCmd.ExecuteNonQueryAsync(ct);
+            }
+
+            await using (var eCmd = new NpgsqlCommand("""
+                INSERT INTO people.employees (
+                    id, institution_id, branch_id, person_id, employee_code,
+                    employment_category, department_name, designation_name, payout_details_encrypted
+                ) VALUES (
+                    @id, @inst, @branch, @pid, @code, @cat, @dept, @desig, @payout
+                );
+                """, conn, tx))
+            {
+                eCmd.Parameters.AddWithValue("id", empId);
+                eCmd.Parameters.AddWithValue("inst", currentUser.InstitutionId);
+                eCmd.Parameters.AddWithValue("branch", request.BranchId);
+                eCmd.Parameters.AddWithValue("pid", personId);
+                eCmd.Parameters.AddWithValue("code", request.EmployeeCode.Trim().ToUpperInvariant());
+                eCmd.Parameters.AddWithValue("cat", request.EmploymentCategory.Trim());
+                eCmd.Parameters.AddWithValue("dept", request.DepartmentName.Trim());
+                eCmd.Parameters.AddWithValue("desig", request.DesignationName.Trim());
+                eCmd.Parameters.AddWithValue("payout", (object?)payoutEnc ?? DBNull.Value);
+                await eCmd.ExecuteNonQueryAsync(ct);
+            }
+        }
+        catch (PostgresException ex) when (ex.SqlState == PostgresErrorCodes.UniqueViolation)
+        {
+            throw new ConflictDomainException("DUPLICATE_EMPLOYEE", "An employee with this code or national ID already exists.");
         }
 
         await tx.CommitAsync(ct);
@@ -494,6 +501,57 @@ public sealed class PeopleService(
             empId, personId, request.BranchId, request.EmployeeCode.Trim().ToUpperInvariant(),
             request.NameEn.Trim(), request.NameBn.Trim(), request.EmploymentCategory.Trim(),
             request.DepartmentName.Trim(), request.DesignationName.Trim(), "Active");
+    }
+
+    public async Task<IReadOnlyList<EmployeeProfileDto>> ListEmployeesAsync(Guid? branchId = null, CancellationToken ct = default)
+    {
+        if (!currentUser.IsAuthenticated)
+            throw new UnauthorizedDomainException("AUTH_REQUIRED", "Authentication required.");
+
+        if (!currentUser.HasPermission(PermissionCodes.AcademicsStructureManage) &&
+            !currentUser.HasPermission(PermissionCodes.HrManage))
+        {
+            throw new ForbiddenDomainException("PERMISSION_DENIED", $"Missing permission: {PermissionCodes.AcademicsStructureManage}");
+        }
+
+        if (branchId.HasValue)
+            EnsureBranchAccess(branchId.Value);
+
+        await using var conn = new NpgsqlConnection(dbContext.Database.GetConnectionString());
+        await conn.OpenAsync(ct);
+
+        var allowed = currentUser.AllowedBranchIds.ToArray();
+        var allowedFilter = allowed.Length > 0 ? "AND e.branch_id = ANY(@allowed)" : string.Empty;
+
+        var list = new List<EmployeeProfileDto>();
+        await using var cmd = new NpgsqlCommand($"""
+            SELECT e.id, e.person_id, e.branch_id, e.employee_code,
+                   p.name_en, p.name_bn, e.employment_category, e.department_name, e.designation_name, e.status
+              FROM people.employees e
+              JOIN people.persons p ON p.id = e.person_id
+             WHERE e.institution_id = @inst
+               AND (CAST(@branch AS uuid) IS NULL OR e.branch_id = CAST(@branch AS uuid))
+               {allowedFilter}
+             ORDER BY e.created_at DESC
+             LIMIT 100;
+            """, conn);
+        cmd.Parameters.AddWithValue("inst", currentUser.InstitutionId);
+        cmd.Parameters.Add(new NpgsqlParameter("branch", NpgsqlTypes.NpgsqlDbType.Uuid) { Value = (object?)branchId ?? DBNull.Value });
+        if (allowed.Length > 0)
+        {
+            cmd.Parameters.Add(new NpgsqlParameter("allowed", NpgsqlTypes.NpgsqlDbType.Array | NpgsqlTypes.NpgsqlDbType.Uuid) { Value = allowed });
+        }
+
+        await using var r = await cmd.ExecuteReaderAsync(ct);
+        while (await r.ReadAsync(ct))
+        {
+            list.Add(new EmployeeProfileDto(
+                r.GetGuid(0), r.GetGuid(1), r.GetGuid(2), r.GetString(3),
+                r.GetString(4), r.GetString(5), r.GetString(6), r.GetString(7),
+                r.GetString(8), r.GetString(9)));
+        }
+
+        return list;
     }
 
     public async Task<StoredDocumentDto> UploadPersonDocumentAsync(

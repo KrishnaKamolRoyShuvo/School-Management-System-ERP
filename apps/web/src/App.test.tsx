@@ -168,9 +168,38 @@ describe('Login-First App Shell', () => {
 
     expect(screen.getByTestId('nav-dashboard')).toBeInTheDocument();
     expect(screen.getByTestId('nav-comms')).toBeInTheDocument();
+    expect(screen.queryByTestId('nav-academics')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('nav-students')).not.toBeInTheDocument();
     expect(screen.queryByTestId('nav-accounting')).not.toBeInTheDocument();
     expect(screen.queryByTestId('nav-superadmin')).not.toBeInTheDocument();
     expect(screen.queryByTestId('nav-ops')).not.toBeInTheDocument();
     expect(screen.queryByTestId('nav-vault')).not.toBeInTheDocument();
+  });
+
+  it('shows Wave 1 Academics and People links for SUPER_ADMIN role', async () => {
+    mockReadyAndAuth({
+      bootstrapped: true,
+      me: {
+        userId: 'sa-1',
+        username: 'superadmin',
+        fullName: 'Super Admin',
+        roles: ['SUPER_ADMIN'],
+        permissions: ['academics.structure.manage', 'admission.manage'],
+      },
+    });
+
+    render(
+      <MemoryRouter initialEntries={['/dashboard']}>
+        <App />
+      </MemoryRouter>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId('app-sidebar')).toBeInTheDocument();
+    });
+
+    expect(screen.getByTestId('nav-academics')).toBeInTheDocument();
+    expect(screen.getByTestId('nav-students')).toBeInTheDocument();
+    expect(screen.getByTestId('nav-admissions')).toBeInTheDocument();
   });
 });

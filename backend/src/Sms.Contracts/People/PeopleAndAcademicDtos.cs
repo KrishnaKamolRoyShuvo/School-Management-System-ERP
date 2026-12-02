@@ -184,3 +184,71 @@ public sealed record ExecuteGroupChangeRequest(
     bool IsPrincipalOverride,
     bool IsExamCurrentlyActive,
     IReadOnlyList<SubjectSelectionItem> NewGroupSubjects);
+
+public sealed record AcademicSessionItemDto(
+    Guid Id,
+    Guid WingId,
+    string Code,
+    string NameEn,
+    string NameBn,
+    DateOnly StartDate,
+    DateOnly EndDate,
+    bool IsActive);
+
+public sealed record AcademicClassItemDto(
+    Guid Id,
+    string Code,
+    string NameEn,
+    string NameBn,
+    int SortOrder);
+
+public sealed record AcademicShiftItemDto(
+    Guid Id,
+    Guid BranchId,
+    string Code,
+    string NameEn,
+    string NameBn);
+
+public sealed record AcademicSectionItemDto(
+    Guid Id,
+    Guid BranchId,
+    Guid WingId,
+    Guid AcademicSessionId,
+    Guid ClassId,
+    Guid ShiftId,
+    string Name,
+    int Capacity,
+    string GenderPolicy,
+    string ClassNameEn,
+    string SessionCode,
+    string ShiftNameEn,
+    int ActiveEnrolled);
+
+public sealed record SubjectGroupItemDto(
+    Guid Id,
+    string Code,
+    string NameEn,
+    string NameBn);
+
+public sealed record EnrollmentSummaryDto(
+    Guid EnrollmentId,
+    Guid StudentId,
+    string StudentCode,
+    string StudentNameEn,
+    string StudentNameBn,
+    Guid SectionId,
+    string SectionName,
+    string ClassNameEn,
+    string SessionCode,
+    int RollNumber,
+    string Status,
+    string? SubjectGroupNameEn);
+
+public sealed record AcademicOverviewDto(
+    IReadOnlyList<AcademicSessionItemDto> Sessions,
+    IReadOnlyList<AcademicClassItemDto> Classes,
+    IReadOnlyList<AcademicShiftItemDto> Shifts,
+    IReadOnlyList<AcademicSectionItemDto> Sections,
+    IReadOnlyList<SubjectDto> Subjects,
+    IReadOnlyList<SubjectGroupItemDto> SubjectGroups,
+    IReadOnlyList<EnrollmentSummaryDto> Enrollments);

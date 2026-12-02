@@ -36,6 +36,10 @@ public sealed class PeopleController(IPeopleService peopleService) : ControllerB
     public async Task<ActionResult<EmployeeProfileDto>> CreateEmployee([FromBody] CreateEmployeeRequest request, CancellationToken ct)
         => Ok(await peopleService.CreateEmployeeAsync(request, ct));
 
+    [HttpGet("employees")]
+    public async Task<ActionResult<IReadOnlyList<EmployeeProfileDto>>> ListEmployees([FromQuery] Guid? branchId, CancellationToken ct)
+        => Ok(await peopleService.ListEmployeesAsync(branchId, ct));
+
     [HttpPost("documents")]
     [RequestSizeLimit(10 * 1024 * 1024)]
     public async Task<ActionResult<StoredDocumentDto>> UploadDocument(
@@ -61,6 +65,10 @@ public sealed class PeopleController(IPeopleService peopleService) : ControllerB
 [Route("api/v1/academics")]
 public sealed class AcademicsController(IAcademicsService academicsService) : ControllerBase
 {
+    [HttpGet("overview")]
+    public async Task<ActionResult<AcademicOverviewDto>> GetOverview([FromQuery] Guid? branchId, CancellationToken ct)
+        => Ok(await academicsService.GetOverviewAsync(branchId, ct));
+
     [HttpPost("setup")]
     public async Task<ActionResult<AcademicSetupResultDto>> CreateSetup([FromBody] CreateAcademicSetupRequest request, CancellationToken ct)
         => Ok(await academicsService.CreateAcademicSetupAsync(request, ct));

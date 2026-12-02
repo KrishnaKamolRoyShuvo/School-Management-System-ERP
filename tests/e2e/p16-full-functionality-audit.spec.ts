@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import { expect, test } from '@playwright/test';
+import { assertLayoutAndAccessibilityClean } from './helpers/assertLayoutClean';
 
 function base32ToBuffer(base32: string): Buffer {
   const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
@@ -33,9 +34,9 @@ function computeTotp(secretBase32: string): string {
   return String(code % 1_000_000).padStart(6, '0');
 }
 
-test.describe('P16 Full-Stack Login-First Journey & Zero-500 Audit', () => {
+test.describe('P16 Full-Stack Login-First & Wave 1 UI-to-DB Audit', () => {
   test('E2E_P16_BootstrapQrLoginSeedAndWalkAllAuthenticatedModules', async ({ page }) => {
-    test.setTimeout(90_000);
+    test.setTimeout(120_000);
 
     const serverErrors: string[] = [];
     const pageErrors: string[] = [];
@@ -81,13 +82,141 @@ test.describe('P16 Full-Stack Login-First Journey & Zero-500 Audit', () => {
     await expect(page.getByTestId('dev-seed-success')).toBeVisible();
     await expect(page.getByTestId('kpi-active-students')).toContainText('6 / 80');
 
-    // 4. Walk every core authenticated module via left sidebar
+    // 4. Wave 1 Academics UI-to-DB: Setup, Subject, Subject Group, Reload Persistence + WCAG
+    await page.getByTestId('nav-academics').click();
+    await expect(page.getByTestId('academics-panel')).toBeVisible();
+    await page.getByTestId('academic-setup-submit').click();
+    await expect(page.getByTestId('academics-success')).toBeVisible();
+
+    await page.locator('#sub-code').fill('ICT101');
+    await page.locator('#sub-en').fill('ICT');
+    await page.locator('#sub-bn').fill('তথ্য প্রযুক্তি');
+    await page.getByTestId('create-subject-submit').click();
+    await expect(page.getByTestId('academics-success')).toContainText('ICT101');
+
+    await page.locator('#grp-code').fill('BUS');
+    await page.locator('#grp-en').fill('Business Studies');
+    await page.locator('#grp-bn').fill('ব্যবসায় শিক্ষা');
+    await page.getByTestId('create-group-submit').click();
+    await expect(page.getByTestId('academics-success')).toContainText('BUS');
+
+    await page.reload();
+    await expect(page.getByTestId('academics-panel')).toContainText('Section C');
+    await expect(page.getByTestId('academics-panel')).toContainText('ICT101');
+    await expect(page.getByTestId('academics-panel')).toContainText('BUS');
+
+    await assertLayoutAndAccessibilityClean(page, 'wave1-academics-desktop-light');
+    await page.getByTestId('theme-toggle').click();
+    await assertLayoutAndAccessibilityClean(page, 'wave1-academics-desktop-dark');
+    await page.getByTestId('theme-toggle').click();
+
+    // 5. Wave 1 People UI-to-DB: Student, Guardian + Flag Update, Employee + WCAG
     await page.getByTestId('nav-students').click();
+    await expect(page.getByTestId('students-panel')).toBeVisible();
     await expect(page.getByTestId('student-card')).toHaveCount(6);
 
-    await page.getByTestId('nav-admissions').click();
-    await expect(page.getByTestId('admission-cycle-card').first()).toBeVisible();
+    await page.getByTestId('toggle-create-student').click();
+    await page.locator('#stu-code').fill('DHKA-2027-0101');
+    await page.locator('#stu-name-en').fill('Karim Uddin');
+    await page.locator('#stu-name-bn').fill('করিম উদ্দিন');
+    await page.getByTestId('create-student-submit').click();
+    await expect(page.getByTestId('people-success')).toContainText('DHKA-2027-0101');
 
+    await page.reload();
+    const karimCard = page.getByTestId('student-card').filter({ hasText: 'DHKA-2027-0101' });
+    await expect(karimCard).toBeVisible();
+    await karimCard.getByTestId('manage-guardians-btn').click();
+    await expect(page.getByTestId('guardian-panel')).toBeVisible();
+
+    await page.locator('#g-name-en').fill('Salam Uddin');
+    await page.locator('#g-name-bn').fill('সালাম উদ্দিন');
+    await page.getByTestId('link-guardian-submit').click();
+    await expect(page.getByTestId('guardian-card')).toHaveCount(1);
+
+    const pickupCheckbox = page.getByTestId('guardian-card').first().getByLabel('Pick Up Child');
+    await pickupCheckbox.uncheck();
+    await page.getByTestId('guardian-card').first().locator('input[placeholder="Reason for permission update"]').fill('Updated pickup authorization');
+    await page.getByTestId('save-guardian-flags-btn').first().click();
+    await expect(page.getByTestId('people-success')).toContainText('Salam Uddin');
+
+    await page.reload();
+    await page.getByTestId('student-card').filter({ hasText: 'DHKA-2027-0101' }).getByTestId('manage-guardians-btn').click();
+    await expect(page.getByTestId('guardian-card').first().getByLabel('Pick Up Child')).not.toBeChecked();
+
+    await assertLayoutAndAccessibilityClean(page, 'wave1-people-desktop-light');
+    await page.getByTestId('theme-toggle').click();
+    await assertLayoutAndAccessibilityClean(page, 'wave1-people-desktop-dark');
+    await page.getByTestId('theme-toggle').click();
+
+    await page.getByTestId('tab-employees').click();
+    await page.getByTestId('toggle-create-employee').click();
+    await page.locator('#emp-code').fill('EMP-W1-01');
+    await page.locator('#emp-name-en').fill('Rafiq Teacher');
+    await page.locator('#emp-name-bn').fill('রফিক শিক্ষক');
+    await page.getByTestId('create-employee-submit').click();
+    await expect(page.getByTestId('employee-card')).toHaveCount(1);
+
+    await page.reload();
+    await page.getByTestId('tab-employees').click();
+    await expect(page.getByTestId('employee-card')).toContainText('EMP-W1-01');
+
+    // 6. Wave 1 Enrollment UI-to-DB: Enroll Karim Uddin into Section C
+    await page.getByTestId('nav-academics').click();
+    const stuOptionVal = await page.locator('#enr-student option').filter({ hasText: 'DHKA-2027-0101' }).getAttribute('value');
+    const secOptionVal = await page.locator('#enr-section option').filter({ hasText: 'Section C' }).getAttribute('value');
+    expect(stuOptionVal).toBeTruthy();
+    expect(secOptionVal).toBeTruthy();
+    await page.locator('#enr-student').selectOption(stuOptionVal!);
+    await page.locator('#enr-section').selectOption(secOptionVal!);
+    await page.locator('#enr-roll').fill('1');
+    await page.getByTestId('create-enrollment-submit').click();
+    await expect(page.getByTestId('academics-success')).toContainText('Section C');
+    await expect(page.getByTestId('section-card').filter({ hasText: 'Section C' })).toContainText('1 / 35');
+
+    // 7. Wave 1 Admissions UI-to-DB: Cycle -> Apply -> Merit -> Hold -> Confirm -> Student Created
+    await page.getByTestId('nav-admissions').click();
+    await expect(page.getByTestId('admissions-panel')).toBeVisible();
+    await page.getByTestId('toggle-create-cycle').click();
+    const cycSecVal = await page.locator('#cyc-section option').filter({ hasText: 'Section C' }).getAttribute('value');
+    await page.locator('#cyc-section').selectOption(cycSecVal!);
+    await page.locator('#cyc-code').fill('ADM-2027-CLS08');
+    await page.locator('#cyc-en').fill('Class 8 Admission 2027');
+    await page.locator('#cyc-bn').fill('অষ্টম শ্রেণি ভর্তি ২০২৭');
+    await page.getByTestId('create-cycle-submit').click();
+
+    const newCycleCard = page.getByTestId('admission-cycle-card').filter({ hasText: 'ADM-2027-CLS08' });
+    await expect(newCycleCard).toBeVisible();
+    await newCycleCard.getByTestId('open-apply-btn').click();
+
+    await page.locator('#app-name-en').fill('Nusrat Jahan');
+    await page.locator('#app-name-bn').fill('নুসরাত জাহান');
+    await page.locator('#app-g-en').fill('Farida Begum');
+    await page.locator('#app-g-bn').fill('ফরিদা বেগম');
+    await page.getByTestId('admission-apply-submit').click();
+    await expect(page.getByTestId('application-tracking-code')).toBeVisible();
+
+    await newCycleCard.getByTestId('manage-applications-btn').click();
+    await expect(page.getByTestId('cycle-applications-panel')).toBeVisible();
+    await page.getByTestId('score-input').first().fill('88');
+    await page.getByTestId('publish-merit-btn').click();
+    await expect(page.getByTestId('application-row').first()).toContainText('MeritListed');
+
+    await page.getByTestId('reserve-hold-btn').first().click();
+    await expect(page.getByTestId('application-row').first()).toContainText('SeatHeld');
+
+    await page.getByTestId('confirm-admission-btn').first().click();
+    await expect(page.getByTestId('admission-confirmed-banner')).toBeVisible();
+    await expect(page.getByTestId('admission-confirmed-banner')).toContainText('Student Code:');
+
+    await assertLayoutAndAccessibilityClean(page, 'wave1-admissions-desktop-light');
+    await page.getByTestId('theme-toggle').click();
+    await assertLayoutAndAccessibilityClean(page, 'wave1-admissions-desktop-dark');
+    await page.getByTestId('theme-toggle').click();
+
+    await page.getByTestId('nav-students').click();
+    await expect(page.getByTestId('student-card').filter({ hasText: 'Nusrat Jahan' })).toBeVisible();
+
+    // 8. Walk remaining authenticated modules + cookie reload persistence
     await page.getByTestId('nav-accounting').click();
     await expect(page.getByText('Live Trial Balance')).toBeVisible();
 
@@ -95,7 +224,6 @@ test.describe('P16 Full-Stack Login-First Journey & Zero-500 Audit', () => {
     await expect(page.getByText('Download Ledger CSV')).toBeVisible();
     await expect(page.getByText('Download Executive PDF')).toBeVisible();
 
-    // Verify HttpOnly session cookie persists across hard reload
     await page.reload();
     await expect(page.getByTestId('app-sidebar')).toBeVisible();
     await expect(page.getByText('Download Ledger CSV')).toBeVisible();
@@ -137,7 +265,7 @@ test.describe('P16 Full-Stack Login-First Journey & Zero-500 Audit', () => {
     await page.getByTestId('nav-help').click();
     await expect(page.getByRole('searchbox')).toBeVisible();
 
-    // 5. Sign out -> returns to /login and sidebar disappears
+    // 9. Sign out -> returns to /login and sidebar disappears
     await page.getByTestId('sign-out-btn').click();
     await expect(page.getByTestId('login-panel')).toBeVisible();
     await expect(page.getByTestId('app-sidebar')).toHaveCount(0);

@@ -19,6 +19,180 @@ public sealed class AcademicsService(
     INodeConfiguration nodeConfig,
     AesGcmFieldEncryptionService encryptionService) : IAcademicsService
 {
+    public async Task<AcademicOverviewDto> GetOverviewAsync(Guid? branchId = null, CancellationToken ct = default)
+    {
+        if (!currentUser.IsAuthenticated)
+            throw new UnauthorizedDomainException("AUTH_REQUIRED", "Authentication required.");
+
+        if (!currentUser.HasPermission(PermissionCodes.AcademicsStructureManage) &&
+            !currentUser.HasPermission(PermissionCodes.AdmissionManage))
+        {
+            throw new ForbiddenDomainException("PERMISSION_DENIED", $"Missing permission: {PermissionCodes.AcademicsStructureManage}");
+        }
+
+        if (branchId.HasValue && !currentUser.CanAccessBranch(branchId.Value))
+            throw new DomainRuleException("NOT_FOUND", "Branch not found.", 404);
+
+        await using var conn = new NpgsqlConnection(dbContext.Database.GetConnectionString());
+        await conn.OpenAsync(ct);
+
+        var allowed = currentUser.AllowedBranchIds.ToArray();
+        var secAllowedFilter = allowed.Length > 0 ? "AND sec.branch_id = ANY(@allowed)" : string.Empty;
+        var shAllowedFilter = allowed.Length > 0 ? "AND branch_id = ANY(@allowed)" : string.Empty;
+        var enrAllowedFilter = allowed.Length > 0 ? "AND e.branch_id = ANY(@allowed)" : string.Empty;
+
+        var sessions = new List<AcademicSessionItemDto>();
+        await using (var cmd = new NpgsqlCommand("""
+            SELECT id, wing_id, code, name_en, name_bn, start_date, end_date, is_active
+              FROM academics.academic_sessions
+             WHERE institution_id = @inst
+             ORDER BY start_date DESC, code ASC;
+            """, conn))
+        {
+            cmd.Parameters.AddWithValue("inst", currentUser.InstitutionId);
+            await using var r = await cmd.ExecuteReaderAsync(ct);
+            while (await r.ReadAsync(ct))
+            {
+                sessions.Add(new AcademicSessionItemDto(
+                    r.GetGuid(0), r.GetGuid(1), r.GetString(2), r.GetString(3), r.GetString(4),
+                    r.GetFieldValue<DateOnly>(5), r.GetFieldValue<DateOnly>(6), r.GetBoolean(7)));
+            }
+        }
+
+        var classes = new List<AcademicClassItemDto>();
+        await using (var cmd = new NpgsqlCommand("""
+            SELECT id, code, name_en, name_bn, sort_order
+              FROM academics.academic_classes
+             WHERE institution_id = @inst
+             ORDER BY sort_order ASC, code ASC;
+            """, conn))
+        {
+            cmd.Parameters.AddWithValue("inst", currentUser.InstitutionId);
+            await using var r = await cmd.ExecuteReaderAsync(ct);
+            while (await r.ReadAsync(ct))
+            {
+                classes.Add(new AcademicClassItemDto(
+                    r.GetGuid(0), r.GetString(1), r.GetString(2), r.GetString(3), r.GetInt32(4)));
+            }
+        }
+
+        var shifts = new List<AcademicShiftItemDto>();
+        await using (var cmd = new NpgsqlCommand($"""
+            SELECT id, branch_id, code, name_en, name_bn
+              FROM academics.shifts
+             WHERE institution_id = @inst
+               AND (CAST(@branch AS uuid) IS NULL OR branch_id = CAST(@branch AS uuid))
+               {shAllowedFilter}
+             ORDER BY code ASC;
+            """, conn))
+        {
+            cmd.Parameters.AddWithValue("inst", currentUser.InstitutionId);
+            cmd.Parameters.Add(new NpgsqlParameter("branch", NpgsqlTypes.NpgsqlDbType.Uuid) { Value = (object?)branchId ?? DBNull.Value });
+            if (allowed.Length > 0)
+                cmd.Parameters.Add(new NpgsqlParameter("allowed", NpgsqlTypes.NpgsqlDbType.Array | NpgsqlTypes.NpgsqlDbType.Uuid) { Value = allowed });
+            await using var r = await cmd.ExecuteReaderAsync(ct);
+            while (await r.ReadAsync(ct))
+            {
+                shifts.Add(new AcademicShiftItemDto(r.GetGuid(0), r.GetGuid(1), r.GetString(2), r.GetString(3), r.GetString(4)));
+            }
+        }
+
+        var sections = new List<AcademicSectionItemDto>();
+        await using (var cmd = new NpgsqlCommand($"""
+            SELECT sec.id, sec.branch_id, sec.wing_id, sec.academic_session_id, sec.class_id, sec.shift_id,
+                   sec.name, sec.capacity, sec.gender_policy,
+                   cls.name_en, sess.code, sh.name_en,
+                   (SELECT COUNT(*)::int FROM academics.enrollments e WHERE e.section_id = sec.id AND e.status = 'Active') AS active_enrolled
+              FROM academics.sections sec
+              JOIN academics.academic_classes cls ON cls.id = sec.class_id
+              JOIN academics.academic_sessions sess ON sess.id = sec.academic_session_id
+              JOIN academics.shifts sh ON sh.id = sec.shift_id
+             WHERE sec.institution_id = @inst
+               AND (CAST(@branch AS uuid) IS NULL OR sec.branch_id = CAST(@branch AS uuid))
+               {secAllowedFilter}
+             ORDER BY sess.code DESC, cls.sort_order ASC, sec.name ASC;
+            """, conn))
+        {
+            cmd.Parameters.AddWithValue("inst", currentUser.InstitutionId);
+            cmd.Parameters.Add(new NpgsqlParameter("branch", NpgsqlTypes.NpgsqlDbType.Uuid) { Value = (object?)branchId ?? DBNull.Value });
+            if (allowed.Length > 0)
+                cmd.Parameters.Add(new NpgsqlParameter("allowed", NpgsqlTypes.NpgsqlDbType.Array | NpgsqlTypes.NpgsqlDbType.Uuid) { Value = allowed });
+            await using var r = await cmd.ExecuteReaderAsync(ct);
+            while (await r.ReadAsync(ct))
+            {
+                sections.Add(new AcademicSectionItemDto(
+                    r.GetGuid(0), r.GetGuid(1), r.GetGuid(2), r.GetGuid(3), r.GetGuid(4), r.GetGuid(5),
+                    r.GetString(6), r.GetInt32(7), r.GetString(8), r.GetString(9), r.GetString(10), r.GetString(11), r.GetInt32(12)));
+            }
+        }
+
+        var subjects = new List<SubjectDto>();
+        await using (var cmd = new NpgsqlCommand("""
+            SELECT id, code, name_en, name_bn, paper_type, evaluation_mode
+              FROM academics.subjects
+             WHERE institution_id = @inst
+             ORDER BY code ASC;
+            """, conn))
+        {
+            cmd.Parameters.AddWithValue("inst", currentUser.InstitutionId);
+            await using var r = await cmd.ExecuteReaderAsync(ct);
+            while (await r.ReadAsync(ct))
+            {
+                subjects.Add(new SubjectDto(r.GetGuid(0), r.GetString(1), r.GetString(2), r.GetString(3), r.GetString(4), r.GetString(5)));
+            }
+        }
+
+        var groups = new List<SubjectGroupItemDto>();
+        await using (var cmd = new NpgsqlCommand("""
+            SELECT id, code, name_en, name_bn
+              FROM academics.subject_groups
+             WHERE institution_id = @inst
+             ORDER BY code ASC;
+            """, conn))
+        {
+            cmd.Parameters.AddWithValue("inst", currentUser.InstitutionId);
+            await using var r = await cmd.ExecuteReaderAsync(ct);
+            while (await r.ReadAsync(ct))
+            {
+                groups.Add(new SubjectGroupItemDto(r.GetGuid(0), r.GetString(1), r.GetString(2), r.GetString(3)));
+            }
+        }
+
+        var enrollments = new List<EnrollmentSummaryDto>();
+        await using (var cmd = new NpgsqlCommand($"""
+            SELECT e.id, e.student_id, st.student_code, p.name_en, p.name_bn,
+                   e.section_id, sec.name, cls.name_en, sess.code, e.roll_number, e.status, sg.name_en
+              FROM academics.enrollments e
+              JOIN people.students st ON st.id = e.student_id
+              JOIN people.persons p ON p.id = st.person_id
+              JOIN academics.sections sec ON sec.id = e.section_id
+              JOIN academics.academic_classes cls ON cls.id = e.class_id
+              JOIN academics.academic_sessions sess ON sess.id = e.academic_session_id
+              LEFT JOIN academics.subject_groups sg ON sg.id = e.subject_group_id
+             WHERE e.institution_id = @inst
+               AND (CAST(@branch AS uuid) IS NULL OR e.branch_id = CAST(@branch AS uuid))
+               {enrAllowedFilter}
+             ORDER BY e.created_at DESC
+             LIMIT 100;
+            """, conn))
+        {
+            cmd.Parameters.AddWithValue("inst", currentUser.InstitutionId);
+            cmd.Parameters.Add(new NpgsqlParameter("branch", NpgsqlTypes.NpgsqlDbType.Uuid) { Value = (object?)branchId ?? DBNull.Value });
+            if (allowed.Length > 0)
+                cmd.Parameters.Add(new NpgsqlParameter("allowed", NpgsqlTypes.NpgsqlDbType.Array | NpgsqlTypes.NpgsqlDbType.Uuid) { Value = allowed });
+            await using var r = await cmd.ExecuteReaderAsync(ct);
+            while (await r.ReadAsync(ct))
+            {
+                enrollments.Add(new EnrollmentSummaryDto(
+                    r.GetGuid(0), r.GetGuid(1), r.GetString(2), r.GetString(3), r.GetString(4),
+                    r.GetGuid(5), r.GetString(6), r.GetString(7), r.GetString(8), r.GetInt32(9),
+                    r.GetString(10), r.IsDBNull(11) ? null : r.GetString(11)));
+            }
+        }
+
+        return new AcademicOverviewDto(sessions, classes, shifts, sections, subjects, groups, enrollments);
+    }
+
     public async Task<AcademicSetupResultDto> CreateAcademicSetupAsync(CreateAcademicSetupRequest request, CancellationToken ct = default)
     {
         RequirePermission(PermissionCodes.AcademicsStructureManage);
@@ -128,7 +302,14 @@ public sealed class AcademicsService(
         cmd.Parameters.AddWithValue("bn", request.NameBn.Trim());
         cmd.Parameters.AddWithValue("pt", request.PaperType.Trim());
         cmd.Parameters.AddWithValue("em", request.EvaluationMode.Trim());
-        await cmd.ExecuteNonQueryAsync(ct);
+        try
+        {
+            await cmd.ExecuteNonQueryAsync(ct);
+        }
+        catch (PostgresException ex) when (ex.SqlState == PostgresErrorCodes.UniqueViolation)
+        {
+            throw new ConflictDomainException("DUPLICATE_SUBJECT", "A subject with this code already exists.");
+        }
 
         return new SubjectDto(id, code, request.NameEn.Trim(), request.NameBn.Trim(), request.PaperType.Trim(), request.EvaluationMode.Trim());
     }
