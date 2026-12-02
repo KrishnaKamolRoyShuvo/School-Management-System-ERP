@@ -36,7 +36,7 @@ function computeTotp(secretBase32: string): string {
 
 test.describe('P16 Full-Stack Login-First & Wave 1 UI-to-DB Audit', () => {
   test('E2E_P16_BootstrapQrLoginSeedAndWalkAllAuthenticatedModules', async ({ page }) => {
-    test.setTimeout(180_000);
+    test.setTimeout(240_000);
 
     const serverErrors: string[] = [];
     const pageErrors: string[] = [];
@@ -337,9 +337,105 @@ test.describe('P16 Full-Stack Login-First & Wave 1 UI-to-DB Audit', () => {
     await assertLayoutAndAccessibilityClean(page, 'wave2-timetable-desktop-dark');
     await page.getByTestId('theme-toggle').click();
 
-    // 8. Walk remaining authenticated modules + cookie reload persistence
+    // 8. Wave 3 Accounting UI-to-DB: COA + Balanced Journal + Expense Voucher (Maker-Checker) + FY + WCAG
     await page.getByTestId('nav-accounting').click();
     await expect(page.getByText('Live Trial Balance')).toBeVisible();
+    await page.locator('#coa-code').fill('2200');
+    await page.locator('#coa-en').fill('Student Advance Liability');
+    await page.locator('#coa-bn').fill('অগ্রিম ফি দায়');
+    await page.getByTestId('create-account-submit').click();
+    await expect(page.getByTestId('account-row').filter({ hasText: '2200' })).toBeVisible();
+
+    await page.getByTestId('tab-acc-journals').click();
+    await page.getByTestId('post-journal-submit').click();
+    await expect(page.getByTestId('journal-row').first()).toBeVisible();
+
+    await page.getByTestId('tab-acc-expenses').click();
+    await page.getByTestId('create-expense-submit').click();
+    await expect(page.getByTestId('expense-row').first()).toBeVisible();
+    await expect(page.getByTestId('approve-expense-btn').first()).toBeDisabled();
+    await page.getByTestId('create-fy-submit').click();
+    await expect(page.getByTestId('fy-row').filter({ hasText: 'FY-2027' })).toBeVisible();
+
+    await page.reload();
+    await expect(page.getByTestId('account-row').filter({ hasText: '2200' })).toBeVisible();
+    await assertLayoutAndAccessibilityClean(page, 'wave3-accounting-desktop-light');
+    await page.getByTestId('theme-toggle').click();
+    await assertLayoutAndAccessibilityClean(page, 'wave3-accounting-desktop-dark');
+    await page.getByTestId('theme-toggle').click();
+
+    // 9. Wave 3 Fees UI-to-DB: Generate Schedule -> Checkout -> Receipt -> Fee Form + WCAG
+    await page.getByTestId('nav-fees').click();
+    await expect(page.getByTestId('fees-panel')).toBeVisible();
+    const karimEnrVal = await page.locator('#gen-enr option').filter({ hasText: 'DHKA-2027-0101' }).getAttribute('value');
+    expect(karimEnrVal).toBeTruthy();
+    await page.locator('#gen-enr').selectOption(karimEnrVal!);
+    await page.getByTestId('generate-schedule-submit').click();
+    await expect(page.getByTestId('fees-success')).toBeVisible();
+
+    await page.locator('#chk-enr').selectOption(karimEnrVal!);
+    await expect(page.getByTestId('schedule-checkbox').first()).toBeVisible();
+    await page.getByTestId('schedule-checkbox').first().check();
+    await page.getByTestId('fee-checkout-submit').click();
+    await expect(page.getByTestId('fee-receipt-banner')).toBeVisible();
+    await expect(page.getByTestId('fee-payment-row').first()).toBeVisible();
+
+    await page.getByTestId('tab-fees-forms').click();
+    await page.getByTestId('create-fee-form-submit').click();
+    await expect(page.getByTestId('fee-form-card').filter({ hasText: 'BOARD-2027' })).toBeVisible();
+
+    await page.reload();
+    await expect(page.getByTestId('fee-payment-row').first()).toBeVisible();
+    await assertLayoutAndAccessibilityClean(page, 'wave3-fees-desktop-light');
+    await page.getByTestId('theme-toggle').click();
+    await assertLayoutAndAccessibilityClean(page, 'wave3-fees-desktop-dark');
+    await page.getByTestId('theme-toggle').click();
+
+    // 10. Wave 3 HR & Payroll UI-to-DB: Contract + PIN -> Leave -> Incentive -> Payroll -> Cash Pay + WCAG
+    await page.getByTestId('nav-hr').click();
+    await expect(page.getByTestId('hr-panel')).toBeVisible();
+    const hrEmpVal = await page.locator('#con-emp option').filter({ hasText: 'EMP-W1-01' }).getAttribute('value');
+    expect(hrEmpVal).toBeTruthy();
+    await page.locator('#con-emp').selectOption(hrEmpVal!);
+    await page.getByTestId('create-contract-submit').click();
+    await expect(page.getByTestId('contract-card').filter({ hasText: 'EMP-W1-01' })).toBeVisible();
+
+    await page.locator('#pin-emp').selectOption(hrEmpVal!);
+    await page.getByTestId('set-pin-submit').click();
+    await expect(page.getByTestId('hr-success')).toContainText('PIN');
+
+    await page.getByTestId('tab-hr-leave').click();
+    await page.getByTestId('create-leave-type-submit').click();
+    await expect(page.getByTestId('hr-success')).toContainText('CL');
+    await page.locator('#bal-emp').selectOption(hrEmpVal!);
+    await page.getByTestId('allocate-leave-submit').click();
+    await page.locator('#lr-emp').selectOption(hrEmpVal!);
+    await page.getByTestId('create-leave-req-submit').click();
+    await expect(page.getByTestId('leave-req-row').first()).toBeVisible();
+    await page.getByTestId('approve-leave-btn').first().click();
+    await expect(page.getByTestId('leave-req-row').first()).toContainText('Approved');
+
+    await page.getByTestId('tab-hr-payroll').click();
+    await page.locator('#inc-emp').selectOption(hrEmpVal!);
+    await page.getByTestId('create-incentive-submit').click();
+    await page.locator('#pr-emp').selectOption(hrEmpVal!);
+    await page.getByTestId('create-payroll-run-submit').click();
+    await expect(page.getByTestId('payroll-run-card').first()).toBeVisible();
+
+    await page.getByTestId('approve-run-btn').first().click();
+    await expect(page.getByTestId('payroll-run-card').first()).toContainText('Approved');
+    await page.getByTestId('pay-cash-btn').first().click();
+    await expect(page.getByTestId('salary-payment-row').first()).toBeVisible();
+
+    await page.reload();
+    await page.getByTestId('tab-hr-payroll').click();
+    await expect(page.getByTestId('salary-payment-row').first()).toBeVisible();
+    await assertLayoutAndAccessibilityClean(page, 'wave3-hr-desktop-light');
+    await page.getByTestId('theme-toggle').click();
+    await assertLayoutAndAccessibilityClean(page, 'wave3-hr-desktop-dark');
+    await page.getByTestId('theme-toggle').click();
+
+    // 11. Walk remaining authenticated modules + cookie reload persistence
 
     await page.getByTestId('nav-reports').click();
     await expect(page.getByText('Download Ledger CSV')).toBeVisible();

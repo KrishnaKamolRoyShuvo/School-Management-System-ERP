@@ -8,6 +8,10 @@ namespace Sms.Api.Controllers;
 [Route("api/v1/accounting")]
 public sealed class AccountingController(IAccountingService accountingService) : ControllerBase
 {
+    [HttpGet("overview")]
+    public async Task<ActionResult<AccountingOverviewDto>> GetOverview([FromQuery] Guid? branchId, CancellationToken ct)
+        => Ok(await accountingService.GetOverviewAsync(branchId, ct));
+
     [HttpPost("financial-years")]
     public async Task<ActionResult<FinancialYearDto>> CreateFinancialYear(
         [FromBody] CreateFinancialYearRequest request,

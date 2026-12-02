@@ -8,6 +8,10 @@ namespace Sms.Api.Controllers;
 [Route("api/v1/hr")]
 public sealed class HrPayrollController(IHrPayrollService hrService) : ControllerBase
 {
+    [HttpGet("overview")]
+    public async Task<ActionResult<HrOverviewDto>> GetOverview([FromQuery] Guid? branchId, CancellationToken ct)
+        => Ok(await hrService.GetOverviewAsync(branchId, ct));
+
     [HttpPost("contracts")]
     public async Task<ActionResult<EmploymentContractDto>> CreateContract(
         [FromBody] CreateEmploymentContractRequest request,

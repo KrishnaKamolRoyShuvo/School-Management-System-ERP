@@ -13,7 +13,10 @@ import { PeoplePage } from './pages/modules/PeoplePage';
 import { AttendancePage } from './pages/modules/AttendancePage';
 import { ExamsPage } from './pages/modules/ExamsPage';
 import { TimetablePage } from './pages/modules/TimetablePage';
-import { AccountingPage, ReportsPage } from './pages/modules/FinanceAndReportsPages';
+import { ReportsPage } from './pages/modules/FinanceAndReportsPages';
+import { AccountingPage } from './pages/modules/AccountingPage';
+import { FeesPage } from './pages/modules/FeesPage';
+import { HrPayrollPage } from './pages/modules/HrPayrollPage';
 import { CommsPage, OpsPage, SyncPage } from './pages/modules/OpsAndCommsPages';
 import {
   BasicAdminPage,
@@ -137,8 +140,8 @@ export function App() {
         <Route path="/exams" element={<ProtectedRoute><ExamsPage /></ProtectedRoute>} />
         <Route path="/timetable" element={<ProtectedRoute><TimetablePage /></ProtectedRoute>} />
         <Route path="/accounting" element={<ProtectedRoute><AccountingPage /></ProtectedRoute>} />
-        <Route path="/fees" element={<ProtectedRoute><ModulePendingWavePage titleEn="Fees & Billing" titleBn="ফি ও বিলিং" apiPrefix="/api/v1/fees/*" /></ProtectedRoute>} />
-        <Route path="/hr" element={<ProtectedRoute><ModulePendingWavePage titleEn="HR & Payroll" titleBn="এইচআর ও বেতন" apiPrefix="/api/v1/hr/*" /></ProtectedRoute>} />
+        <Route path="/fees" element={<ProtectedRoute><FeesPage /></ProtectedRoute>} />
+        <Route path="/hr" element={<ProtectedRoute><HrPayrollPage /></ProtectedRoute>} />
         <Route path="/reports" element={<ProtectedRoute><ReportsPage /></ProtectedRoute>} />
         <Route path="/transport" element={<ProtectedRoute><ModulePendingWavePage titleEn="Transport" titleBn="পরিবহন" apiPrefix="/api/v1/transport/*" /></ProtectedRoute>} />
         <Route path="/sync" element={<ProtectedRoute><SyncPage /></ProtectedRoute>} />

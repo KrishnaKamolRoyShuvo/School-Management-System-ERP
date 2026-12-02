@@ -25,6 +25,131 @@ public sealed class FeeService(
     IBusinessClock clock,
     AesGcmFieldEncryptionService encryptionService) : IFeeService
 {
+    public async Task<FeesOverviewDto> GetOverviewAsync(Guid? branchId = null, CancellationToken ct = default)
+    {
+        if (!currentUser.IsAuthenticated)
+            throw new UnauthorizedDomainException("AUTH_REQUIRED", "Authentication required.");
+
+        if (!currentUser.HasPermission(PermissionCodes.FinanceLedgerPost) &&
+            !currentUser.HasPermission(PermissionCodes.FinanceFormsManage))
+        {
+            throw new ForbiddenDomainException("PERMISSION_DENIED", $"Missing permission: {PermissionCodes.FinanceLedgerPost}");
+        }
+
+        if (branchId.HasValue && !currentUser.CanAccessBranch(branchId.Value))
+            throw new DomainRuleException("NOT_FOUND", "Branch not found.", 404);
+
+        await using var conn = new NpgsqlConnection(dbContext.Database.GetConnectionString());
+        await conn.OpenAsync(ct);
+
+        var allowed = currentUser.AllowedBranchIds.ToArray();
+        var brAllowed = allowed.Length > 0 ? "AND branch_id = ANY(@allowed)" : string.Empty;
+        var sfsAllowed = allowed.Length > 0 ? "AND sfs.branch_id = ANY(@allowed)" : string.Empty;
+        var fpAllowed = allowed.Length > 0 ? "AND fp.branch_id = ANY(@allowed)" : string.Empty;
+
+        var forms = new List<FeeFormTemplateDto>();
+        await using (var cmd = new NpgsqlCommand($"""
+            SELECT id, code, title_en, title_bn, fee_type, status
+              FROM finance.fee_form_templates
+             WHERE institution_id = @inst
+               AND (CAST(@branch AS uuid) IS NULL OR branch_id = CAST(@branch AS uuid))
+               {brAllowed}
+             ORDER BY created_at DESC
+             LIMIT 50;
+            """, conn))
+        {
+            cmd.Parameters.AddWithValue("inst", currentUser.InstitutionId);
+            cmd.Parameters.Add(new NpgsqlParameter("branch", NpgsqlDbType.Uuid) { Value = (object?)branchId ?? DBNull.Value });
+            if (allowed.Length > 0)
+                cmd.Parameters.Add(new NpgsqlParameter("allowed", NpgsqlDbType.Array | NpgsqlDbType.Uuid) { Value = allowed });
+            await using var r = await cmd.ExecuteReaderAsync(ct);
+            while (await r.ReadAsync(ct))
+                forms.Add(new FeeFormTemplateDto(r.GetGuid(0), r.GetString(1), r.GetString(2), r.GetString(3), r.GetString(4), r.GetString(5)));
+        }
+
+        var schedules = new List<FeeScheduleListItemDto>();
+        await using (var cmd = new NpgsqlCommand($"""
+            SELECT sfs.id, sfs.branch_id, sfs.enrollment_id, st.id, st.student_code, p.name_en,
+                   sfs.cohort_code, sfs.fee_type, sfs.billing_year_month, sfs.net_amount, sfs.paid_amount,
+                   sfs.status, sfs.paid_receipt_number
+              FROM finance.student_fee_schedules sfs
+              JOIN academics.enrollments e ON e.id = sfs.enrollment_id
+              JOIN people.students st ON st.id = e.student_id
+              JOIN people.persons p ON p.id = st.person_id
+             WHERE sfs.institution_id = @inst
+               AND (CAST(@branch AS uuid) IS NULL OR sfs.branch_id = CAST(@branch AS uuid))
+               {sfsAllowed}
+             ORDER BY sfs.created_at DESC, sfs.billing_year_month ASC NULLS FIRST
+             LIMIT 200;
+            """, conn))
+        {
+            cmd.Parameters.AddWithValue("inst", currentUser.InstitutionId);
+            cmd.Parameters.Add(new NpgsqlParameter("branch", NpgsqlDbType.Uuid) { Value = (object?)branchId ?? DBNull.Value });
+            if (allowed.Length > 0)
+                cmd.Parameters.Add(new NpgsqlParameter("allowed", NpgsqlDbType.Array | NpgsqlDbType.Uuid) { Value = allowed });
+            await using var r = await cmd.ExecuteReaderAsync(ct);
+            while (await r.ReadAsync(ct))
+            {
+                schedules.Add(new FeeScheduleListItemDto(
+                    r.GetGuid(0), r.GetGuid(1), r.GetGuid(2), r.GetGuid(3), r.GetString(4), r.GetString(5),
+                    r.GetString(6), r.GetString(7), r.IsDBNull(8) ? null : r.GetString(8),
+                    r.GetDecimal(9), r.GetDecimal(10), r.GetString(11), r.IsDBNull(12) ? null : r.GetString(12)));
+            }
+        }
+
+        var payments = new List<FeePaymentListItemDto>();
+        await using (var cmd = new NpgsqlCommand($"""
+            SELECT fp.id, fp.branch_id, fp.student_id, st.student_code, p.name_en,
+                   fp.receipt_number, fp.payment_channel, fp.total_paid_bdt, fp.advance_credit_bdt, fp.paid_at
+              FROM finance.fee_payments fp
+              JOIN people.students st ON st.id = fp.student_id
+              JOIN people.persons p ON p.id = st.person_id
+             WHERE fp.institution_id = @inst
+               AND (CAST(@branch AS uuid) IS NULL OR fp.branch_id = CAST(@branch AS uuid))
+               {fpAllowed}
+             ORDER BY fp.paid_at DESC
+             LIMIT 100;
+            """, conn))
+        {
+            cmd.Parameters.AddWithValue("inst", currentUser.InstitutionId);
+            cmd.Parameters.Add(new NpgsqlParameter("branch", NpgsqlDbType.Uuid) { Value = (object?)branchId ?? DBNull.Value });
+            if (allowed.Length > 0)
+                cmd.Parameters.Add(new NpgsqlParameter("allowed", NpgsqlDbType.Array | NpgsqlDbType.Uuid) { Value = allowed });
+            await using var r = await cmd.ExecuteReaderAsync(ct);
+            while (await r.ReadAsync(ct))
+            {
+                payments.Add(new FeePaymentListItemDto(
+                    r.GetGuid(0), r.GetGuid(1), r.GetGuid(2), r.GetString(3), r.GetString(4),
+                    r.GetString(5), r.GetString(6), r.GetDecimal(7), r.GetDecimal(8), r.GetFieldValue<DateTimeOffset>(9)));
+            }
+        }
+
+        var dpCases = new List<DoublePaymentCaseDto>();
+        await using (var cmd = new NpgsqlCommand($"""
+            SELECT id, student_id, original_receipt_number, overpayment_amount_bdt, resolution_mode, status
+              FROM finance.double_payment_cases
+             WHERE institution_id = @inst
+               AND (CAST(@branch AS uuid) IS NULL OR branch_id = CAST(@branch AS uuid))
+               {brAllowed}
+             ORDER BY created_at DESC
+             LIMIT 50;
+            """, conn))
+        {
+            cmd.Parameters.AddWithValue("inst", currentUser.InstitutionId);
+            cmd.Parameters.Add(new NpgsqlParameter("branch", NpgsqlDbType.Uuid) { Value = (object?)branchId ?? DBNull.Value });
+            if (allowed.Length > 0)
+                cmd.Parameters.Add(new NpgsqlParameter("allowed", NpgsqlDbType.Array | NpgsqlDbType.Uuid) { Value = allowed });
+            await using var r = await cmd.ExecuteReaderAsync(ct);
+            while (await r.ReadAsync(ct))
+            {
+                dpCases.Add(new DoublePaymentCaseDto(
+                    r.GetGuid(0), r.GetGuid(1), r.GetString(2), r.GetDecimal(3), r.GetString(4), r.GetString(5)));
+            }
+        }
+
+        return new FeesOverviewDto(forms, schedules, payments, dpCases);
+    }
+
     public async Task<FeeFormTemplateDto> CreateAndPublishFeeFormAsync(CreateFeeFormTemplateRequest request, CancellationToken ct = default)
     {
         RequirePermission(PermissionCodes.FinanceFormsManage);

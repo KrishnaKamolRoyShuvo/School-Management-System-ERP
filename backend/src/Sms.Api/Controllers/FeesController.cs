@@ -8,6 +8,10 @@ namespace Sms.Api.Controllers;
 [Route("api/v1/fees")]
 public sealed class FeesController(IFeeService feeService) : ControllerBase
 {
+    [HttpGet("overview")]
+    public async Task<ActionResult<FeesOverviewDto>> GetOverview([FromQuery] Guid? branchId, CancellationToken ct)
+        => Ok(await feeService.GetOverviewAsync(branchId, ct));
+
     [HttpPost("forms")]
     public async Task<ActionResult<FeeFormTemplateDto>> CreateAndPublishForm(
         [FromBody] CreateFeeFormTemplateRequest request,

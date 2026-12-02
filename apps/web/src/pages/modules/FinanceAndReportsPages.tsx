@@ -6,67 +6,9 @@ import {
   normalizeApiBaseUrl,
   type ConsolidatedLedgerReportDto,
   type ExecutiveDashboardDto,
-  type TrialBalanceLineDto,
 } from '@sms/shared';
 import { useApp, toApiError } from '../../context/AppContext';
 import { ErrorBanner } from '../../components/ErrorBanner';
-
-export function AccountingPage() {
-  const { apiBase, language, activeBranchId, controlPlane } = useApp();
-  const [lines, setLines] = useState<TrialBalanceLineDto[] | null>(null);
-  const [error, setError] = useState<ApiClientError | null>(null);
-
-  const branchId = activeBranchId ?? controlPlane?.branches?.[0]?.id;
-
-  const load = useCallback(async () => {
-    if (!branchId) return;
-    setError(null);
-    try {
-      setLines(await erpApi.getTrialBalance(branchId, apiBase));
-    } catch (err) {
-      setError(toApiError(err));
-    }
-  }, [apiBase, branchId]);
-
-  useEffect(() => {
-    void load();
-  }, [load]);
-
-  const totalDebit = (lines ?? []).reduce((a, b) => a + b.totalDebit, 0);
-  const totalCredit = (lines ?? []).reduce((a, b) => a + b.totalCredit, 0);
-  const isBalanced = Math.abs(totalDebit - totalCredit) < 0.005;
-
-  return (
-    <section data-testid="accounting-panel" className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 space-y-4">
-      <h1 className="text-lg font-semibold">
-        {language === 'bn' ? 'ডাবল-এন্ট্রি অ্যাকাউন্টিং ও ট্রায়াল ব্যালেন্স' : 'Double-Entry Cash-Basis Accounting'}
-      </h1>
-      <ErrorBanner error={error} onRetry={() => void load()} />
-      {lines && (
-        <div className="rounded-lg border border-slate-200 dark:border-slate-800 p-4 space-y-3 text-sm">
-          <div className="flex flex-wrap items-center justify-between gap-2 font-semibold">
-            <span>Live Trial Balance</span>
-            <span className={isBalanced ? 'text-emerald-700 dark:text-emerald-300' : 'text-rose-700 dark:text-rose-300'}>
-              Debit {formatCurrencyBdt(totalDebit, language)} · Credit {formatCurrencyBdt(totalCredit, language)} ({isBalanced ? 'Balanced' : 'Unbalanced'})
-            </span>
-          </div>
-          {lines.length === 0 ? (
-            <p className="text-xs text-slate-600 dark:text-slate-300">No posted journal lines yet.</p>
-          ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
-              {lines.map((l) => (
-                <div key={l.accountCode} className="rounded border border-slate-200 dark:border-slate-800 p-2.5 flex justify-between">
-                  <span>{l.accountCode} · {l.accountNameEn}</span>
-                  <span className="font-mono">D {l.totalDebit.toFixed(2)} / C {l.totalCredit.toFixed(2)}</span>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-      )}
-    </section>
-  );
-}
 
 export function ReportsPage() {
   const { apiBase, language, activeBranchId } = useApp();

@@ -4,6 +4,7 @@ namespace Sms.Application.Fees;
 
 public interface IFeeService
 {
+    Task<FeesOverviewDto> GetOverviewAsync(Guid? branchId = null, CancellationToken ct = default);
     Task<FeeFormTemplateDto> CreateAndPublishFeeFormAsync(CreateFeeFormTemplateRequest request, CancellationToken ct = default);
     Task<IReadOnlyList<FeeScheduleItemDto>> GenerateStudentFeeScheduleAsync(GenerateStudentFeeScheduleRequest request, CancellationToken ct = default);
     Task<FeeCheckoutResultDto> CheckoutFeesAsync(CheckoutFeesRequest request, CancellationToken ct = default);

@@ -92,3 +92,36 @@ public sealed record DoublePaymentResolutionDto(
     string? NoticeMessage);
 
 public sealed record VerifyOfflineCashbackRequest(string FourDigitCode);
+
+public sealed record FeeScheduleListItemDto(
+    Guid ScheduleId,
+    Guid BranchId,
+    Guid EnrollmentId,
+    Guid StudentId,
+    string StudentCode,
+    string StudentNameEn,
+    string CohortCode,
+    string FeeType,
+    string? BillingYearMonth,
+    decimal NetAmountBdt,
+    decimal PaidAmountBdt,
+    string Status,
+    string? PaidReceiptNumber);
+
+public sealed record FeePaymentListItemDto(
+    Guid PaymentId,
+    Guid BranchId,
+    Guid StudentId,
+    string StudentCode,
+    string StudentNameEn,
+    string ReceiptNumber,
+    string PaymentChannel,
+    decimal TotalPaidBdt,
+    decimal AdvanceCreditBdt,
+    DateTimeOffset PaidAtUtc);
+
+public sealed record FeesOverviewDto(
+    IReadOnlyList<FeeFormTemplateDto> FormTemplates,
+    IReadOnlyList<FeeScheduleListItemDto> Schedules,
+    IReadOnlyList<FeePaymentListItemDto> Payments,
+    IReadOnlyList<DoublePaymentCaseDto> DoublePaymentCases);

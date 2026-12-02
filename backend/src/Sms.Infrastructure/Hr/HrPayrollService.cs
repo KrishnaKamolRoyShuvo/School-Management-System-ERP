@@ -24,6 +24,217 @@ public sealed class HrPayrollService(
     AesGcmFieldEncryptionService encryptionService,
     IDigitalPayoutProvider digitalPayoutProvider) : IHrPayrollService
 {
+    public async Task<HrOverviewDto> GetOverviewAsync(Guid? branchId = null, CancellationToken ct = default)
+    {
+        if (!currentUser.IsAuthenticated)
+            throw new UnauthorizedDomainException("AUTH_REQUIRED", "Authentication required.");
+
+        if (!currentUser.HasPermission(PermissionCodes.HrManage) &&
+            !currentUser.HasPermission(PermissionCodes.PayrollManage) &&
+            !currentUser.HasPermission(PermissionCodes.PayrollApproveBulk))
+        {
+            throw new ForbiddenDomainException("PERMISSION_DENIED", $"Missing permission: {PermissionCodes.HrManage}");
+        }
+
+        if (branchId.HasValue && !currentUser.CanAccessBranch(branchId.Value))
+            throw new DomainRuleException("NOT_FOUND", "Branch not found.", 404);
+
+        await using var conn = new NpgsqlConnection(dbContext.Database.GetConnectionString());
+        await conn.OpenAsync(ct);
+
+        var allowed = currentUser.AllowedBranchIds.ToArray();
+        var ecAllowed = allowed.Length > 0 ? "AND ec.branch_id = ANY(@allowed)" : string.Empty;
+        var lrAllowed = allowed.Length > 0 ? "AND lr.branch_id = ANY(@allowed)" : string.Empty;
+        var incAllowed = allowed.Length > 0 ? "AND inc.branch_id = ANY(@allowed)" : string.Empty;
+        var prAllowed = allowed.Length > 0 ? "AND branch_id = ANY(@allowed)" : string.Empty;
+        var spAllowed = allowed.Length > 0 ? "AND sp.branch_id = ANY(@allowed)" : string.Empty;
+
+        var contracts = new List<ContractListItemDto>();
+        await using (var cmd = new NpgsqlCommand($"""
+            SELECT ec.id, ec.branch_id, ec.employee_id, e.employee_code, p.name_en, ec.effective_from,
+                   ec.basic_salary_bdt, ec.house_rent_bdt, ec.medical_allowance_bdt, ec.provident_fund_bdt,
+                   ec.default_payout_method, ec.payout_channel, COALESCE(ec.payout_account_masked, ''), ec.status
+              FROM hr.employment_contracts ec
+              JOIN people.employees e ON e.id = ec.employee_id
+              JOIN people.persons p ON p.id = e.person_id
+             WHERE ec.institution_id = @inst
+               AND (CAST(@branch AS uuid) IS NULL OR ec.branch_id = CAST(@branch AS uuid))
+               {ecAllowed}
+             ORDER BY ec.created_at DESC
+             LIMIT 100;
+            """, conn))
+        {
+            cmd.Parameters.AddWithValue("inst", currentUser.InstitutionId);
+            cmd.Parameters.Add(new NpgsqlParameter("branch", NpgsqlDbType.Uuid) { Value = (object?)branchId ?? DBNull.Value });
+            if (allowed.Length > 0)
+                cmd.Parameters.Add(new NpgsqlParameter("allowed", NpgsqlDbType.Array | NpgsqlDbType.Uuid) { Value = allowed });
+            await using var r = await cmd.ExecuteReaderAsync(ct);
+            while (await r.ReadAsync(ct))
+            {
+                contracts.Add(new ContractListItemDto(
+                    r.GetGuid(0), r.GetGuid(1), r.GetGuid(2), r.GetString(3), r.GetString(4),
+                    r.GetFieldValue<DateOnly>(5), r.GetDecimal(6), r.GetDecimal(7), r.GetDecimal(8), r.GetDecimal(9),
+                    r.GetString(10), r.GetString(11), r.GetString(12), r.GetString(13)));
+            }
+        }
+
+        var leaveTypes = new List<LeaveTypeDto>();
+        await using (var cmd = new NpgsqlCommand("""
+            SELECT id, code, name_en, name_bn, annual_quota_days, is_paid
+              FROM hr.leave_types
+             WHERE institution_id = @inst
+             ORDER BY code ASC;
+            """, conn))
+        {
+            cmd.Parameters.AddWithValue("inst", currentUser.InstitutionId);
+            await using var r = await cmd.ExecuteReaderAsync(ct);
+            while (await r.ReadAsync(ct))
+                leaveTypes.Add(new LeaveTypeDto(r.GetGuid(0), r.GetString(1), r.GetString(2), r.GetString(3), r.GetInt32(4), r.GetBoolean(5)));
+        }
+
+        var leaveRequests = new List<LeaveRequestListItemDto>();
+        await using (var cmd = new NpgsqlCommand($"""
+            SELECT lr.id, lr.branch_id, lr.employee_id, e.employee_code, p.name_en,
+                   lr.leave_type_id, lt.name_en, lr.from_date, lr.to_date, lr.total_days, lr.reason, lr.status
+              FROM hr.leave_requests lr
+              JOIN people.employees e ON e.id = lr.employee_id
+              JOIN people.persons p ON p.id = e.person_id
+              JOIN hr.leave_types lt ON lt.id = lr.leave_type_id
+             WHERE lr.institution_id = @inst
+               AND (CAST(@branch AS uuid) IS NULL OR lr.branch_id = CAST(@branch AS uuid))
+               {lrAllowed}
+             ORDER BY lr.created_at DESC
+             LIMIT 100;
+            """, conn))
+        {
+            cmd.Parameters.AddWithValue("inst", currentUser.InstitutionId);
+            cmd.Parameters.Add(new NpgsqlParameter("branch", NpgsqlDbType.Uuid) { Value = (object?)branchId ?? DBNull.Value });
+            if (allowed.Length > 0)
+                cmd.Parameters.Add(new NpgsqlParameter("allowed", NpgsqlDbType.Array | NpgsqlDbType.Uuid) { Value = allowed });
+            await using var r = await cmd.ExecuteReaderAsync(ct);
+            while (await r.ReadAsync(ct))
+            {
+                leaveRequests.Add(new LeaveRequestListItemDto(
+                    r.GetGuid(0), r.GetGuid(1), r.GetGuid(2), r.GetString(3), r.GetString(4),
+                    r.GetGuid(5), r.GetString(6), r.GetFieldValue<DateOnly>(7), r.GetFieldValue<DateOnly>(8),
+                    r.GetDecimal(9), r.GetString(10), r.GetString(11)));
+            }
+        }
+
+        var incentives = new List<IncentiveListItemDto>();
+        await using (var cmd = new NpgsqlCommand($"""
+            SELECT inc.id, inc.branch_id, inc.employee_id, e.employee_code, p.name_en,
+                   inc.incentive_type, inc.description, inc.amount_bdt, inc.status
+              FROM hr.employee_incentives inc
+              JOIN people.employees e ON e.id = inc.employee_id
+              JOIN people.persons p ON p.id = e.person_id
+             WHERE inc.institution_id = @inst
+               AND (CAST(@branch AS uuid) IS NULL OR inc.branch_id = CAST(@branch AS uuid))
+               {incAllowed}
+             ORDER BY inc.created_at DESC
+             LIMIT 100;
+            """, conn))
+        {
+            cmd.Parameters.AddWithValue("inst", currentUser.InstitutionId);
+            cmd.Parameters.Add(new NpgsqlParameter("branch", NpgsqlDbType.Uuid) { Value = (object?)branchId ?? DBNull.Value });
+            if (allowed.Length > 0)
+                cmd.Parameters.Add(new NpgsqlParameter("allowed", NpgsqlDbType.Array | NpgsqlDbType.Uuid) { Value = allowed });
+            await using var r = await cmd.ExecuteReaderAsync(ct);
+            while (await r.ReadAsync(ct))
+            {
+                incentives.Add(new IncentiveListItemDto(
+                    r.GetGuid(0), r.GetGuid(1), r.GetGuid(2), r.GetString(3), r.GetString(4),
+                    r.GetString(5), r.GetString(6), r.GetDecimal(7), r.GetString(8)));
+            }
+        }
+
+        var itemsByRun = new Dictionary<Guid, List<PayrollItemDto>>();
+        await using (var cmd = new NpgsqlCommand($"""
+            SELECT id, payroll_run_id, employee_id, worked_days, total_month_days,
+                   fixed_salary_bdt, allowances_bdt, deductions_bdt, incentives_total_bdt,
+                   net_payable_bdt, payout_method, status
+              FROM hr.payroll_items
+             WHERE institution_id = @inst
+               AND (CAST(@branch AS uuid) IS NULL OR branch_id = CAST(@branch AS uuid))
+               {prAllowed};
+            """, conn))
+        {
+            cmd.Parameters.AddWithValue("inst", currentUser.InstitutionId);
+            cmd.Parameters.Add(new NpgsqlParameter("branch", NpgsqlDbType.Uuid) { Value = (object?)branchId ?? DBNull.Value });
+            if (allowed.Length > 0)
+                cmd.Parameters.Add(new NpgsqlParameter("allowed", NpgsqlDbType.Array | NpgsqlDbType.Uuid) { Value = allowed });
+            await using var r = await cmd.ExecuteReaderAsync(ct);
+            while (await r.ReadAsync(ct))
+            {
+                var runId = r.GetGuid(1);
+                if (!itemsByRun.TryGetValue(runId, out var list))
+                {
+                    list = [];
+                    itemsByRun[runId] = list;
+                }
+                list.Add(new PayrollItemDto(
+                    r.GetGuid(0), r.GetGuid(2), r.GetInt32(3), r.GetInt32(4),
+                    r.GetDecimal(5), r.GetDecimal(6), r.GetDecimal(7), r.GetDecimal(8),
+                    r.GetDecimal(9), r.GetString(10), r.GetString(11)));
+            }
+        }
+
+        var runs = new List<PayrollRunSummaryDto>();
+        await using (var cmd = new NpgsqlCommand($"""
+            SELECT id, branch_id, payroll_year, payroll_month, status, bulk_requested_by_user_id
+              FROM hr.payroll_runs
+             WHERE institution_id = @inst
+               AND (CAST(@branch AS uuid) IS NULL OR branch_id = CAST(@branch AS uuid))
+               {prAllowed}
+             ORDER BY payroll_year DESC, payroll_month DESC, created_at DESC
+             LIMIT 30;
+            """, conn))
+        {
+            cmd.Parameters.AddWithValue("inst", currentUser.InstitutionId);
+            cmd.Parameters.Add(new NpgsqlParameter("branch", NpgsqlDbType.Uuid) { Value = (object?)branchId ?? DBNull.Value });
+            if (allowed.Length > 0)
+                cmd.Parameters.Add(new NpgsqlParameter("allowed", NpgsqlDbType.Array | NpgsqlDbType.Uuid) { Value = allowed });
+            await using var r = await cmd.ExecuteReaderAsync(ct);
+            while (await r.ReadAsync(ct))
+            {
+                var runId = r.GetGuid(0);
+                runs.Add(new PayrollRunSummaryDto(
+                    runId, r.GetGuid(1), r.GetInt32(2), r.GetInt32(3), r.GetString(4),
+                    r.IsDBNull(5) ? null : r.GetGuid(5),
+                    itemsByRun.GetValueOrDefault(runId, [])));
+            }
+        }
+
+        var salaryPayments = new List<SalaryPaymentListItemDto>();
+        await using (var cmd = new NpgsqlCommand($"""
+            SELECT sp.id, sp.payroll_item_id, sp.employee_id, e.employee_code, p.name_en,
+                   sp.payment_method, sp.provider_code, sp.net_paid_bdt, sp.paid_at
+              FROM hr.salary_payments sp
+              JOIN people.employees e ON e.id = sp.employee_id
+              JOIN people.persons p ON p.id = e.person_id
+             WHERE sp.institution_id = @inst
+               AND (CAST(@branch AS uuid) IS NULL OR sp.branch_id = CAST(@branch AS uuid))
+               {spAllowed}
+             ORDER BY sp.paid_at DESC
+             LIMIT 100;
+            """, conn))
+        {
+            cmd.Parameters.AddWithValue("inst", currentUser.InstitutionId);
+            cmd.Parameters.Add(new NpgsqlParameter("branch", NpgsqlDbType.Uuid) { Value = (object?)branchId ?? DBNull.Value });
+            if (allowed.Length > 0)
+                cmd.Parameters.Add(new NpgsqlParameter("allowed", NpgsqlDbType.Array | NpgsqlDbType.Uuid) { Value = allowed });
+            await using var r = await cmd.ExecuteReaderAsync(ct);
+            while (await r.ReadAsync(ct))
+            {
+                salaryPayments.Add(new SalaryPaymentListItemDto(
+                    r.GetGuid(0), r.GetGuid(1), r.GetGuid(2), r.GetString(3), r.GetString(4),
+                    r.GetString(5), r.GetString(6), r.GetDecimal(7), r.GetFieldValue<DateTimeOffset>(8)));
+            }
+        }
+
+        return new HrOverviewDto(contracts, leaveTypes, leaveRequests, incentives, runs, salaryPayments);
+    }
+
     public async Task<EmploymentContractDto> CreateContractAsync(CreateEmploymentContractRequest request, CancellationToken ct = default)
     {
         RequirePermission(PermissionCodes.HrManage);

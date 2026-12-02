@@ -22,6 +22,165 @@ public sealed class AccountingService(
     IBusinessClock clock,
     AesGcmFieldEncryptionService encryptionService) : IAccountingService
 {
+    public async Task<AccountingOverviewDto> GetOverviewAsync(Guid? branchId = null, CancellationToken ct = default)
+    {
+        if (!currentUser.IsAuthenticated)
+            throw new UnauthorizedDomainException("AUTH_REQUIRED", "Authentication required.");
+
+        if (!currentUser.HasPermission(PermissionCodes.FinanceLedgerPost) &&
+            !currentUser.HasPermission(PermissionCodes.FinanceCashClose) &&
+            !currentUser.HasPermission(PermissionCodes.FinanceApproveReversal) &&
+            !currentUser.HasPermission(PermissionCodes.FinanceArchiveView))
+        {
+            throw new ForbiddenDomainException("PERMISSION_DENIED", $"Missing permission: {PermissionCodes.FinanceLedgerPost}");
+        }
+
+        if (branchId.HasValue && !currentUser.CanAccessBranch(branchId.Value))
+            throw new DomainRuleException("NOT_FOUND", "Branch not found.", 404);
+
+        await using var conn = new NpgsqlConnection(dbContext.Database.GetConnectionString());
+        await conn.OpenAsync(ct);
+
+        var allowed = currentUser.AllowedBranchIds.ToArray();
+        var jeAllowed = allowed.Length > 0 ? "AND je.branch_id = ANY(@allowed)" : string.Empty;
+        var evAllowed = allowed.Length > 0 ? "AND ev.branch_id = ANY(@allowed)" : string.Empty;
+        var ccAllowed = allowed.Length > 0 ? "AND branch_id = ANY(@allowed)" : string.Empty;
+        var jlAllowed = allowed.Length > 0 ? "AND jl.branch_id = ANY(@allowed)" : string.Empty;
+
+        var years = new List<FinancialYearDto>();
+        await using (var cmd = new NpgsqlCommand("""
+            SELECT id, code, start_date, end_date, status
+              FROM finance.financial_years
+             WHERE institution_id = @inst
+             ORDER BY start_date DESC;
+            """, conn))
+        {
+            cmd.Parameters.AddWithValue("inst", currentUser.InstitutionId);
+            await using var r = await cmd.ExecuteReaderAsync(ct);
+            while (await r.ReadAsync(ct))
+                years.Add(new FinancialYearDto(r.GetGuid(0), r.GetString(1), r.GetFieldValue<DateOnly>(2), r.GetFieldValue<DateOnly>(3), r.GetString(4)));
+        }
+
+        var accounts = new List<AccountDto>();
+        await using (var cmd = new NpgsqlCommand("""
+            SELECT id, code, name_en, name_bn, account_type
+              FROM finance.accounts
+             WHERE institution_id = @inst AND is_active = TRUE
+             ORDER BY code ASC;
+            """, conn))
+        {
+            cmd.Parameters.AddWithValue("inst", currentUser.InstitutionId);
+            await using var r = await cmd.ExecuteReaderAsync(ct);
+            while (await r.ReadAsync(ct))
+                accounts.Add(new AccountDto(r.GetGuid(0), r.GetString(1), r.GetString(2), r.GetString(3), r.GetString(4)));
+        }
+
+        var journals = new List<JournalEntryListItemDto>();
+        await using (var cmd = new NpgsqlCommand($"""
+            SELECT je.id, je.branch_id, je.reference_code || '-' || LPAD(je.reference_serial::text, 6, '0'),
+                   je.business_date, je.source_type,
+                   COALESCE((SELECT SUM(jl.debit) FROM finance.journal_lines jl WHERE jl.journal_entry_id = je.id), 0),
+                   je.reversal_of_entry_id, je.posted_at
+              FROM finance.journal_entries je
+             WHERE je.institution_id = @inst
+               AND (CAST(@branch AS uuid) IS NULL OR je.branch_id = CAST(@branch AS uuid))
+               {jeAllowed}
+             ORDER BY je.posted_at DESC
+             LIMIT 50;
+            """, conn))
+        {
+            cmd.Parameters.AddWithValue("inst", currentUser.InstitutionId);
+            cmd.Parameters.Add(new NpgsqlParameter("branch", NpgsqlDbType.Uuid) { Value = (object?)branchId ?? DBNull.Value });
+            if (allowed.Length > 0)
+                cmd.Parameters.Add(new NpgsqlParameter("allowed", NpgsqlDbType.Array | NpgsqlDbType.Uuid) { Value = allowed });
+            await using var r = await cmd.ExecuteReaderAsync(ct);
+            while (await r.ReadAsync(ct))
+            {
+                journals.Add(new JournalEntryListItemDto(
+                    r.GetGuid(0), r.GetGuid(1), r.GetString(2), r.GetFieldValue<DateOnly>(3),
+                    r.GetString(4), r.GetDecimal(5), r.IsDBNull(6) ? null : r.GetGuid(6), r.GetFieldValue<DateTimeOffset>(7)));
+            }
+        }
+
+        var vouchers = new List<ExpenseVoucherListItemDto>();
+        await using (var cmd = new NpgsqlCommand($"""
+            SELECT ev.id, ev.branch_id, ev.expense_account_id, ea.code, ev.payment_account_id, pa.code,
+                   ev.amount_bdt, ev.description, ev.business_date, ev.status, ev.requested_by_user_id, ev.posted_journal_entry_id
+              FROM finance.expense_vouchers ev
+              JOIN finance.accounts ea ON ea.id = ev.expense_account_id
+              JOIN finance.accounts pa ON pa.id = ev.payment_account_id
+             WHERE ev.institution_id = @inst
+               AND (CAST(@branch AS uuid) IS NULL OR ev.branch_id = CAST(@branch AS uuid))
+               {evAllowed}
+             ORDER BY ev.created_at DESC
+             LIMIT 50;
+            """, conn))
+        {
+            cmd.Parameters.AddWithValue("inst", currentUser.InstitutionId);
+            cmd.Parameters.Add(new NpgsqlParameter("branch", NpgsqlDbType.Uuid) { Value = (object?)branchId ?? DBNull.Value });
+            if (allowed.Length > 0)
+                cmd.Parameters.Add(new NpgsqlParameter("allowed", NpgsqlDbType.Array | NpgsqlDbType.Uuid) { Value = allowed });
+            await using var r = await cmd.ExecuteReaderAsync(ct);
+            while (await r.ReadAsync(ct))
+            {
+                vouchers.Add(new ExpenseVoucherListItemDto(
+                    r.GetGuid(0), r.GetGuid(1), r.GetGuid(2), r.GetString(3), r.GetGuid(4), r.GetString(5),
+                    r.GetDecimal(6), r.GetString(7), r.GetFieldValue<DateOnly>(8), r.GetString(9),
+                    r.GetGuid(10), r.IsDBNull(11) ? null : r.GetGuid(11)));
+            }
+        }
+
+        var closes = new List<CashCloseDto>();
+        await using (var cmd = new NpgsqlCommand($"""
+            SELECT id, branch_id, business_date, expected_cash_bdt, counted_cash_bdt, variance_bdt, status
+              FROM finance.cash_closes
+             WHERE institution_id = @inst
+               AND (CAST(@branch AS uuid) IS NULL OR branch_id = CAST(@branch AS uuid))
+               {ccAllowed}
+             ORDER BY business_date DESC
+             LIMIT 30;
+            """, conn))
+        {
+            cmd.Parameters.AddWithValue("inst", currentUser.InstitutionId);
+            cmd.Parameters.Add(new NpgsqlParameter("branch", NpgsqlDbType.Uuid) { Value = (object?)branchId ?? DBNull.Value });
+            if (allowed.Length > 0)
+                cmd.Parameters.Add(new NpgsqlParameter("allowed", NpgsqlDbType.Array | NpgsqlDbType.Uuid) { Value = allowed });
+            await using var r = await cmd.ExecuteReaderAsync(ct);
+            while (await r.ReadAsync(ct))
+            {
+                closes.Add(new CashCloseDto(
+                    r.GetGuid(0), r.GetGuid(1), r.GetFieldValue<DateOnly>(2),
+                    r.GetDecimal(3), r.GetDecimal(4), r.GetDecimal(5), r.GetString(6), 0));
+            }
+        }
+
+        var tb = new List<TrialBalanceLineDto>();
+        await using (var cmd = new NpgsqlCommand($"""
+            SELECT a.code, a.name_en, a.account_type,
+                   COALESCE(SUM(jl.debit), 0), COALESCE(SUM(jl.credit), 0)
+              FROM finance.accounts a
+              LEFT JOIN finance.journal_lines jl
+                     ON jl.account_id = a.id
+                    AND (CAST(@branch AS uuid) IS NULL OR jl.branch_id = CAST(@branch AS uuid))
+                    {jlAllowed}
+             WHERE a.institution_id = @inst
+             GROUP BY a.code, a.name_en, a.account_type
+            HAVING COALESCE(SUM(jl.debit), 0) > 0 OR COALESCE(SUM(jl.credit), 0) > 0
+             ORDER BY a.code ASC;
+            """, conn))
+        {
+            cmd.Parameters.AddWithValue("inst", currentUser.InstitutionId);
+            cmd.Parameters.Add(new NpgsqlParameter("branch", NpgsqlDbType.Uuid) { Value = (object?)branchId ?? DBNull.Value });
+            if (allowed.Length > 0)
+                cmd.Parameters.Add(new NpgsqlParameter("allowed", NpgsqlDbType.Array | NpgsqlDbType.Uuid) { Value = allowed });
+            await using var r = await cmd.ExecuteReaderAsync(ct);
+            while (await r.ReadAsync(ct))
+                tb.Add(new TrialBalanceLineDto(r.GetString(0), r.GetString(1), r.GetString(2), r.GetDecimal(3), r.GetDecimal(4)));
+        }
+
+        return new AccountingOverviewDto(years, accounts, journals, vouchers, closes, tb);
+    }
+
     public async Task<FinancialYearDto> CreateFinancialYearAsync(CreateFinancialYearRequest request, CancellationToken ct = default)
     {
         RequirePermission(PermissionCodes.FinanceLedgerPost);

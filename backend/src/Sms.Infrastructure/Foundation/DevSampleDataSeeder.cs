@@ -206,7 +206,10 @@ public sealed class DevSampleDataSeeder(
             VALUES
                 (@cashId, @inst, '1100', 'Cash at Bank', 'ব্যাংক ও নগদ', 'Asset'),
                 (@incId, @inst, '4100', 'Tuition Fee Income', 'টিউশন ফি আয়', 'Income'),
-                (@expId, @inst, '5100', 'Staff & Campus Expense', 'বেতন ও ক্যাম্পাস ব্যয়', 'Expense')
+                (@expId, @inst, '5100', 'Staff & Campus Expense', 'বেতন ও ক্যাম্পাস ব্যয়', 'Expense'),
+                (gen_random_uuid(), @inst, '1010', 'Cash in Hand', 'নগদ তহবিল', 'Asset'),
+                (gen_random_uuid(), @inst, '4010', 'Tuition Revenue', 'টিউশন ফি রাজস্ব', 'Income'),
+                (gen_random_uuid(), @inst, '5010', 'Salary Expense', 'বেতন ব্যয়', 'Expense')
             ON CONFLICT (institution_id, code) DO NOTHING;
 
             INSERT INTO finance.journal_entries (id, institution_id, branch_id, reference_code, reference_serial, source_type, source_id, business_date, status, posted_by)

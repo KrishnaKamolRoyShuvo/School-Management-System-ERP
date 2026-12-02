@@ -4,6 +4,7 @@ namespace Sms.Application.Hr;
 
 public interface IHrPayrollService
 {
+    Task<HrOverviewDto> GetOverviewAsync(Guid? branchId = null, CancellationToken ct = default);
     Task<EmploymentContractDto> CreateContractAsync(CreateEmploymentContractRequest request, CancellationToken ct = default);
     Task<LeaveTypeDto> CreateLeaveTypeAsync(CreateLeaveTypeRequest request, CancellationToken ct = default);
     Task<LeaveBalanceDto> AllocateLeaveBalanceAsync(AllocateLeaveBalanceRequest request, CancellationToken ct = default);

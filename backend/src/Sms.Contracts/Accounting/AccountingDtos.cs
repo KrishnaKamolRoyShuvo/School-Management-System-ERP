@@ -82,3 +82,35 @@ public sealed record TrialBalanceLineDto(
     string AccountType,
     decimal TotalDebit,
     decimal TotalCredit);
+
+public sealed record JournalEntryListItemDto(
+    Guid EntryId,
+    Guid BranchId,
+    string ReferenceNumber,
+    DateOnly BusinessDate,
+    string SourceType,
+    decimal TotalAmount,
+    Guid? ReversalOfEntryId,
+    DateTimeOffset PostedAtUtc);
+
+public sealed record ExpenseVoucherListItemDto(
+    Guid VoucherId,
+    Guid BranchId,
+    Guid ExpenseAccountId,
+    string ExpenseAccountCode,
+    Guid PaymentAccountId,
+    string PaymentAccountCode,
+    decimal AmountBdt,
+    string Description,
+    DateOnly BusinessDate,
+    string Status,
+    Guid RequestedByUserId,
+    Guid? PostedJournalEntryId);
+
+public sealed record AccountingOverviewDto(
+    IReadOnlyList<FinancialYearDto> FinancialYears,
+    IReadOnlyList<AccountDto> Accounts,
+    IReadOnlyList<JournalEntryListItemDto> RecentJournals,
+    IReadOnlyList<ExpenseVoucherListItemDto> ExpenseVouchers,
+    IReadOnlyList<CashCloseDto> CashCloses,
+    IReadOnlyList<TrialBalanceLineDto> TrialBalance);

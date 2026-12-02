@@ -173,3 +173,72 @@ public sealed record BulkPayrollResultDto(
     int SkippedCashCount,
     decimal TotalDisbursedBdt,
     IReadOnlyList<SalaryPaymentDto> Payments);
+
+public sealed record ContractListItemDto(
+    Guid ContractId,
+    Guid BranchId,
+    Guid EmployeeId,
+    string EmployeeCode,
+    string EmployeeNameEn,
+    DateOnly EffectiveFrom,
+    decimal BasicSalaryBdt,
+    decimal HouseRentBdt,
+    decimal MedicalAllowanceBdt,
+    decimal ProvidentFundBdt,
+    string DefaultPayoutMethod,
+    string PayoutChannel,
+    string PayoutAccountMasked,
+    string Status);
+
+public sealed record LeaveRequestListItemDto(
+    Guid Id,
+    Guid BranchId,
+    Guid EmployeeId,
+    string EmployeeCode,
+    string EmployeeNameEn,
+    Guid LeaveTypeId,
+    string LeaveTypeNameEn,
+    DateOnly FromDate,
+    DateOnly ToDate,
+    decimal TotalDays,
+    string Reason,
+    string Status);
+
+public sealed record IncentiveListItemDto(
+    Guid Id,
+    Guid BranchId,
+    Guid EmployeeId,
+    string EmployeeCode,
+    string EmployeeNameEn,
+    string IncentiveType,
+    string Description,
+    decimal AmountBdt,
+    string Status);
+
+public sealed record PayrollRunSummaryDto(
+    Guid Id,
+    Guid BranchId,
+    int PayrollYear,
+    int PayrollMonth,
+    string Status,
+    Guid? BulkRequestedByUserId,
+    IReadOnlyList<PayrollItemDto> Items);
+
+public sealed record SalaryPaymentListItemDto(
+    Guid PaymentId,
+    Guid PayrollItemId,
+    Guid EmployeeId,
+    string EmployeeCode,
+    string EmployeeNameEn,
+    string PaymentMethod,
+    string ProviderCode,
+    decimal NetDisbursedBdt,
+    DateTimeOffset PaidAtUtc);
+
+public sealed record HrOverviewDto(
+    IReadOnlyList<ContractListItemDto> Contracts,
+    IReadOnlyList<LeaveTypeDto> LeaveTypes,
+    IReadOnlyList<LeaveRequestListItemDto> LeaveRequests,
+    IReadOnlyList<IncentiveListItemDto> Incentives,
+    IReadOnlyList<PayrollRunSummaryDto> PayrollRuns,
+    IReadOnlyList<SalaryPaymentListItemDto> SalaryPayments);

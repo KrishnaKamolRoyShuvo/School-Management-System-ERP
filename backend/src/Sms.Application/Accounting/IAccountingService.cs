@@ -4,6 +4,7 @@ namespace Sms.Application.Accounting;
 
 public interface IAccountingService
 {
+    Task<AccountingOverviewDto> GetOverviewAsync(Guid? branchId = null, CancellationToken ct = default);
     Task<FinancialYearDto> CreateFinancialYearAsync(CreateFinancialYearRequest request, CancellationToken ct = default);
     Task<FinancialYearDto> CloseFinancialYearAsync(Guid financialYearId, CancellationToken ct = default);
     Task<AccountDto> CreateAccountAsync(CreateAccountRequest request, CancellationToken ct = default);

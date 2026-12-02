@@ -1030,6 +1030,237 @@ export interface TimetableOverviewDto {
   substitutes: SubstituteListItemDto[];
 }
 
+export interface FinancialYearDto {
+  financialYearId: string;
+  code: string;
+  startDate: string;
+  endDate: string;
+  status: string;
+}
+
+export interface AccountDto {
+  accountId: string;
+  code: string;
+  nameEn: string;
+  nameBn: string;
+  accountType: string;
+}
+
+export interface JournalEntryListItemDto {
+  entryId: string;
+  branchId: string;
+  referenceNumber: string;
+  businessDate: string;
+  sourceType: string;
+  totalAmount: number;
+  reversalOfEntryId?: string | null;
+  postedAtUtc: string;
+}
+
+export interface ExpenseVoucherListItemDto {
+  voucherId: string;
+  branchId: string;
+  expenseAccountId: string;
+  expenseAccountCode: string;
+  paymentAccountId: string;
+  paymentAccountCode: string;
+  amountBdt: number;
+  description: string;
+  businessDate: string;
+  status: string;
+  requestedByUserId: string;
+  postedJournalEntryId?: string | null;
+}
+
+export interface CashCloseDto {
+  cashCloseId: string;
+  branchId: string;
+  businessDate: string;
+  expectedCashBdt: number;
+  countedCashBdt: number;
+  varianceBdt: number;
+  status: string;
+  alertJobsEnqueued: number;
+}
+
+export interface AccountingOverviewDto {
+  financialYears: FinancialYearDto[];
+  accounts: AccountDto[];
+  recentJournals: JournalEntryListItemDto[];
+  expenseVouchers: ExpenseVoucherListItemDto[];
+  cashCloses: CashCloseDto[];
+  trialBalance: TrialBalanceLineDto[];
+}
+
+export interface FeeFormTemplateDto {
+  formId: string;
+  code: string;
+  titleEn: string;
+  titleBn: string;
+  feeType: string;
+  status: string;
+}
+
+export interface FeeScheduleListItemDto {
+  scheduleId: string;
+  branchId: string;
+  enrollmentId: string;
+  studentId: string;
+  studentCode: string;
+  studentNameEn: string;
+  cohortCode: string;
+  feeType: string;
+  billingYearMonth?: string | null;
+  netAmountBdt: number;
+  paidAmountBdt: number;
+  status: string;
+  paidReceiptNumber?: string | null;
+}
+
+export interface FeePaymentListItemDto {
+  paymentId: string;
+  branchId: string;
+  studentId: string;
+  studentCode: string;
+  studentNameEn: string;
+  receiptNumber: string;
+  paymentChannel: string;
+  totalPaidBdt: number;
+  advanceCreditBdt: number;
+  paidAtUtc: string;
+}
+
+export interface DoublePaymentCaseDto {
+  caseId: string;
+  studentId: string;
+  originalReceiptNumber: string;
+  overpaymentAmountBdt: number;
+  resolutionMode: string;
+  status: string;
+}
+
+export interface FeesOverviewDto {
+  formTemplates: FeeFormTemplateDto[];
+  schedules: FeeScheduleListItemDto[];
+  payments: FeePaymentListItemDto[];
+  doublePaymentCases: DoublePaymentCaseDto[];
+}
+
+export interface FeeCheckoutResultDto {
+  paymentId: string;
+  receiptNumber: string;
+  totalPaidBdt: number;
+  advanceCreditBdt: number;
+  journalEntryId: string;
+  isIdempotentReplay: boolean;
+}
+
+export interface DoublePaymentResolutionDto {
+  caseId: string;
+  resolutionMode: string;
+  status: string;
+  oneTimeFourDigitCode?: string | null;
+  noticeMessage?: string | null;
+}
+
+export interface ContractListItemDto {
+  contractId: string;
+  branchId: string;
+  employeeId: string;
+  employeeCode: string;
+  employeeNameEn: string;
+  effectiveFrom: string;
+  basicSalaryBdt: number;
+  houseRentBdt: number;
+  medicalAllowanceBdt: number;
+  providentFundBdt: number;
+  defaultPayoutMethod: string;
+  payoutChannel: string;
+  payoutAccountMasked: string;
+  status: string;
+}
+
+export interface LeaveTypeDto {
+  id: string;
+  code: string;
+  nameEn: string;
+  nameBn: string;
+  annualQuotaDays: number;
+  isPaid: boolean;
+}
+
+export interface LeaveRequestListItemDto {
+  id: string;
+  branchId: string;
+  employeeId: string;
+  employeeCode: string;
+  employeeNameEn: string;
+  leaveTypeId: string;
+  leaveTypeNameEn: string;
+  fromDate: string;
+  toDate: string;
+  totalDays: number;
+  reason: string;
+  status: string;
+}
+
+export interface IncentiveListItemDto {
+  id: string;
+  branchId: string;
+  employeeId: string;
+  employeeCode: string;
+  employeeNameEn: string;
+  incentiveType: string;
+  description: string;
+  amountBdt: number;
+  status: string;
+}
+
+export interface PayrollItemDto {
+  id: string;
+  employeeId: string;
+  workedDays: number;
+  totalMonthDays: number;
+  fixedSalaryBdt: number;
+  allowancesBdt: number;
+  deductionsBdt: number;
+  incentivesTotalBdt: number;
+  netPayableBdt: number;
+  payoutMethod: string;
+  status: string;
+}
+
+export interface PayrollRunSummaryDto {
+  id: string;
+  branchId: string;
+  payrollYear: number;
+  payrollMonth: number;
+  status: string;
+  bulkRequestedByUserId?: string | null;
+  items: PayrollItemDto[];
+}
+
+export interface SalaryPaymentListItemDto {
+  paymentId: string;
+  payrollItemId: string;
+  employeeId: string;
+  employeeCode: string;
+  employeeNameEn: string;
+  paymentMethod: string;
+  providerCode: string;
+  netDisbursedBdt: number;
+  paidAtUtc: string;
+}
+
+export interface HrOverviewDto {
+  contracts: ContractListItemDto[];
+  leaveTypes: LeaveTypeDto[];
+  leaveRequests: LeaveRequestListItemDto[];
+  incentives: IncentiveListItemDto[];
+  payrollRuns: PayrollRunSummaryDto[];
+  salaryPayments: SalaryPaymentListItemDto[];
+}
+
 export const erpApi = {
   getBootstrapStatus: (base?: string) => apiJson<BootstrapStatusResponse>('/api/v1/bootstrap/status', undefined, base),
   bootstrap: (payload: BootstrapSetupRequest, base?: string) =>
@@ -1647,5 +1878,264 @@ export const erpApi = {
     apiJson<SubstituteListItemDto>('/api/v1/timetable/substitutes', {
       method: 'POST',
       body: JSON.stringify(payload),
+    }, base),
+  getAccountingOverview: (branchId?: string, base?: string) =>
+    apiJson<AccountingOverviewDto>(
+      `/api/v1/accounting/overview${branchId ? `?branchId=${encodeURIComponent(branchId)}` : ''}`,
+      undefined,
+      base,
+    ),
+  createFinancialYear: (payload: { code: string; startDate: string; endDate: string }, base?: string) =>
+    apiJson<FinancialYearDto>('/api/v1/accounting/financial-years', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }, base),
+  closeFinancialYear: (financialYearId: string, base?: string) =>
+    apiJson<FinancialYearDto>(`/api/v1/accounting/financial-years/${encodeURIComponent(financialYearId)}/close`, { method: 'POST' }, base),
+  createAccount: (payload: { code: string; nameEn: string; nameBn: string; accountType: string }, base?: string) =>
+    apiJson<AccountDto>('/api/v1/accounting/accounts', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }, base),
+  postJournalEntry: (
+    payload: {
+      branchId: string;
+      wingId?: string | null;
+      sourceType: string;
+      sourceId: string;
+      businessDate?: string | null;
+      isSimulated: boolean;
+      lines: Array<{ accountId: string; debit: number; credit: number }>;
+    },
+    base?: string,
+  ) =>
+    apiJson<JournalEntryListItemDto>('/api/v1/accounting/journals', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }, base),
+  closeCashDay: (
+    payload: { branchId: string; businessDate: string; countedCashBdt: number; notes?: string | null },
+    base?: string,
+  ) =>
+    apiJson<CashCloseDto>('/api/v1/accounting/cash-close', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }, base),
+  createExpenseVoucher: (
+    payload: {
+      branchId: string;
+      expenseAccountId: string;
+      paymentAccountId: string;
+      amountBdt: number;
+      description: string;
+      businessDate?: string | null;
+    },
+    base?: string,
+  ) =>
+    apiJson<ExpenseVoucherListItemDto>('/api/v1/accounting/expenses', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }, base),
+  approveExpenseVoucher: (voucherId: string, approve: boolean, base?: string) =>
+    apiJson<ExpenseVoucherListItemDto>(
+      `/api/v1/accounting/expenses/${encodeURIComponent(voucherId)}/approve?approve=${approve}`,
+      { method: 'POST' },
+      base,
+    ),
+  getFeesOverview: (branchId?: string, base?: string) =>
+    apiJson<FeesOverviewDto>(
+      `/api/v1/fees/overview${branchId ? `?branchId=${encodeURIComponent(branchId)}` : ''}`,
+      undefined,
+      base,
+    ),
+  createFeeFormTemplate: (
+    payload: {
+      branchId: string;
+      wingId: string;
+      code: string;
+      titleEn: string;
+      titleBn: string;
+      feeType: string;
+      coaAccountId: string;
+      minAmountBdt: number;
+      maxAmountBdt: number;
+      validFrom: string;
+      validTo: string;
+      fields: Array<{ key: string; labelEn: string; labelBn: string; fieldType: string; required: boolean; options?: string[] | null }>;
+    },
+    base?: string,
+  ) =>
+    apiJson<FeeFormTemplateDto>('/api/v1/fees/forms', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }, base),
+  generateStudentFeeSchedule: (
+    payload: {
+      branchId: string;
+      enrollmentId: string;
+      cohortCode: string;
+      sessionYear: number;
+      sessionStartMonth: number;
+      sessionEndMonth: number;
+      admissionMonth: number;
+      midYearBillingMode: string;
+      admissionFeeBdt: number;
+      monthlyTuitionBdt: number;
+    },
+    base?: string,
+  ) =>
+    apiJson<unknown[]>('/api/v1/fees/schedules/generate', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }, base),
+  checkoutFees: (
+    payload: {
+      branchId: string;
+      studentId: string;
+      enrollmentId: string;
+      idempotencyKey: string;
+      paymentChannel: string;
+      scheduleIds: string[];
+      advanceTopUpBdt: number;
+      isSimulated: boolean;
+    },
+    base?: string,
+  ) =>
+    apiJson<FeeCheckoutResultDto>('/api/v1/fees/checkout', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }, base),
+  createDoublePaymentCase: (
+    payload: {
+      branchId: string;
+      studentId: string;
+      enrollmentId: string;
+      originalReceiptNumber: string;
+      overpaymentAmountBdt: number;
+    },
+    base?: string,
+  ) =>
+    apiJson<DoublePaymentCaseDto>('/api/v1/fees/double-payments', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }, base),
+  resolveDoublePayment: (caseId: string, payload: { resolutionMode: string; isBranchOffline: boolean }, base?: string) =>
+    apiJson<DoublePaymentResolutionDto>(`/api/v1/fees/double-payments/${encodeURIComponent(caseId)}/resolve`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }, base),
+  verifyOfflineCashback: (caseId: string, fourDigitCode: string, base?: string) =>
+    apiJson<DoublePaymentResolutionDto>(`/api/v1/fees/double-payments/${encodeURIComponent(caseId)}/verify-cashback`, {
+      method: 'POST',
+      body: JSON.stringify({ fourDigitCode }),
+    }, base),
+  getHrOverview: (branchId?: string, base?: string) =>
+    apiJson<HrOverviewDto>(
+      `/api/v1/hr/overview${branchId ? `?branchId=${encodeURIComponent(branchId)}` : ''}`,
+      undefined,
+      base,
+    ),
+  createEmploymentContract: (
+    payload: {
+      branchId: string;
+      employeeId: string;
+      effectiveFrom: string;
+      basicSalaryBdt: number;
+      mpoShareBdt: number;
+      institutionalShareBdt: number;
+      houseRentBdt: number;
+      medicalAllowanceBdt: number;
+      providentFundBdt: number;
+      loanInstallmentBdt: number;
+      defaultPayoutMethod: string;
+      payoutChannel: string;
+      payoutAccountNumber?: string | null;
+    },
+    base?: string,
+  ) =>
+    apiJson<unknown>('/api/v1/hr/contracts', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }, base),
+  createLeaveType: (
+    payload: { code: string; nameEn: string; nameBn: string; annualQuotaDays: number; isPaid: boolean },
+    base?: string,
+  ) =>
+    apiJson<LeaveTypeDto>('/api/v1/hr/leave-types', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }, base),
+  allocateLeaveBalance: (
+    payload: { employeeId: string; leaveTypeId: string; yearNumber: number; allocatedDays: number },
+    base?: string,
+  ) =>
+    apiJson<unknown>('/api/v1/hr/leave-balances', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }, base),
+  createLeaveRequest: (
+    payload: {
+      branchId: string;
+      employeeId: string;
+      leaveTypeId: string;
+      fromDate: string;
+      toDate: string;
+      totalDays: number;
+      reason: string;
+    },
+    base?: string,
+  ) =>
+    apiJson<unknown>('/api/v1/hr/leaves', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }, base),
+  decideLeaveRequest: (leaveRequestId: string, approve: boolean, base?: string) =>
+    apiJson<unknown>(`/api/v1/hr/leaves/${encodeURIComponent(leaveRequestId)}/decision`, {
+      method: 'POST',
+      body: JSON.stringify({ approve }),
+    }, base),
+  setEmployeePayoutPin: (employeeId: string, pin: string, base?: string) =>
+    apiJson<unknown>(`/api/v1/hr/employees/${encodeURIComponent(employeeId)}/payout-pin`, {
+      method: 'POST',
+      body: JSON.stringify({ pin }),
+    }, base),
+  createIncentive: (
+    payload: { branchId: string; employeeId: string; incentiveType: string; description: string; amountBdt: number },
+    base?: string,
+  ) =>
+    apiJson<IncentiveListItemDto>('/api/v1/hr/incentives', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }, base),
+  createPayrollRun: (
+    payload: {
+      branchId: string;
+      payrollYear: number;
+      payrollMonth: number;
+      totalMonthDays: number;
+      employees: Array<{
+        employeeId: string;
+        workedDays: number;
+        extraClassAllowanceBdt: number;
+        latePenaltyDeductionBdt: number;
+      }>;
+    },
+    base?: string,
+  ) =>
+    apiJson<PayrollRunSummaryDto>('/api/v1/hr/payroll-runs', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }, base),
+  approvePayrollRun: (runId: string, base?: string) =>
+    apiJson<PayrollRunSummaryDto>(`/api/v1/hr/payroll-runs/${encodeURIComponent(runId)}/approve`, { method: 'POST' }, base),
+  paySalaryCash: (itemId: string, employeePin: string, idempotencyKey?: string, base?: string) =>
+    apiJson<unknown>(`/api/v1/hr/payroll-items/${encodeURIComponent(itemId)}/pay-cash`, {
+      method: 'POST',
+      body: JSON.stringify({ employeePin, idempotencyKey: idempotencyKey ?? null }),
+    }, base),
+  paySalaryDigital: (itemId: string, providerCode: string, idempotencyKey?: string, base?: string) =>
+    apiJson<unknown>(`/api/v1/hr/payroll-items/${encodeURIComponent(itemId)}/pay-digital`, {
+      method: 'POST',
+      body: JSON.stringify({ providerCode, idempotencyKey: idempotencyKey ?? null }),
     }, base),
 };
