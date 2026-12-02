@@ -8,6 +8,10 @@ namespace Sms.Api.Controllers;
 [Route("api/v1/timetable")]
 public sealed class TimetableController(ITimetableService timetableService) : ControllerBase
 {
+    [HttpGet("overview")]
+    public async Task<ActionResult<TimetableOverviewDto>> GetOverview([FromQuery] Guid? branchId, CancellationToken ct)
+        => Ok(await timetableService.GetOverviewAsync(branchId, ct));
+
     [HttpPost("holidays")]
     public async Task<ActionResult<SchoolHolidayDto>> CreateHoliday(
         [FromBody] CreateSchoolHolidayRequest request,

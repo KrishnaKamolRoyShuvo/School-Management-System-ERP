@@ -88,3 +88,39 @@ public sealed record SubstituteAssignmentDto(
     DateOnly SubstituteDate,
     Guid SubstituteEmployeeId,
     string Reason);
+
+public sealed record TimetableSlotDetailDto(
+    Guid SlotId,
+    Guid BranchId,
+    Guid AcademicSessionId,
+    int DayOfWeek,
+    Guid PeriodId,
+    int PeriodNumber,
+    string PeriodLabel,
+    TimeOnly StartTime,
+    TimeOnly EndTime,
+    Guid SectionId,
+    string SectionName,
+    string ClassNameEn,
+    Guid SubjectId,
+    string SubjectCode,
+    Guid TeacherEmployeeId,
+    string TeacherNameEn,
+    Guid RoomId,
+    string RoomCode,
+    int RevisionNo);
+
+public sealed record SubstituteListItemDto(
+    Guid SubstituteAssignmentId,
+    Guid TimetableSlotId,
+    DateOnly SubstituteDate,
+    Guid SubstituteEmployeeId,
+    string SubstituteNameEn,
+    string Reason);
+
+public sealed record TimetableOverviewDto(
+    IReadOnlyList<SchoolHolidayDto> Holidays,
+    IReadOnlyList<ShiftPeriodDto> ShiftPeriods,
+    IReadOnlyList<ClassroomDto> Classrooms,
+    IReadOnlyList<TimetableSlotDetailDto> Slots,
+    IReadOnlyList<SubstituteListItemDto> Substitutes);

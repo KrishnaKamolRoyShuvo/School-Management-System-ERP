@@ -77,7 +77,7 @@ jobs:
       - name: Run Live Playwright API Contract, 16-Viewport Layout & WCAG 2.1 AA Suite
         run: |
           set -euo pipefail
-          ASPNETCORE_ENVIRONMENT="Testing" \
+          ASPNETCORE_ENVIRONMENT="Development" \
           DATABASE_URL="Host=localhost;Port=5432;Database=sms_erp_dev;Username=sms_user;Password=sms_dev_password_change_me" \
           BRANCH_CODE="DHKU" NODE_TYPE="hybrid" \
           dotnet run --project backend/src/Sms.Api --configuration Release --no-build --urls http://127.0.0.1:8080 > /tmp/api.log 2>&1 &

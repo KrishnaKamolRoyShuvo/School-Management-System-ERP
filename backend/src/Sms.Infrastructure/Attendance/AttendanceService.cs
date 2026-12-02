@@ -20,6 +20,152 @@ public sealed class AttendanceService(
     INodeConfiguration nodeConfig,
     AesGcmFieldEncryptionService encryptionService) : IAttendanceService
 {
+    public async Task<AttendanceOverviewDto> GetOverviewAsync(Guid? branchId = null, CancellationToken ct = default)
+    {
+        if (!currentUser.IsAuthenticated)
+            throw new UnauthorizedDomainException("AUTH_REQUIRED", "Authentication required.");
+
+        if (!currentUser.HasPermission(PermissionCodes.AttendanceMark) &&
+            !currentUser.HasPermission(PermissionCodes.AttendanceApproveCorrection) &&
+            !currentUser.HasPermission(PermissionCodes.AttendanceStaffManage))
+        {
+            throw new ForbiddenDomainException("PERMISSION_DENIED", $"Missing permission: {PermissionCodes.AttendanceMark}");
+        }
+
+        if (branchId.HasValue && !currentUser.CanAccessBranch(branchId.Value))
+            throw new DomainRuleException("NOT_FOUND", "Branch not found.", 404);
+
+        await using var conn = new NpgsqlConnection(dbContext.Database.GetConnectionString());
+        await conn.OpenAsync(ct);
+
+        var allowed = currentUser.AllowedBranchIds.ToArray();
+        var sessAllowed = allowed.Length > 0 ? "AND s.branch_id = ANY(@allowed)" : string.Empty;
+        var corrAllowed = allowed.Length > 0 ? "AND c.branch_id = ANY(@allowed)" : string.Empty;
+        var staffAllowed = allowed.Length > 0 ? "AND sa.branch_id = ANY(@allowed)" : string.Empty;
+
+        var sessions = new List<AttendanceSessionSummaryDto>();
+        await using (var cmd = new NpgsqlCommand($"""
+            SELECT s.id, s.branch_id, s.section_id, sec.name, cls.name_en, acs.code,
+                   s.subject_id, sub.code, s.attendance_date, s.mode,
+                   COUNT(*) FILTER (WHERE r.status = 'Present')::int,
+                   COUNT(*) FILTER (WHERE r.status = 'Late')::int,
+                   COUNT(*) FILTER (WHERE r.status = 'Absent')::int,
+                   COUNT(*) FILTER (WHERE r.status = 'Excused')::int
+              FROM attendance.student_attendance_sessions s
+              JOIN academics.sections sec ON sec.id = s.section_id
+              JOIN academics.academic_classes cls ON cls.id = sec.class_id
+              JOIN academics.academic_sessions acs ON acs.id = s.academic_session_id
+              LEFT JOIN academics.subjects sub ON sub.id = s.subject_id
+              LEFT JOIN attendance.student_attendance_records r ON r.session_id = s.id
+             WHERE s.institution_id = @inst
+               AND (CAST(@branch AS uuid) IS NULL OR s.branch_id = CAST(@branch AS uuid))
+               {sessAllowed}
+             GROUP BY s.id, s.branch_id, s.section_id, sec.name, cls.name_en, acs.code, s.subject_id, sub.code, s.attendance_date, s.mode, s.created_at
+             ORDER BY s.attendance_date DESC, s.created_at DESC
+             LIMIT 50;
+            """, conn))
+        {
+            cmd.Parameters.AddWithValue("inst", currentUser.InstitutionId);
+            cmd.Parameters.Add(new NpgsqlParameter("branch", NpgsqlDbType.Uuid) { Value = (object?)branchId ?? DBNull.Value });
+            if (allowed.Length > 0)
+                cmd.Parameters.Add(new NpgsqlParameter("allowed", NpgsqlDbType.Array | NpgsqlDbType.Uuid) { Value = allowed });
+            await using var r = await cmd.ExecuteReaderAsync(ct);
+            while (await r.ReadAsync(ct))
+            {
+                sessions.Add(new AttendanceSessionSummaryDto(
+                    r.GetGuid(0), r.GetGuid(1), r.GetGuid(2), r.GetString(3), r.GetString(4), r.GetString(5),
+                    r.IsDBNull(6) ? null : r.GetGuid(6), r.IsDBNull(7) ? null : r.GetString(7),
+                    r.GetFieldValue<DateOnly>(8), r.GetString(9),
+                    r.GetInt32(10), r.GetInt32(11), r.GetInt32(12), r.GetInt32(13)));
+            }
+        }
+
+        var records = new List<AttendanceRecordListItemDto>();
+        await using (var cmd = new NpgsqlCommand($"""
+            SELECT r.id, r.session_id, s.attendance_date, r.student_id, st.student_code,
+                   p.name_en, p.name_bn, r.status, r.original_status, r.remarks
+              FROM attendance.student_attendance_records r
+              JOIN attendance.student_attendance_sessions s ON s.id = r.session_id
+              JOIN people.students st ON st.id = r.student_id
+              JOIN people.persons p ON p.id = st.person_id
+             WHERE s.institution_id = @inst
+               AND (CAST(@branch AS uuid) IS NULL OR s.branch_id = CAST(@branch AS uuid))
+               {sessAllowed}
+             ORDER BY s.attendance_date DESC, r.marked_at DESC
+             LIMIT 100;
+            """, conn))
+        {
+            cmd.Parameters.AddWithValue("inst", currentUser.InstitutionId);
+            cmd.Parameters.Add(new NpgsqlParameter("branch", NpgsqlDbType.Uuid) { Value = (object?)branchId ?? DBNull.Value });
+            if (allowed.Length > 0)
+                cmd.Parameters.Add(new NpgsqlParameter("allowed", NpgsqlDbType.Array | NpgsqlDbType.Uuid) { Value = allowed });
+            await using var r = await cmd.ExecuteReaderAsync(ct);
+            while (await r.ReadAsync(ct))
+            {
+                records.Add(new AttendanceRecordListItemDto(
+                    r.GetGuid(0), r.GetGuid(1), r.GetFieldValue<DateOnly>(2), r.GetGuid(3), r.GetString(4),
+                    r.GetString(5), r.GetString(6), r.GetString(7), r.GetString(8),
+                    r.IsDBNull(9) ? null : r.GetString(9)));
+            }
+        }
+
+        var corrections = new List<AttendanceCorrectionListItemDto>();
+        await using (var cmd = new NpgsqlCommand($"""
+            SELECT c.id, c.attendance_record_id, c.student_id, st.student_code, p.name_en,
+                   c.original_status, c.requested_status, c.status, c.reason, c.requested_by_user_id, c.review_note
+              FROM attendance.correction_requests c
+              JOIN people.students st ON st.id = c.student_id
+              JOIN people.persons p ON p.id = st.person_id
+             WHERE c.institution_id = @inst
+               AND (CAST(@branch AS uuid) IS NULL OR c.branch_id = CAST(@branch AS uuid))
+               {corrAllowed}
+             ORDER BY c.requested_at DESC
+             LIMIT 50;
+            """, conn))
+        {
+            cmd.Parameters.AddWithValue("inst", currentUser.InstitutionId);
+            cmd.Parameters.Add(new NpgsqlParameter("branch", NpgsqlDbType.Uuid) { Value = (object?)branchId ?? DBNull.Value });
+            if (allowed.Length > 0)
+                cmd.Parameters.Add(new NpgsqlParameter("allowed", NpgsqlDbType.Array | NpgsqlDbType.Uuid) { Value = allowed });
+            await using var r = await cmd.ExecuteReaderAsync(ct);
+            while (await r.ReadAsync(ct))
+            {
+                corrections.Add(new AttendanceCorrectionListItemDto(
+                    r.GetGuid(0), r.GetGuid(1), r.GetGuid(2), r.GetString(3), r.GetString(4),
+                    r.GetString(5), r.GetString(6), r.GetString(7), r.GetString(8),
+                    r.GetGuid(9), r.IsDBNull(10) ? null : r.GetString(10)));
+            }
+        }
+
+        var staff = new List<StaffAttendanceListItemDto>();
+        await using (var cmd = new NpgsqlCommand($"""
+            SELECT sa.id, sa.employee_id, e.employee_code, p.name_en, sa.attendance_date, sa.status, sa.remarks
+              FROM attendance.staff_attendance_records sa
+              JOIN people.employees e ON e.id = sa.employee_id
+              JOIN people.persons p ON p.id = e.person_id
+             WHERE sa.institution_id = @inst
+               AND (CAST(@branch AS uuid) IS NULL OR sa.branch_id = CAST(@branch AS uuid))
+               {staffAllowed}
+             ORDER BY sa.attendance_date DESC, sa.created_at DESC
+             LIMIT 50;
+            """, conn))
+        {
+            cmd.Parameters.AddWithValue("inst", currentUser.InstitutionId);
+            cmd.Parameters.Add(new NpgsqlParameter("branch", NpgsqlDbType.Uuid) { Value = (object?)branchId ?? DBNull.Value });
+            if (allowed.Length > 0)
+                cmd.Parameters.Add(new NpgsqlParameter("allowed", NpgsqlDbType.Array | NpgsqlDbType.Uuid) { Value = allowed });
+            await using var r = await cmd.ExecuteReaderAsync(ct);
+            while (await r.ReadAsync(ct))
+            {
+                staff.Add(new StaffAttendanceListItemDto(
+                    r.GetGuid(0), r.GetGuid(1), r.GetString(2), r.GetString(3),
+                    r.GetFieldValue<DateOnly>(4), r.GetString(5), r.IsDBNull(6) ? null : r.GetString(6)));
+            }
+        }
+
+        return new AttendanceOverviewDto(sessions, records, corrections, staff);
+    }
+
     public async Task<TeacherAssignmentDto> AssignTeacherAsync(AssignTeacherRequest request, CancellationToken ct = default)
     {
         RequirePermission(PermissionCodes.AcademicsStructureManage);

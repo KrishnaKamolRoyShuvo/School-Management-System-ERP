@@ -8,6 +8,10 @@ namespace Sms.Api.Controllers;
 [Route("api/v1/exams")]
 public sealed class ExamsController(IExamService examService) : ControllerBase
 {
+    [HttpGet("overview")]
+    public async Task<ActionResult<ExamsOverviewDto>> GetOverview([FromQuery] Guid? branchId, CancellationToken ct)
+        => Ok(await examService.GetOverviewAsync(branchId, ct));
+
     [HttpPost("grading-scales")]
     public async Task<ActionResult<GradingScaleDto>> CreateGradingScale(
         [FromBody] CreateGradingScaleRequest request,

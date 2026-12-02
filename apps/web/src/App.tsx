@@ -10,6 +10,9 @@ import { HelpPage, LifecyclePage } from './pages/modules/CoreAcademicPages';
 import { AcademicsPage } from './pages/modules/AcademicsPage';
 import { AdmissionsPage } from './pages/modules/AdmissionsPage';
 import { PeoplePage } from './pages/modules/PeoplePage';
+import { AttendancePage } from './pages/modules/AttendancePage';
+import { ExamsPage } from './pages/modules/ExamsPage';
+import { TimetablePage } from './pages/modules/TimetablePage';
 import { AccountingPage, ReportsPage } from './pages/modules/FinanceAndReportsPages';
 import { CommsPage, OpsPage, SyncPage } from './pages/modules/OpsAndCommsPages';
 import {
@@ -130,9 +133,9 @@ export function App() {
         <Route path="/students" element={<ProtectedRoute><PeoplePage /></ProtectedRoute>} />
         <Route path="/admissions" element={<ProtectedRoute><AdmissionsPage /></ProtectedRoute>} />
         <Route path="/lifecycle" element={<ProtectedRoute><LifecyclePage /></ProtectedRoute>} />
-        <Route path="/attendance" element={<ProtectedRoute><ModulePendingWavePage titleEn="Attendance" titleBn="উপস্থিতি" apiPrefix="/api/v1/attendance/*" /></ProtectedRoute>} />
-        <Route path="/exams" element={<ProtectedRoute><ModulePendingWavePage titleEn="Exams & Results" titleBn="পরীক্ষা ও ফলাফল" apiPrefix="/api/v1/exams/*" /></ProtectedRoute>} />
-        <Route path="/timetable" element={<ProtectedRoute><ModulePendingWavePage titleEn="Smart Timetable" titleBn="ক্লাস রুটিন" apiPrefix="/api/v1/timetable/*" /></ProtectedRoute>} />
+        <Route path="/attendance" element={<ProtectedRoute><AttendancePage /></ProtectedRoute>} />
+        <Route path="/exams" element={<ProtectedRoute><ExamsPage /></ProtectedRoute>} />
+        <Route path="/timetable" element={<ProtectedRoute><TimetablePage /></ProtectedRoute>} />
         <Route path="/accounting" element={<ProtectedRoute><AccountingPage /></ProtectedRoute>} />
         <Route path="/fees" element={<ProtectedRoute><ModulePendingWavePage titleEn="Fees & Billing" titleBn="ফি ও বিলিং" apiPrefix="/api/v1/fees/*" /></ProtectedRoute>} />
         <Route path="/hr" element={<ProtectedRoute><ModulePendingWavePage titleEn="HR & Payroll" titleBn="এইচআর ও বেতন" apiPrefix="/api/v1/hr/*" /></ProtectedRoute>} />

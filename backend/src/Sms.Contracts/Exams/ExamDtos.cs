@@ -99,3 +99,64 @@ public sealed record PublishedStudentResultDto(
     int FailedSubjectsCount,
     int? MeritPosition,
     IReadOnlyList<PublishedSubjectBreakdownDto> Subjects);
+
+public sealed record ExamSubjectConfigItemDto(
+    Guid ExamTermId,
+    Guid SubjectId,
+    string SubjectCode,
+    string SubjectNameEn,
+    string? PairGroupCode,
+    bool IsFourthOptional,
+    decimal CqMax,
+    decimal CqPass,
+    decimal McqMax,
+    decimal McqPass,
+    decimal PracticalMax,
+    decimal PracticalPass,
+    int RequiredStudyGapDays);
+
+public sealed record ExamTermListItemDto(
+    Guid ExamTermId,
+    Guid BranchId,
+    Guid WingId,
+    Guid AcademicSessionId,
+    Guid ClassId,
+    string SessionCode,
+    string ClassNameEn,
+    string Code,
+    string NameEn,
+    string NameBn,
+    string Status,
+    Guid? VerifiedByUserId,
+    int ConfiguredSubjectsCount,
+    int MarksEnteredCount,
+    int PublishedResultsCount);
+
+public sealed record ExamRoutineListItemDto(
+    Guid ExamTermId,
+    Guid SubjectId,
+    string SubjectCode,
+    string SubjectNameEn,
+    DateOnly ExamDate,
+    TimeOnly StartTime,
+    TimeOnly EndTime);
+
+public sealed record PublishedResultListItemDto(
+    Guid ExamTermId,
+    Guid StudentId,
+    string StudentCode,
+    string StudentNameEn,
+    string StudentNameBn,
+    decimal TotalObtained,
+    decimal TotalMax,
+    decimal Gpa,
+    string LetterGrade,
+    bool Passed,
+    int? MeritPosition);
+
+public sealed record ExamsOverviewDto(
+    IReadOnlyList<GradingScaleDto> GradingScales,
+    IReadOnlyList<ExamTermListItemDto> Terms,
+    IReadOnlyList<ExamSubjectConfigItemDto> SubjectConfigs,
+    IReadOnlyList<ExamRoutineListItemDto> RoutineEntries,
+    IReadOnlyList<PublishedResultListItemDto> PublishedResults);

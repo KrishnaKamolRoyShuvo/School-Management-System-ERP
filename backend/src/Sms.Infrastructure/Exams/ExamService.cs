@@ -21,6 +21,187 @@ public sealed class ExamService(
     ICurrentUserContext currentUser,
     AesGcmFieldEncryptionService encryptionService) : IExamService
 {
+    public async Task<ExamsOverviewDto> GetOverviewAsync(Guid? branchId = null, CancellationToken ct = default)
+    {
+        if (!currentUser.IsAuthenticated)
+            throw new UnauthorizedDomainException("AUTH_REQUIRED", "Authentication required.");
+
+        if (!currentUser.HasPermission(PermissionCodes.ExamsManage) &&
+            !currentUser.HasPermission(PermissionCodes.ExamsVerify) &&
+            !currentUser.HasPermission(PermissionCodes.ExamsApprovePublish))
+        {
+            throw new ForbiddenDomainException("PERMISSION_DENIED", $"Missing permission: {PermissionCodes.ExamsManage}");
+        }
+
+        if (branchId.HasValue && !currentUser.CanAccessBranch(branchId.Value))
+            throw new DomainRuleException("NOT_FOUND", "Branch not found.", 404);
+
+        await using var conn = new NpgsqlConnection(dbContext.Database.GetConnectionString());
+        await conn.OpenAsync(ct);
+
+        var allowed = currentUser.AllowedBranchIds.ToArray();
+        var termAllowed = allowed.Length > 0 ? "AND et.branch_id = ANY(@allowed)" : string.Empty;
+
+        var scales = new List<GradingScaleDto>();
+        var bandsByScale = new Dictionary<Guid, List<GradingBandDto>>();
+        await using (var cmd = new NpgsqlCommand("""
+            SELECT b.grading_scale_id, b.letter_grade, b.grade_point, b.min_percentage, b.max_percentage, b.is_failing
+              FROM exams.grading_scale_bands b
+              JOIN exams.grading_scales gs ON gs.id = b.grading_scale_id
+             WHERE gs.institution_id = @inst
+             ORDER BY b.min_percentage DESC;
+            """, conn))
+        {
+            cmd.Parameters.AddWithValue("inst", currentUser.InstitutionId);
+            await using var r = await cmd.ExecuteReaderAsync(ct);
+            while (await r.ReadAsync(ct))
+            {
+                var sid = r.GetGuid(0);
+                if (!bandsByScale.TryGetValue(sid, out var list))
+                {
+                    list = [];
+                    bandsByScale[sid] = list;
+                }
+                list.Add(new GradingBandDto(r.GetString(1), r.GetDecimal(2), r.GetDecimal(3), r.GetDecimal(4), r.GetBoolean(5)));
+            }
+        }
+
+        await using (var cmd = new NpgsqlCommand("""
+            SELECT id, wing_id, name_en, name_bn, max_gpa, fourth_subject_bonus_threshold
+              FROM exams.grading_scales
+             WHERE institution_id = @inst
+             ORDER BY created_at DESC;
+            """, conn))
+        {
+            cmd.Parameters.AddWithValue("inst", currentUser.InstitutionId);
+            await using var r = await cmd.ExecuteReaderAsync(ct);
+            while (await r.ReadAsync(ct))
+            {
+                var sid = r.GetGuid(0);
+                scales.Add(new GradingScaleDto(
+                    sid, r.GetGuid(1), r.GetString(2), r.GetString(3),
+                    r.GetDecimal(4), r.GetDecimal(5),
+                    bandsByScale.GetValueOrDefault(sid, [])));
+            }
+        }
+
+        var terms = new List<ExamTermListItemDto>();
+        await using (var cmd = new NpgsqlCommand($"""
+            SELECT et.id, et.branch_id, et.wing_id, et.academic_session_id, et.class_id,
+                   acs.code, cls.name_en, et.code, et.name_en, et.name_bn, et.status, et.verified_by_user_id,
+                   (SELECT COUNT(*)::int FROM exams.exam_subject_configs c WHERE c.exam_term_id = et.id),
+                   (SELECT COUNT(*)::int FROM exams.student_marks m WHERE m.exam_term_id = et.id),
+                   (SELECT COUNT(*)::int FROM exams.published_results p WHERE p.exam_term_id = et.id)
+              FROM exams.exam_terms et
+              JOIN academics.academic_sessions acs ON acs.id = et.academic_session_id
+              JOIN academics.academic_classes cls ON cls.id = et.class_id
+             WHERE et.institution_id = @inst
+               AND (CAST(@branch AS uuid) IS NULL OR et.branch_id = CAST(@branch AS uuid))
+               {termAllowed}
+             ORDER BY et.created_at DESC
+             LIMIT 50;
+            """, conn))
+        {
+            cmd.Parameters.AddWithValue("inst", currentUser.InstitutionId);
+            cmd.Parameters.Add(new NpgsqlParameter("branch", NpgsqlDbType.Uuid) { Value = (object?)branchId ?? DBNull.Value });
+            if (allowed.Length > 0)
+                cmd.Parameters.Add(new NpgsqlParameter("allowed", NpgsqlDbType.Array | NpgsqlDbType.Uuid) { Value = allowed });
+            await using var r = await cmd.ExecuteReaderAsync(ct);
+            while (await r.ReadAsync(ct))
+            {
+                terms.Add(new ExamTermListItemDto(
+                    r.GetGuid(0), r.GetGuid(1), r.GetGuid(2), r.GetGuid(3), r.GetGuid(4),
+                    r.GetString(5), r.GetString(6), r.GetString(7), r.GetString(8), r.GetString(9),
+                    r.GetString(10), r.IsDBNull(11) ? null : r.GetGuid(11),
+                    r.GetInt32(12), r.GetInt32(13), r.GetInt32(14)));
+            }
+        }
+
+        var configs = new List<ExamSubjectConfigItemDto>();
+        await using (var cmd = new NpgsqlCommand($"""
+            SELECT c.exam_term_id, c.subject_id, sub.code, sub.name_en, c.pair_group_code, c.is_fourth_optional,
+                   c.cq_max, c.cq_pass, c.mcq_max, c.mcq_pass, c.practical_max, c.practical_pass, c.required_study_gap_days
+              FROM exams.exam_subject_configs c
+              JOIN exams.exam_terms et ON et.id = c.exam_term_id
+              JOIN academics.subjects sub ON sub.id = c.subject_id
+             WHERE et.institution_id = @inst
+               AND (CAST(@branch AS uuid) IS NULL OR et.branch_id = CAST(@branch AS uuid))
+               {termAllowed}
+             ORDER BY sub.code ASC;
+            """, conn))
+        {
+            cmd.Parameters.AddWithValue("inst", currentUser.InstitutionId);
+            cmd.Parameters.Add(new NpgsqlParameter("branch", NpgsqlDbType.Uuid) { Value = (object?)branchId ?? DBNull.Value });
+            if (allowed.Length > 0)
+                cmd.Parameters.Add(new NpgsqlParameter("allowed", NpgsqlDbType.Array | NpgsqlDbType.Uuid) { Value = allowed });
+            await using var r = await cmd.ExecuteReaderAsync(ct);
+            while (await r.ReadAsync(ct))
+            {
+                configs.Add(new ExamSubjectConfigItemDto(
+                    r.GetGuid(0), r.GetGuid(1), r.GetString(2), r.GetString(3),
+                    r.IsDBNull(4) ? null : r.GetString(4), r.GetBoolean(5),
+                    r.GetDecimal(6), r.GetDecimal(7), r.GetDecimal(8), r.GetDecimal(9),
+                    r.GetDecimal(10), r.GetDecimal(11), r.GetInt32(12)));
+            }
+        }
+
+        var routine = new List<ExamRoutineListItemDto>();
+        await using (var cmd = new NpgsqlCommand($"""
+            SELECT er.exam_term_id, er.subject_id, sub.code, sub.name_en, er.exam_date, er.start_time, er.end_time
+              FROM exams.exam_routine_entries er
+              JOIN exams.exam_terms et ON et.id = er.exam_term_id
+              JOIN academics.subjects sub ON sub.id = er.subject_id
+             WHERE et.institution_id = @inst
+               AND (CAST(@branch AS uuid) IS NULL OR et.branch_id = CAST(@branch AS uuid))
+               {termAllowed}
+             ORDER BY er.exam_date ASC, er.start_time ASC;
+            """, conn))
+        {
+            cmd.Parameters.AddWithValue("inst", currentUser.InstitutionId);
+            cmd.Parameters.Add(new NpgsqlParameter("branch", NpgsqlDbType.Uuid) { Value = (object?)branchId ?? DBNull.Value });
+            if (allowed.Length > 0)
+                cmd.Parameters.Add(new NpgsqlParameter("allowed", NpgsqlDbType.Array | NpgsqlDbType.Uuid) { Value = allowed });
+            await using var r = await cmd.ExecuteReaderAsync(ct);
+            while (await r.ReadAsync(ct))
+            {
+                routine.Add(new ExamRoutineListItemDto(
+                    r.GetGuid(0), r.GetGuid(1), r.GetString(2), r.GetString(3),
+                    r.GetFieldValue<DateOnly>(4), r.GetFieldValue<TimeOnly>(5), r.GetFieldValue<TimeOnly>(6)));
+            }
+        }
+
+        var results = new List<PublishedResultListItemDto>();
+        await using (var cmd = new NpgsqlCommand($"""
+            SELECT pr.exam_term_id, pr.student_id, st.student_code, p.name_en, p.name_bn,
+                   pr.total_obtained, pr.total_max, pr.gpa, pr.letter_grade, pr.passed, pr.merit_position
+              FROM exams.published_results pr
+              JOIN exams.exam_terms et ON et.id = pr.exam_term_id
+              JOIN people.students st ON st.id = pr.student_id
+              JOIN people.persons p ON p.id = st.person_id
+             WHERE et.institution_id = @inst
+               AND (CAST(@branch AS uuid) IS NULL OR et.branch_id = CAST(@branch AS uuid))
+               {termAllowed}
+             ORDER BY pr.published_at DESC, pr.merit_position ASC NULLS LAST
+             LIMIT 100;
+            """, conn))
+        {
+            cmd.Parameters.AddWithValue("inst", currentUser.InstitutionId);
+            cmd.Parameters.Add(new NpgsqlParameter("branch", NpgsqlDbType.Uuid) { Value = (object?)branchId ?? DBNull.Value });
+            if (allowed.Length > 0)
+                cmd.Parameters.Add(new NpgsqlParameter("allowed", NpgsqlDbType.Array | NpgsqlDbType.Uuid) { Value = allowed });
+            await using var r = await cmd.ExecuteReaderAsync(ct);
+            while (await r.ReadAsync(ct))
+            {
+                results.Add(new PublishedResultListItemDto(
+                    r.GetGuid(0), r.GetGuid(1), r.GetString(2), r.GetString(3), r.GetString(4),
+                    r.GetDecimal(5), r.GetDecimal(6), r.GetDecimal(7), r.GetString(8),
+                    r.GetBoolean(9), r.IsDBNull(10) ? null : r.GetInt32(10)));
+            }
+        }
+
+        return new ExamsOverviewDto(scales, terms, configs, routine, results);
+    }
+
     public async Task<GradingScaleDto> CreateGradingScaleAsync(CreateGradingScaleRequest request, CancellationToken ct = default)
     {
         RequirePermission(PermissionCodes.ExamsManage);

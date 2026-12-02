@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
+using NpgsqlTypes;
 using Sms.Application.Common.Exceptions;
 using Sms.Application.Common.Interfaces;
 using Sms.Application.Security;
@@ -18,6 +19,160 @@ public sealed class TimetableService(
     ICurrentUserContext currentUser,
     AesGcmFieldEncryptionService encryptionService) : ITimetableService
 {
+    public async Task<TimetableOverviewDto> GetOverviewAsync(Guid? branchId = null, CancellationToken ct = default)
+    {
+        if (!currentUser.IsAuthenticated)
+            throw new UnauthorizedDomainException("AUTH_REQUIRED", "Authentication required.");
+
+        RequirePermission(PermissionCodes.TimetableManage);
+
+        if (branchId.HasValue && !currentUser.CanAccessBranch(branchId.Value))
+            throw new DomainRuleException("NOT_FOUND", "Branch not found.", 404);
+
+        await using var conn = new NpgsqlConnection(dbContext.Database.GetConnectionString());
+        await conn.OpenAsync(ct);
+
+        var allowed = currentUser.AllowedBranchIds.ToArray();
+        var holAllowed = allowed.Length > 0 ? "AND branch_id = ANY(@allowed)" : string.Empty;
+        var shAllowed = allowed.Length > 0 ? "AND sh.branch_id = ANY(@allowed)" : string.Empty;
+        var tsAllowed = allowed.Length > 0 ? "AND ts.branch_id = ANY(@allowed)" : string.Empty;
+        var subAllowed = allowed.Length > 0 ? "AND sa.branch_id = ANY(@allowed)" : string.Empty;
+
+        var holidays = new List<SchoolHolidayDto>();
+        await using (var cmd = new NpgsqlCommand($"""
+            SELECT id, branch_id, holiday_date, title_en, title_bn
+              FROM core.school_holidays
+             WHERE institution_id = @inst
+               AND (CAST(@branch AS uuid) IS NULL OR branch_id = CAST(@branch AS uuid))
+               {holAllowed}
+             ORDER BY holiday_date ASC;
+            """, conn))
+        {
+            cmd.Parameters.AddWithValue("inst", currentUser.InstitutionId);
+            cmd.Parameters.Add(new NpgsqlParameter("branch", NpgsqlDbType.Uuid) { Value = (object?)branchId ?? DBNull.Value });
+            if (allowed.Length > 0)
+                cmd.Parameters.Add(new NpgsqlParameter("allowed", NpgsqlDbType.Array | NpgsqlDbType.Uuid) { Value = allowed });
+            await using var r = await cmd.ExecuteReaderAsync(ct);
+            while (await r.ReadAsync(ct))
+            {
+                holidays.Add(new SchoolHolidayDto(r.GetGuid(0), r.GetGuid(1), r.GetFieldValue<DateOnly>(2), r.GetString(3), r.GetString(4)));
+            }
+        }
+
+        var periods = new List<ShiftPeriodDto>();
+        await using (var cmd = new NpgsqlCommand($"""
+            SELECT sp.id, sp.shift_id, sp.period_number, sp.label_en, sp.start_time, sp.end_time, sp.is_break
+              FROM academics.shift_periods sp
+              JOIN academics.shifts sh ON sh.id = sp.shift_id
+             WHERE sp.institution_id = @inst
+               AND (CAST(@branch AS uuid) IS NULL OR sh.branch_id = CAST(@branch AS uuid))
+               {shAllowed}
+             ORDER BY sh.code ASC, sp.period_number ASC;
+            """, conn))
+        {
+            cmd.Parameters.AddWithValue("inst", currentUser.InstitutionId);
+            cmd.Parameters.Add(new NpgsqlParameter("branch", NpgsqlDbType.Uuid) { Value = (object?)branchId ?? DBNull.Value });
+            if (allowed.Length > 0)
+                cmd.Parameters.Add(new NpgsqlParameter("allowed", NpgsqlDbType.Array | NpgsqlDbType.Uuid) { Value = allowed });
+            await using var r = await cmd.ExecuteReaderAsync(ct);
+            while (await r.ReadAsync(ct))
+            {
+                periods.Add(new ShiftPeriodDto(
+                    r.GetGuid(0), r.GetGuid(1), r.GetInt32(2), r.GetString(3),
+                    r.GetFieldValue<TimeOnly>(4), r.GetFieldValue<TimeOnly>(5), r.GetBoolean(6)));
+            }
+        }
+
+        var rooms = new List<ClassroomDto>();
+        await using (var cmd = new NpgsqlCommand($"""
+            SELECT id, branch_id, building_name, room_code, room_type, capacity
+              FROM academics.classrooms
+             WHERE institution_id = @inst AND is_active = TRUE
+               AND (CAST(@branch AS uuid) IS NULL OR branch_id = CAST(@branch AS uuid))
+               {holAllowed}
+             ORDER BY building_name ASC, room_code ASC;
+            """, conn))
+        {
+            cmd.Parameters.AddWithValue("inst", currentUser.InstitutionId);
+            cmd.Parameters.Add(new NpgsqlParameter("branch", NpgsqlDbType.Uuid) { Value = (object?)branchId ?? DBNull.Value });
+            if (allowed.Length > 0)
+                cmd.Parameters.Add(new NpgsqlParameter("allowed", NpgsqlDbType.Array | NpgsqlDbType.Uuid) { Value = allowed });
+            await using var r = await cmd.ExecuteReaderAsync(ct);
+            while (await r.ReadAsync(ct))
+            {
+                rooms.Add(new ClassroomDto(r.GetGuid(0), r.GetGuid(1), r.GetString(2), r.GetString(3), r.GetString(4), r.GetInt32(5)));
+            }
+        }
+
+        var slots = new List<TimetableSlotDetailDto>();
+        await using (var cmd = new NpgsqlCommand($"""
+            SELECT ts.id, ts.branch_id, ts.academic_session_id, ts.day_of_week,
+                   ts.period_id, sp.period_number, sp.label_en, sp.start_time, sp.end_time,
+                   ts.section_id, sec.name, cls.name_en,
+                   ts.subject_id, sub.code,
+                   ts.teacher_employee_id, tp.name_en,
+                   ts.room_id, rm.room_code, ts.revision_no
+              FROM academics.timetable_slots ts
+              JOIN academics.shift_periods sp ON sp.id = ts.period_id
+              JOIN academics.sections sec ON sec.id = ts.section_id
+              JOIN academics.academic_classes cls ON cls.id = sec.class_id
+              JOIN academics.subjects sub ON sub.id = ts.subject_id
+              JOIN people.employees emp ON emp.id = ts.teacher_employee_id
+              JOIN people.persons tp ON tp.id = emp.person_id
+              JOIN academics.classrooms rm ON rm.id = ts.room_id
+             WHERE ts.institution_id = @inst AND ts.is_active = TRUE
+               AND (CAST(@branch AS uuid) IS NULL OR ts.branch_id = CAST(@branch AS uuid))
+               {tsAllowed}
+             ORDER BY ts.day_of_week ASC, sp.period_number ASC, sec.name ASC
+             LIMIT 200;
+            """, conn))
+        {
+            cmd.Parameters.AddWithValue("inst", currentUser.InstitutionId);
+            cmd.Parameters.Add(new NpgsqlParameter("branch", NpgsqlDbType.Uuid) { Value = (object?)branchId ?? DBNull.Value });
+            if (allowed.Length > 0)
+                cmd.Parameters.Add(new NpgsqlParameter("allowed", NpgsqlDbType.Array | NpgsqlDbType.Uuid) { Value = allowed });
+            await using var r = await cmd.ExecuteReaderAsync(ct);
+            while (await r.ReadAsync(ct))
+            {
+                slots.Add(new TimetableSlotDetailDto(
+                    r.GetGuid(0), r.GetGuid(1), r.GetGuid(2), r.GetInt16(3),
+                    r.GetGuid(4), r.GetInt32(5), r.GetString(6), r.GetFieldValue<TimeOnly>(7), r.GetFieldValue<TimeOnly>(8),
+                    r.GetGuid(9), r.GetString(10), r.GetString(11),
+                    r.GetGuid(12), r.GetString(13),
+                    r.GetGuid(14), r.GetString(15),
+                    r.GetGuid(16), r.GetString(17), r.GetInt32(18)));
+            }
+        }
+
+        var substitutes = new List<SubstituteListItemDto>();
+        await using (var cmd = new NpgsqlCommand($"""
+            SELECT sa.id, sa.timetable_slot_id, sa.substitute_date, sa.substitute_employee_id, p.name_en, sa.reason
+              FROM academics.substitute_assignments sa
+              JOIN people.employees e ON e.id = sa.substitute_employee_id
+              JOIN people.persons p ON p.id = e.person_id
+             WHERE sa.institution_id = @inst
+               AND (CAST(@branch AS uuid) IS NULL OR sa.branch_id = CAST(@branch AS uuid))
+               {subAllowed}
+             ORDER BY sa.substitute_date DESC, sa.assigned_at DESC
+             LIMIT 50;
+            """, conn))
+        {
+            cmd.Parameters.AddWithValue("inst", currentUser.InstitutionId);
+            cmd.Parameters.Add(new NpgsqlParameter("branch", NpgsqlDbType.Uuid) { Value = (object?)branchId ?? DBNull.Value });
+            if (allowed.Length > 0)
+                cmd.Parameters.Add(new NpgsqlParameter("allowed", NpgsqlDbType.Array | NpgsqlDbType.Uuid) { Value = allowed });
+            await using var r = await cmd.ExecuteReaderAsync(ct);
+            while (await r.ReadAsync(ct))
+            {
+                substitutes.Add(new SubstituteListItemDto(
+                    r.GetGuid(0), r.GetGuid(1), r.GetFieldValue<DateOnly>(2),
+                    r.GetGuid(3), r.GetString(4), r.GetString(5)));
+            }
+        }
+
+        return new TimetableOverviewDto(holidays, periods, rooms, slots, substitutes);
+    }
+
     public async Task<SchoolHolidayDto> CreateHolidayAsync(CreateSchoolHolidayRequest request, CancellationToken ct = default)
     {
         RequirePermission(PermissionCodes.TimetableManage);

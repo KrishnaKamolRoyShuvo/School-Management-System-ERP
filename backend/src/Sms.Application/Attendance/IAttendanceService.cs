@@ -4,6 +4,7 @@ namespace Sms.Application.Attendance;
 
 public interface IAttendanceService
 {
+    Task<AttendanceOverviewDto> GetOverviewAsync(Guid? branchId = null, CancellationToken ct = default);
     Task<TeacherAssignmentDto> AssignTeacherAsync(AssignTeacherRequest request, CancellationToken ct = default);
     Task<StudentAttendanceSessionDto> MarkStudentAttendanceAsync(MarkStudentAttendanceRequest request, CancellationToken ct = default);
     Task<StudentAttendanceSummaryDto> GetStudentAttendanceSummaryAsync(Guid studentId, CancellationToken ct = default);

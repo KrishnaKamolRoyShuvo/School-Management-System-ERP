@@ -36,7 +36,7 @@ function computeTotp(secretBase32: string): string {
 
 test.describe('P16 Full-Stack Login-First & Wave 1 UI-to-DB Audit', () => {
   test('E2E_P16_BootstrapQrLoginSeedAndWalkAllAuthenticatedModules', async ({ page }) => {
-    test.setTimeout(120_000);
+    test.setTimeout(180_000);
 
     const serverErrors: string[] = [];
     const pageErrors: string[] = [];
@@ -156,9 +156,16 @@ test.describe('P16 Full-Stack Login-First & Wave 1 UI-to-DB Audit', () => {
     await page.getByTestId('create-employee-submit').click();
     await expect(page.getByTestId('employee-card')).toHaveCount(1);
 
+    await page.getByTestId('toggle-create-employee').click();
+    await page.locator('#emp-code').fill('EMP-W2-02');
+    await page.locator('#emp-name-en').fill('Kamal Teacher');
+    await page.locator('#emp-name-bn').fill('কামাল শিক্ষক');
+    await page.getByTestId('create-employee-submit').click();
+    await expect(page.getByTestId('employee-card')).toHaveCount(2);
+
     await page.reload();
     await page.getByTestId('tab-employees').click();
-    await expect(page.getByTestId('employee-card')).toContainText('EMP-W1-01');
+    await expect(page.getByTestId('employee-card').filter({ hasText: 'EMP-W1-01' })).toBeVisible();
 
     // 6. Wave 1 Enrollment UI-to-DB: Enroll Karim Uddin into Section C
     await page.getByTestId('nav-academics').click();
@@ -215,6 +222,120 @@ test.describe('P16 Full-Stack Login-First & Wave 1 UI-to-DB Audit', () => {
 
     await page.getByTestId('nav-students').click();
     await expect(page.getByTestId('student-card').filter({ hasText: 'Nusrat Jahan' })).toBeVisible();
+
+    // 7b. Wave 2 Attendance UI-to-DB: Roll Call, Correction (Maker-Checker), Staff Attendance + WCAG
+    await page.getByTestId('nav-attendance').click();
+    await expect(page.getByTestId('attendance-panel')).toBeVisible();
+    const attSecVal = await page.locator('#att-section option').filter({ hasText: 'Section C' }).getAttribute('value');
+    await page.locator('#att-section').selectOption(attSecVal!);
+    await expect(page.getByTestId('att-student-row').first()).toBeVisible();
+    await page.getByTestId('mark-attendance-submit').click();
+    await expect(page.getByTestId('attendance-success')).toBeVisible();
+
+    await page.reload();
+    await expect(page.getByTestId('att-session-row').filter({ hasText: 'Section C' })).toBeVisible();
+
+    await page.getByTestId('tab-att-corrections').click();
+    const corrRecVal = await page.locator('#corr-record option').filter({ hasText: 'DHKA-2027-0101' }).first().getAttribute('value');
+    expect(corrRecVal).toBeTruthy();
+    await page.locator('#corr-record').selectOption(corrRecVal!);
+    await page.locator('#corr-reason').fill('Traffic delay');
+    await page.getByTestId('request-correction-submit').click();
+    await expect(page.getByTestId('correction-row').first()).toBeVisible();
+    await expect(page.getByTestId('approve-correction-btn').first()).toBeDisabled();
+
+    await page.getByTestId('tab-att-staff').click();
+    await page.getByTestId('mark-staff-att-submit').click();
+    await expect(page.getByTestId('attendance-success')).toBeVisible();
+    await page.reload();
+    await page.getByTestId('tab-att-staff').click();
+    await expect(page.getByTestId('staff-att-row').first()).toBeVisible();
+
+    await assertLayoutAndAccessibilityClean(page, 'wave2-attendance-desktop-light');
+    await page.getByTestId('theme-toggle').click();
+    await assertLayoutAndAccessibilityClean(page, 'wave2-attendance-desktop-dark');
+    await page.getByTestId('theme-toggle').click();
+
+    // 7c. Wave 2 Exams UI-to-DB: Grading Scale -> Term -> Subject Config -> Routine -> Marks -> Verify (Maker-Checker) + WCAG
+    await page.getByTestId('nav-exams').click();
+    await expect(page.getByTestId('exams-panel')).toBeVisible();
+    await page.getByTestId('tab-exam-scales').click();
+    await page.getByTestId('create-scale-submit').click();
+    await expect(page.getByTestId('grading-scale-card').first()).toBeVisible();
+
+    await page.getByTestId('tab-exam-terms').click();
+    await page.getByTestId('create-term-submit').click();
+    await expect(page.getByTestId('exam-term-card').filter({ hasText: 'HALF-2027' })).toBeVisible();
+
+    await page.getByTestId('tab-exam-marks').click();
+    const ictOptVal = await page.locator('#cfg-sub option').filter({ hasText: 'ICT101' }).getAttribute('value');
+    await page.locator('#cfg-sub').selectOption(ictOptVal!);
+    await page.getByTestId('configure-subject-submit').click();
+    await expect(page.getByTestId('exams-success')).toBeVisible();
+
+    await page.getByTestId('suggest-routine-submit').click();
+    await expect(page.getByTestId('routine-row').first()).toBeVisible();
+
+    await page.locator('#mark-sub').selectOption(ictOptVal!);
+    await page.getByTestId('enter-marks-submit').click();
+    await expect(page.getByTestId('exams-success')).toContainText('marks');
+
+    await page.getByTestId('tab-exam-terms').click();
+    const halfTermCard = page.getByTestId('exam-term-card').filter({ hasText: 'HALF-2027' });
+    await halfTermCard.getByTestId('verify-term-btn').click();
+    await expect(halfTermCard).toContainText('Verified');
+    await page.reload();
+    const halfTermCardReloaded = page.getByTestId('exam-term-card').filter({ hasText: 'HALF-2027' });
+    await expect(halfTermCardReloaded).toContainText('Verified');
+    await expect(halfTermCardReloaded.getByTestId('approve-term-btn')).toBeDisabled();
+
+    await assertLayoutAndAccessibilityClean(page, 'wave2-exams-desktop-light');
+    await page.getByTestId('theme-toggle').click();
+    await assertLayoutAndAccessibilityClean(page, 'wave2-exams-desktop-dark');
+    await page.getByTestId('theme-toggle').click();
+
+    // 7d. Wave 2 Timetable UI-to-DB: Period + Room + Holiday -> Auto-Generate -> Substitute + WCAG
+    await page.getByTestId('nav-timetable').click();
+    await expect(page.getByTestId('timetable-panel')).toBeVisible();
+    await page.getByTestId('tab-tt-setup').click();
+    const dayShiftVal = await page.locator('#sp-shift option').filter({ hasText: 'DAY' }).getAttribute('value');
+    await page.locator('#sp-shift').selectOption(dayShiftVal!);
+    await page.getByTestId('create-period-submit').click();
+    await expect(page.getByTestId('period-card').first()).toBeVisible();
+    await page.getByTestId('create-room-submit').click();
+    await expect(page.getByTestId('room-card').first()).toBeVisible();
+    await page.getByTestId('create-holiday-submit').click();
+    await expect(page.getByTestId('holiday-card').first()).toBeVisible();
+
+    await page.getByTestId('tab-tt-grid').click();
+    const ttSessVal = await page.locator('#tt-session option').filter({ hasText: '2027' }).getAttribute('value');
+    const ttSecVal = await page.locator('#tt-section option').filter({ hasText: 'Section C' }).getAttribute('value');
+    const ttTeacherVal = await page.locator('#tt-teacher option').filter({ hasText: 'EMP-W1-01' }).getAttribute('value');
+    expect(ttTeacherVal).toBeTruthy();
+    await page.locator('#tt-session').selectOption(ttSessVal!);
+    await page.locator('#tt-shift').selectOption(dayShiftVal!);
+    await page.locator('#tt-section').selectOption(ttSecVal!);
+    await page.locator('#tt-teacher').selectOption(ttTeacherVal!);
+    await page.getByTestId('auto-generate-tt-submit').click();
+    await expect(page.getByTestId('tt-slot-row').first()).toBeVisible();
+
+    await page.reload();
+    await expect(page.getByTestId('tt-slot-row').first()).toBeVisible();
+
+    await page.getByTestId('tab-tt-subs').click();
+    const subEmpVal = await page.locator('#sub-emp option').filter({ hasText: 'EMP-W2-02' }).getAttribute('value');
+    expect(subEmpVal).toBeTruthy();
+    await page.locator('#sub-emp').selectOption(subEmpVal!);
+    await page.getByTestId('assign-sub-submit').click();
+    await expect(page.getByTestId('sub-row').first()).toBeVisible();
+    await page.reload();
+    await page.getByTestId('tab-tt-subs').click();
+    await expect(page.getByTestId('sub-row').first()).toBeVisible();
+
+    await assertLayoutAndAccessibilityClean(page, 'wave2-timetable-desktop-light');
+    await page.getByTestId('theme-toggle').click();
+    await assertLayoutAndAccessibilityClean(page, 'wave2-timetable-desktop-dark');
+    await page.getByTestId('theme-toggle').click();
 
     // 8. Walk remaining authenticated modules + cookie reload persistence
     await page.getByTestId('nav-accounting').click();

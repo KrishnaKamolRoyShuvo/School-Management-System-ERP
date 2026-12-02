@@ -97,3 +97,59 @@ public sealed record StudentAttendanceSummaryDto(
     int ExcusedCount,
     int AbsentCount,
     decimal AttendancePercentage);
+
+public sealed record AttendanceSessionSummaryDto(
+    Guid SessionId,
+    Guid BranchId,
+    Guid SectionId,
+    string SectionName,
+    string ClassNameEn,
+    string SessionCode,
+    Guid? SubjectId,
+    string? SubjectCode,
+    DateOnly AttendanceDate,
+    string Mode,
+    int PresentCount,
+    int LateCount,
+    int AbsentCount,
+    int ExcusedCount);
+
+public sealed record AttendanceRecordListItemDto(
+    Guid RecordId,
+    Guid SessionId,
+    DateOnly AttendanceDate,
+    Guid StudentId,
+    string StudentCode,
+    string StudentNameEn,
+    string StudentNameBn,
+    string Status,
+    string OriginalStatus,
+    string? Remarks);
+
+public sealed record AttendanceCorrectionListItemDto(
+    Guid CorrectionId,
+    Guid AttendanceRecordId,
+    Guid StudentId,
+    string StudentCode,
+    string StudentNameEn,
+    string OriginalStatus,
+    string RequestedStatus,
+    string Status,
+    string Reason,
+    Guid RequestedByUserId,
+    string? ReviewNote);
+
+public sealed record StaffAttendanceListItemDto(
+    Guid RecordId,
+    Guid EmployeeId,
+    string EmployeeCode,
+    string EmployeeNameEn,
+    DateOnly AttendanceDate,
+    string Status,
+    string? Remarks);
+
+public sealed record AttendanceOverviewDto(
+    IReadOnlyList<AttendanceSessionSummaryDto> RecentSessions,
+    IReadOnlyList<AttendanceRecordListItemDto> RecentRecords,
+    IReadOnlyList<AttendanceCorrectionListItemDto> Corrections,
+    IReadOnlyList<StaffAttendanceListItemDto> StaffRecords);

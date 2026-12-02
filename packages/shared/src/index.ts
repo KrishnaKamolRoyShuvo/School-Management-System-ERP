@@ -819,6 +819,217 @@ export interface AdmissionConfirmationDto {
   guardianCodeExpiresAtUtc: string;
 }
 
+export interface AttendanceSessionSummaryDto {
+  sessionId: string;
+  branchId: string;
+  sectionId: string;
+  sectionName: string;
+  classNameEn: string;
+  sessionCode: string;
+  subjectId?: string | null;
+  subjectCode?: string | null;
+  attendanceDate: string;
+  mode: string;
+  presentCount: number;
+  lateCount: number;
+  absentCount: number;
+  excusedCount: number;
+}
+
+export interface AttendanceRecordListItemDto {
+  recordId: string;
+  sessionId: string;
+  attendanceDate: string;
+  studentId: string;
+  studentCode: string;
+  studentNameEn: string;
+  studentNameBn: string;
+  status: string;
+  originalStatus: string;
+  remarks?: string | null;
+}
+
+export interface AttendanceCorrectionListItemDto {
+  correctionId: string;
+  attendanceRecordId: string;
+  studentId: string;
+  studentCode: string;
+  studentNameEn: string;
+  originalStatus: string;
+  requestedStatus: string;
+  status: string;
+  reason: string;
+  requestedByUserId: string;
+  reviewNote?: string | null;
+}
+
+export interface StaffAttendanceListItemDto {
+  recordId: string;
+  employeeId: string;
+  employeeCode: string;
+  employeeNameEn: string;
+  attendanceDate: string;
+  status: string;
+  remarks?: string | null;
+}
+
+export interface AttendanceOverviewDto {
+  recentSessions: AttendanceSessionSummaryDto[];
+  recentRecords: AttendanceRecordListItemDto[];
+  corrections: AttendanceCorrectionListItemDto[];
+  staffRecords: StaffAttendanceListItemDto[];
+}
+
+export interface GradingBandDto {
+  letterGrade: string;
+  gradePoint: number;
+  minPercentage: number;
+  maxPercentage: number;
+  isFailing: boolean;
+}
+
+export interface GradingScaleDto {
+  scaleId: string;
+  wingId: string;
+  nameEn: string;
+  nameBn: string;
+  maxGpa: number;
+  fourthSubjectBonusThreshold: number;
+  bands: GradingBandDto[];
+}
+
+export interface ExamTermListItemDto {
+  examTermId: string;
+  branchId: string;
+  wingId: string;
+  academicSessionId: string;
+  classId: string;
+  sessionCode: string;
+  classNameEn: string;
+  code: string;
+  nameEn: string;
+  nameBn: string;
+  status: string;
+  verifiedByUserId?: string | null;
+  configuredSubjectsCount: number;
+  marksEnteredCount: number;
+  publishedResultsCount: number;
+}
+
+export interface ExamSubjectConfigItemDto {
+  examTermId: string;
+  subjectId: string;
+  subjectCode: string;
+  subjectNameEn: string;
+  pairGroupCode?: string | null;
+  isFourthOptional: boolean;
+  cqMax: number;
+  cqPass: number;
+  mcqMax: number;
+  mcqPass: number;
+  practicalMax: number;
+  practicalPass: number;
+  requiredStudyGapDays: number;
+}
+
+export interface ExamRoutineListItemDto {
+  examTermId: string;
+  subjectId: string;
+  subjectCode: string;
+  subjectNameEn: string;
+  examDate: string;
+  startTime: string;
+  endTime: string;
+}
+
+export interface PublishedResultListItemDto {
+  examTermId: string;
+  studentId: string;
+  studentCode: string;
+  studentNameEn: string;
+  studentNameBn: string;
+  totalObtained: number;
+  totalMax: number;
+  gpa: number;
+  letterGrade: string;
+  passed: boolean;
+  meritPosition?: number | null;
+}
+
+export interface ExamsOverviewDto {
+  gradingScales: GradingScaleDto[];
+  terms: ExamTermListItemDto[];
+  subjectConfigs: ExamSubjectConfigItemDto[];
+  routineEntries: ExamRoutineListItemDto[];
+  publishedResults: PublishedResultListItemDto[];
+}
+
+export interface SchoolHolidayDto {
+  holidayId: string;
+  branchId: string;
+  holidayDate: string;
+  titleEn: string;
+  titleBn: string;
+}
+
+export interface ShiftPeriodDto {
+  periodId: string;
+  shiftId: string;
+  periodNumber: number;
+  labelEn: string;
+  startTime: string;
+  endTime: string;
+  isBreak: boolean;
+}
+
+export interface ClassroomDto {
+  roomId: string;
+  branchId: string;
+  buildingName: string;
+  roomCode: string;
+  roomType: string;
+  capacity: number;
+}
+
+export interface TimetableSlotDetailDto {
+  slotId: string;
+  branchId: string;
+  academicSessionId: string;
+  dayOfWeek: number;
+  periodId: string;
+  periodNumber: number;
+  periodLabel: string;
+  startTime: string;
+  endTime: string;
+  sectionId: string;
+  sectionName: string;
+  classNameEn: string;
+  subjectId: string;
+  subjectCode: string;
+  teacherEmployeeId: string;
+  teacherNameEn: string;
+  roomId: string;
+  roomCode: string;
+  revisionNo: number;
+}
+
+export interface SubstituteListItemDto {
+  substituteAssignmentId: string;
+  timetableSlotId: string;
+  substituteDate: string;
+  substituteEmployeeId: string;
+  substituteNameEn: string;
+  reason: string;
+}
+
+export interface TimetableOverviewDto {
+  holidays: SchoolHolidayDto[];
+  shiftPeriods: ShiftPeriodDto[];
+  classrooms: ClassroomDto[];
+  slots: TimetableSlotDetailDto[];
+  substitutes: SubstituteListItemDto[];
+}
+
 export const erpApi = {
   getBootstrapStatus: (base?: string) => apiJson<BootstrapStatusResponse>('/api/v1/bootstrap/status', undefined, base),
   bootstrap: (payload: BootstrapSetupRequest, base?: string) =>
@@ -1192,4 +1403,249 @@ export const erpApi = {
       },
       base,
     ),
+  getAttendanceOverview: (branchId?: string, base?: string) =>
+    apiJson<AttendanceOverviewDto>(
+      `/api/v1/attendance/overview${branchId ? `?branchId=${encodeURIComponent(branchId)}` : ''}`,
+      undefined,
+      base,
+    ),
+  markStudentAttendance: (
+    payload: {
+      branchId: string;
+      academicSessionId: string;
+      sectionId: string;
+      subjectId?: string | null;
+      attendanceDate: string;
+      mode: string;
+      isOfflineLanEntry: boolean;
+      entries: Array<{ studentId: string; status: string; remarks?: string | null }>;
+    },
+    base?: string,
+  ) =>
+    apiJson<unknown>('/api/v1/attendance/students/mark', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }, base),
+  getStudentAttendanceSummary: (studentId: string, base?: string) =>
+    apiJson<StudentAttendanceSummaryDto>(
+      `/api/v1/attendance/students/${encodeURIComponent(studentId)}/summary`,
+      undefined,
+      base,
+    ),
+  requestAttendanceCorrection: (
+    payload: { attendanceRecordId: string; requestedStatus: string; reason: string },
+    base?: string,
+  ) =>
+    apiJson<AttendanceCorrectionListItemDto>('/api/v1/attendance/corrections', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }, base),
+  reviewAttendanceCorrection: (
+    correctionId: string,
+    payload: { approve: boolean; reviewNote: string },
+    base?: string,
+  ) =>
+    apiJson<AttendanceCorrectionListItemDto>(
+      `/api/v1/attendance/corrections/${encodeURIComponent(correctionId)}/review`,
+      {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      },
+      base,
+    ),
+  markStaffAttendance: (
+    payload: {
+      branchId: string;
+      employeeId: string;
+      attendanceDate: string;
+      status: string;
+      checkInUtc?: string | null;
+      checkOutUtc?: string | null;
+      remarks?: string | null;
+    },
+    base?: string,
+  ) =>
+    apiJson<StaffAttendanceListItemDto>('/api/v1/attendance/staff/mark', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }, base),
+  getExamsOverview: (branchId?: string, base?: string) =>
+    apiJson<ExamsOverviewDto>(
+      `/api/v1/exams/overview${branchId ? `?branchId=${encodeURIComponent(branchId)}` : ''}`,
+      undefined,
+      base,
+    ),
+  createGradingScale: (
+    payload: {
+      wingId: string;
+      nameEn: string;
+      nameBn: string;
+      maxGpa: number;
+      fourthSubjectBonusThreshold: number;
+      bands: GradingBandDto[];
+    },
+    base?: string,
+  ) =>
+    apiJson<GradingScaleDto>('/api/v1/exams/grading-scales', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }, base),
+  createExamTerm: (
+    payload: {
+      branchId: string;
+      wingId: string;
+      academicSessionId: string;
+      classId: string;
+      code: string;
+      nameEn: string;
+      nameBn: string;
+    },
+    base?: string,
+  ) =>
+    apiJson<ExamTermListItemDto>('/api/v1/exams/terms', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }, base),
+  configureExamSubject: (
+    examTermId: string,
+    payload: {
+      subjectId: string;
+      pairGroupCode?: string | null;
+      isFourthOptional: boolean;
+      cqMax: number;
+      cqPass: number;
+      mcqMax: number;
+      mcqPass: number;
+      practicalMax: number;
+      practicalPass: number;
+      requiredStudyGapDays: number;
+    },
+    base?: string,
+  ) =>
+    apiJson<void>(`/api/v1/exams/terms/${encodeURIComponent(examTermId)}/subjects`, {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    }, base),
+  suggestExamRoutine: (
+    examTermId: string,
+    payload: {
+      startDate: string;
+      weeklyOffDays: string[];
+      holidayDates: string[];
+      startTime: string;
+      endTime: string;
+    },
+    base?: string,
+  ) =>
+    apiJson<ExamRoutineListItemDto[]>(
+      `/api/v1/exams/terms/${encodeURIComponent(examTermId)}/routine/suggest`,
+      {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      },
+      base,
+    ),
+  enterStudentMarks: (
+    examTermId: string,
+    payload: {
+      studentId: string;
+      subjectId: string;
+      isAbsent: boolean;
+      cqObtained: number;
+      mcqObtained: number;
+      practicalObtained: number;
+    },
+    base?: string,
+  ) =>
+    apiJson<void>(`/api/v1/exams/terms/${encodeURIComponent(examTermId)}/marks`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }, base),
+  verifyExamTerm: (examTermId: string, base?: string) =>
+    apiJson<ExamTermListItemDto>(`/api/v1/exams/terms/${encodeURIComponent(examTermId)}/verify`, { method: 'POST' }, base),
+  approveExamTerm: (examTermId: string, base?: string) =>
+    apiJson<ExamTermListItemDto>(`/api/v1/exams/terms/${encodeURIComponent(examTermId)}/approve`, { method: 'POST' }, base),
+  publishExamTerm: (examTermId: string, base?: string) =>
+    apiJson<PublishedResultListItemDto[]>(`/api/v1/exams/terms/${encodeURIComponent(examTermId)}/publish`, { method: 'POST' }, base),
+  getTimetableOverview: (branchId?: string, base?: string) =>
+    apiJson<TimetableOverviewDto>(
+      `/api/v1/timetable/overview${branchId ? `?branchId=${encodeURIComponent(branchId)}` : ''}`,
+      undefined,
+      base,
+    ),
+  createHoliday: (
+    payload: { branchId: string; holidayDate: string; titleEn: string; titleBn: string },
+    base?: string,
+  ) =>
+    apiJson<SchoolHolidayDto>('/api/v1/timetable/holidays', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }, base),
+  createShiftPeriod: (
+    payload: {
+      shiftId: string;
+      periodNumber: number;
+      labelEn: string;
+      startTime: string;
+      endTime: string;
+      isBreak: boolean;
+    },
+    base?: string,
+  ) =>
+    apiJson<ShiftPeriodDto>('/api/v1/timetable/shift-periods', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }, base),
+  createClassroom: (
+    payload: {
+      branchId: string;
+      buildingName: string;
+      roomCode: string;
+      roomType: string;
+      capacity: number;
+    },
+    base?: string,
+  ) =>
+    apiJson<ClassroomDto>('/api/v1/timetable/classrooms', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }, base),
+  autoGenerateTimetable: (
+    payload: {
+      branchId: string;
+      academicSessionId: string;
+      shiftId: string;
+      workingDays: string[];
+      demands: Array<{
+        sectionId: string;
+        subjectId: string;
+        teacherEmployeeId: string;
+        weeklyPeriodsRequired: number;
+        preferredRoomId?: string | null;
+      }>;
+      revisionSummary: string;
+    },
+    base?: string,
+  ) =>
+    apiJson<{ revisionNo: number; scheduledCount: number; unscheduledCount: number }>(
+      '/api/v1/timetable/auto-generate',
+      {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      },
+      base,
+    ),
+  assignSubstitute: (
+    payload: {
+      timetableSlotId: string;
+      substituteDate: string;
+      substituteEmployeeId: string;
+      reason: string;
+    },
+    base?: string,
+  ) =>
+    apiJson<SubstituteListItemDto>('/api/v1/timetable/substitutes', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }, base),
 };

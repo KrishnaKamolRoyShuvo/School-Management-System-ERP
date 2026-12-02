@@ -4,6 +4,7 @@ namespace Sms.Application.Exams;
 
 public interface IExamService
 {
+    Task<ExamsOverviewDto> GetOverviewAsync(Guid? branchId = null, CancellationToken ct = default);
     Task<GradingScaleDto> CreateGradingScaleAsync(CreateGradingScaleRequest request, CancellationToken ct = default);
     Task<ExamTermDto> CreateExamTermAsync(CreateExamTermRequest request, CancellationToken ct = default);
     Task ConfigureExamSubjectAsync(Guid examTermId, ConfigureExamSubjectRequest request, CancellationToken ct = default);

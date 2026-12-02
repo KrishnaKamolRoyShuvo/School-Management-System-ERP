@@ -8,6 +8,10 @@ namespace Sms.Api.Controllers;
 [Route("api/v1/attendance")]
 public sealed class AttendanceController(IAttendanceService attendanceService) : ControllerBase
 {
+    [HttpGet("overview")]
+    public async Task<ActionResult<AttendanceOverviewDto>> GetOverview([FromQuery] Guid? branchId, CancellationToken ct)
+        => Ok(await attendanceService.GetOverviewAsync(branchId, ct));
+
     [HttpPost("teacher-assignments")]
     public async Task<ActionResult<TeacherAssignmentDto>> AssignTeacher(
         [FromBody] AssignTeacherRequest request,
