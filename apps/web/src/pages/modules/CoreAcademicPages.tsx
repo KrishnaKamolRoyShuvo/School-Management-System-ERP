@@ -109,26 +109,26 @@ export function HelpPage() {
         />
       </div>
       <ErrorBanner error={error} onRetry={() => void search(query)} />
-      {results && (
-        <div className="space-y-4">
-          {(['exactMatches', 'closeMatches', 'relatedTopics'] as const).map((tierKey) => {
-            const items = results[tierKey];
-            if (!items.length) return null;
-            return (
-              <div key={tierKey} className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                {items.map((item) => (
-                  <div key={item.slug} className="rounded-lg border border-slate-200 dark:border-slate-800 p-4">
-                    <div className="font-semibold">{language === 'bn' ? item.titleBn : item.titleEn}</div>
-                    <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
-                      {language === 'bn' ? item.summaryBn : item.summaryEn}
-                    </p>
-                  </div>
-                ))}
+      {results && (() => {
+        const seen = new Set<string>();
+        const combined = [...results.exactMatches, ...results.closeMatches, ...results.relatedTopics].filter((item) => {
+          if (seen.has(item.slug)) return false;
+          seen.add(item.slug);
+          return true;
+        });
+        return (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            {combined.map((item) => (
+              <div key={item.slug} data-testid="help-article-card" className="rounded-lg border border-slate-200 dark:border-slate-800 p-4">
+                <div className="font-semibold">{language === 'bn' ? item.titleBn : item.titleEn}</div>
+                <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
+                  {language === 'bn' ? item.summaryBn : item.summaryEn}
+                </p>
               </div>
-            );
-          })}
-        </div>
-      )}
+            ))}
+          </div>
+        );
+      })()}
     </section>
   );
 }

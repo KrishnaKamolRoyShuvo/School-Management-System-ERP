@@ -225,17 +225,3 @@ export function DiagnosticsPage() {
     </div>
   );
 }
-
-export function ModulePendingWavePage({ titleEn, titleBn, apiPrefix }: { titleEn: string; titleBn: string; apiPrefix: string }) {
-  const { language } = useApp();
-  return (
-    <section className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 space-y-2">
-      <h1 className="text-lg font-semibold">{language === 'bn' ? titleBn : titleEn}</h1>
-      <p className="text-sm text-slate-600 dark:text-slate-300">
-        {language === 'bn'
-          ? `ব্যাকএন্ড API (${apiPrefix}) সম্পূর্ণ সক্রিয় ও পরীক্ষিত; ইন্টারঅ্যাক্টিভ ফর্ম পরবর্তী UI ওয়েভে যুক্ত হচ্ছে।`
-          : `Backend API (${apiPrefix}) is fully verified and active; interactive CRUD forms for this module are scheduled in the upcoming UI wave.`}
-      </p>
-    </section>
-  );
-}

@@ -7,9 +7,11 @@ import {
   type BranchOfflineStatusDto,
   type ChatRetentionRunDto,
   type ChatbotResponseDto,
+  type FailoverDrillResultDto,
   type NoticeDto,
   type OpsHealthOverviewDto,
   type PortalSnapshotDto,
+  type RegisteredBranchNodeDto,
   type RestoreDrillDto,
   type SyncConflictDto,
   type UpgradeDrillDto,
@@ -18,11 +20,18 @@ import { useApp, toApiError } from '../../context/AppContext';
 import { ErrorBanner } from '../../components/ErrorBanner';
 
 export function CommsPage() {
-  const { apiBase, language } = useApp();
+  const { apiBase, language, activeBranchId, controlPlane } = useApp();
+  const branchId = activeBranchId ?? controlPlane?.branches?.[0]?.id ?? null;
   const [notices, setNotices] = useState<NoticeDto[]>([]);
   const [portal, setPortal] = useState<PortalSnapshotDto | null>(null);
   const [chatPrompt, setChatPrompt] = useState('');
   const [chatResponse, setChatResponse] = useState<ChatbotResponseDto | null>(null);
+  const [noticeTitleEn, setNoticeTitleEn] = useState('Annual Sports Day 2027');
+  const [noticeTitleBn, setNoticeTitleBn] = useState('বার্ষিক ক্রীড়া দিবস ২০২৭');
+  const [noticeBodyEn, setNoticeBodyEn] = useState('All students assemble on the main field at 8:30 AM.');
+  const [noticeBodyBn, setNoticeBodyBn] = useState('সকল শিক্ষার্থী সকাল ৮:৩০ টায় মূল মাঠে উপস্থিত থাকবে।');
+  const [noticeScope, setNoticeScope] = useState('General');
+  const [noticePinned, setNoticePinned] = useState(true);
   const [error, setError] = useState<ApiClientError | null>(null);
 
   const load = useCallback(async () => {
@@ -51,9 +60,66 @@ export function CommsPage() {
           <div className="text-xs font-semibold">
             Portal: {portal.username} ({portal.primaryRole}) · Visible Notices: {notices.length}
           </div>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              setError(null);
+              void erpApi.publishNotice({
+                branchId,
+                titleEn: noticeTitleEn,
+                titleBn: noticeTitleBn,
+                bodyEn: noticeBodyEn,
+                bodyBn: noticeBodyBn,
+                audienceScope: noticeScope,
+                isPinned: noticePinned,
+              }, apiBase)
+                .then(load)
+                .catch((err) => setError(toApiError(err)));
+            }}
+            className="rounded-lg border border-slate-200 dark:border-slate-800 p-4 space-y-3"
+          >
+            <h2 className="text-sm font-semibold">Publish Bilingual Notice</h2>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+              <div>
+                <label htmlFor="notice-title-en" className="block font-medium mb-1">Title (EN)</label>
+                <input id="notice-title-en" value={noticeTitleEn} onChange={(e) => setNoticeTitleEn(e.target.value)} required className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2" />
+              </div>
+              <div>
+                <label htmlFor="notice-title-bn" className="block font-medium mb-1">Title (BN)</label>
+                <input id="notice-title-bn" value={noticeTitleBn} onChange={(e) => setNoticeTitleBn(e.target.value)} required className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2" />
+              </div>
+              <div>
+                <label htmlFor="notice-body-en" className="block font-medium mb-1">Body (EN)</label>
+                <input id="notice-body-en" value={noticeBodyEn} onChange={(e) => setNoticeBodyEn(e.target.value)} required className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2" />
+              </div>
+              <div>
+                <label htmlFor="notice-body-bn" className="block font-medium mb-1">Body (BN)</label>
+                <input id="notice-body-bn" value={noticeBodyBn} onChange={(e) => setNoticeBodyBn(e.target.value)} required className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2" />
+              </div>
+              <div>
+                <label htmlFor="notice-scope" className="block font-medium mb-1">Audience Scope</label>
+                <select id="notice-scope" value={noticeScope} onChange={(e) => setNoticeScope(e.target.value)} className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2">
+                  <option value="General">General</option>
+                  <option value="Students">Students</option>
+                  <option value="Guardians">Guardians</option>
+                  <option value="Employees">Employees</option>
+                  <option value="Teachers">Teachers</option>
+                </select>
+              </div>
+              <div className="flex items-end pb-2">
+                <label className="inline-flex items-center gap-2 text-xs font-medium">
+                  <input id="notice-pinned" type="checkbox" checked={noticePinned} onChange={(e) => setNoticePinned(e.target.checked)} />
+                  <span>Pin Notice</span>
+                </label>
+              </div>
+            </div>
+            <button type="submit" data-testid="publish-notice-submit" className="rounded-lg bg-blue-700 px-4 py-2 text-xs font-semibold text-white">
+              Publish Notice
+            </button>
+          </form>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             {notices.map((n) => (
-              <div key={n.id} className="rounded-lg border border-slate-200 dark:border-slate-800 p-3">
+              <div key={n.id} data-testid="notice-card" className="rounded-lg border border-slate-200 dark:border-slate-800 p-3">
                 <div className="font-semibold">{language === 'bn' ? n.titleBn : n.titleEn}</div>
                 <p className="text-xs text-slate-600 dark:text-slate-300 mt-1">{language === 'bn' ? n.bodyBn : n.bodyEn}</p>
               </div>
@@ -210,6 +276,9 @@ export function SyncPage() {
   const { apiBase, activeBranchId, controlPlane } = useApp();
   const [conflicts, setConflicts] = useState<SyncConflictDto[]>([]);
   const [offlineStatus, setOfflineStatus] = useState<BranchOfflineStatusDto | null>(null);
+  const [nodeName, setNodeName] = useState('DHKA-Local-Node-01');
+  const [registeredNode, setRegisteredNode] = useState<RegisteredBranchNodeDto | null>(null);
+  const [failoverResult, setFailoverResult] = useState<FailoverDrillResultDto | null>(null);
   const [error, setError] = useState<ApiClientError | null>(null);
 
   const branchId = activeBranchId ?? controlPlane?.branches?.[0]?.id;
@@ -245,6 +314,68 @@ export function SyncPage() {
           )}
         </div>
       )}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!branchId) return;
+            setError(null);
+            void erpApi.registerSyncNode(branchId, nodeName, apiBase)
+              .then(setRegisteredNode)
+              .catch((err) => setError(toApiError(err)));
+          }}
+          className="rounded-lg border border-slate-200 dark:border-slate-800 p-4 space-y-3"
+        >
+          <h2 className="text-sm font-semibold">Register Branch Sync Node</h2>
+          <div>
+            <label htmlFor="sync-node-name" className="block font-medium mb-1">Node Name</label>
+            <input id="sync-node-name" value={nodeName} onChange={(e) => setNodeName(e.target.value)} required className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 font-mono" />
+          </div>
+          <button type="submit" disabled={!branchId} data-testid="register-node-submit" className="rounded-lg bg-blue-700 px-4 py-2 font-semibold text-white disabled:opacity-50">
+            Register Branch Node
+          </button>
+          {registeredNode && (
+            <div data-testid="sync-node-result" className="rounded-lg border border-emerald-400 p-3">
+              Node <strong>{registeredNode.nodeName}</strong> ({registeredNode.branchCode}) · Status: <strong>{registeredNode.status}</strong>
+            </div>
+          )}
+        </form>
+
+        <div className="rounded-lg border border-slate-200 dark:border-slate-800 p-4 space-y-3">
+          <h2 className="text-sm font-semibold">Patroni HA Failover Drill</h2>
+          <p className="text-slate-600 dark:text-slate-300">
+            Verify witness quorum, primary fencing, standby LSN catch-up, and central serial reconciliation.
+          </p>
+          <button
+            type="button"
+            disabled={!branchId}
+            data-testid="run-failover-drill-btn"
+            onClick={() => {
+              if (!branchId) return;
+              setError(null);
+              void erpApi.runFailoverDrill({
+                branchId,
+                oldPrimaryNode: 'pg-primary-01',
+                promotedStandbyNode: 'pg-standby-02',
+                witnessQuorumOk: true,
+                oldPrimaryFenced: true,
+                standbyLsnCaughtUp: true,
+                centralMaxSerial: 1000,
+              }, apiBase)
+                .then(setFailoverResult)
+                .catch((err) => setError(toApiError(err)));
+            }}
+            className="rounded-lg bg-emerald-700 px-4 py-2 font-semibold text-white disabled:opacity-50"
+          >
+            Run Patroni Failover Drill
+          </button>
+          {failoverResult && (
+            <div data-testid="failover-drill-result" className="rounded-lg border border-emerald-400 p-3">
+              Failover Drill: <strong>{failoverResult.outcome}</strong> · Reconciled Serial: {failoverResult.reconciledSerial}
+            </div>
+          )}
+        </div>
+      </div>
     </section>
   );
 }

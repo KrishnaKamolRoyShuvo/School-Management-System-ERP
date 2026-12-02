@@ -119,3 +119,38 @@ public sealed record VehicleExpenseDto(
     int OdometerKm,
     DateOnly ExpenseDate,
     Guid ExpenseVoucherId);
+
+public sealed record StudentTransportAssignmentListItemDto(
+    Guid Id,
+    Guid BranchId,
+    Guid StudentId,
+    string StudentCode,
+    string StudentNameEn,
+    Guid EnrollmentId,
+    Guid RouteId,
+    string RouteCode,
+    string RouteNameEn,
+    Guid StopId,
+    string StopNameEn,
+    DateOnly EffectiveFrom,
+    decimal EffectiveMonthlyFeeBdt,
+    string Status);
+
+public sealed record VehicleExpenseListItemDto(
+    Guid Id,
+    Guid BranchId,
+    Guid VehicleId,
+    string VehicleRegistrationNo,
+    string ExpenseCategory,
+    decimal AmountBdt,
+    int OdometerKm,
+    DateOnly ExpenseDate,
+    string Notes,
+    Guid ExpenseVoucherId);
+
+public sealed record TransportOverviewDto(
+    IReadOnlyList<VehicleDto> Vehicles,
+    IReadOnlyList<DriverDto> Drivers,
+    IReadOnlyList<RouteDto> Routes,
+    IReadOnlyList<StudentTransportAssignmentListItemDto> Assignments,
+    IReadOnlyList<VehicleExpenseListItemDto> Expenses);

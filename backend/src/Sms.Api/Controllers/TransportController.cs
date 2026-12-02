@@ -8,6 +8,12 @@ namespace Sms.Api.Controllers;
 [Route("api/v1/transport")]
 public sealed class TransportController(ITransportService transportService) : ControllerBase
 {
+    [HttpGet("overview")]
+    public async Task<ActionResult<TransportOverviewDto>> GetOverview(
+        [FromQuery] Guid? branchId,
+        CancellationToken ct)
+        => Ok(await transportService.GetOverviewAsync(branchId, ct));
+
     [HttpPost("vehicles")]
     public async Task<ActionResult<VehicleDto>> CreateVehicle(
         [FromBody] CreateVehicleRequest request,

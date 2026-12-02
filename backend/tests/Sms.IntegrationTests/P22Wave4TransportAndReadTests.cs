@@ -1,0 +1,197 @@
+using System.Net;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Npgsql;
+using Sms.Contracts.Accounting;
+using Sms.Contracts.Foundation;
+using Sms.Contracts.People;
+using Sms.Contracts.Transport;
+using Sms.Infrastructure.Persistence;
+using Sms.Infrastructure.Security;
+using Testcontainers.PostgreSql;
+
+namespace Sms.IntegrationTests;
+
+public sealed class P22IsolatedPostgresFixture : IAsyncLifetime
+{
+    private PostgreSqlContainer? _container;
+    public string ConnectionString { get; private set; } = string.Empty;
+
+    public async Task InitializeAsync()
+    {
+        _container = new PostgreSqlBuilder()
+            .WithImage("postgres:16-alpine")
+            .WithDatabase("sms_erp_p22")
+            .WithUsername("sms_p22")
+            .WithPassword("sms_p22_pwd")
+            .Build();
+        await _container.StartAsync();
+        ConnectionString = _container.GetConnectionString();
+
+        var options = new DbContextOptionsBuilder<SmsDbContext>()
+            .UseNpgsql(ConnectionString)
+            .Options;
+        await using var db = new SmsDbContext(options);
+        await db.EnsureBoundedSchemasCreatedAsync();
+    }
+
+    public async Task DisposeAsync()
+    {
+        if (_container is not null)
+            await _container.DisposeAsync();
+    }
+}
+
+public sealed class P22Wave4TransportAndReadTests(P22IsolatedPostgresFixture fixture)
+    : IClassFixture<P22IsolatedPostgresFixture>
+{
+    private WebApplicationFactory<Program> CreateFactory()
+    {
+        return new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
+        {
+            builder.UseEnvironment("Testing");
+            builder.ConfigureServices(services =>
+            {
+                services.RemoveAll<DbContextOptions<SmsDbContext>>();
+                services.AddDbContext<SmsDbContext>(opt => opt.UseNpgsql(fixture.ConnectionString));
+            });
+        });
+    }
+
+    private async Task<string> LoginWithDecryptedTotpAsync(
+        HttpClient client,
+        string username,
+        string password,
+        AesGcmFieldEncryptionService enc)
+    {
+        var loginResp = await client.PostAsJsonAsync("/api/v1/auth/login",
+            new LoginRequest(username, password, "MobileJwt"));
+        loginResp.EnsureSuccessStatusCode();
+        var login = await loginResp.Content.ReadFromJsonAsync<LoginResponse>();
+
+        string totpSecret;
+        await using (var conn = new NpgsqlConnection(fixture.ConnectionString))
+        {
+            await conn.OpenAsync();
+            await using var cmd = new NpgsqlCommand(
+                "SELECT totp_secret_encrypted FROM security.user_accounts WHERE username = @u;", conn);
+            cmd.Parameters.AddWithValue("u", username);
+            var cipher = (byte[])(await cmd.ExecuteScalarAsync())!;
+            totpSecret = enc.Decrypt(cipher);
+        }
+
+        var code = new Rfc6238TotpService().ComputeCurrentCode(totpSecret);
+        var twoFa = await client.PostAsJsonAsync("/api/v1/auth/2fa/verify",
+            new VerifyTwoFactorRequest(login!.PendingSessionId!.Value, code));
+        twoFa.EnsureSuccessStatusCode();
+        var tokenResp = await twoFa.Content.ReadFromJsonAsync<LoginResponse>();
+        return tokenResp!.AccessToken!;
+    }
+
+    [Fact]
+    public async Task TransportEndToEnd_EnforcesCapacity_IdempotentInvoicing_ExpenseVoucher_And_Overview()
+    {
+        using var factory = CreateFactory();
+        using var client = factory.CreateClient();
+        var enc = factory.Services.GetRequiredService<AesGcmFieldEncryptionService>();
+
+        var bootstrapResp = await client.PostAsJsonAsync("/api/v1/bootstrap", new BootstrapRequest(
+            "Dhaka Wave4 School", "ঢাকা ওয়েভ৪ স্কুল", "108922",
+            "Hybrid", "MAIN", "Main Wing", "মূল শাখা",
+            "DHKT", "Main Branch", "প্রধান শাখা",
+            "p22superadmin", "p22sa@school.edu.bd", "+8801722000001",
+            "StrongPass#2026!", "VaultMasterPass#2026!",
+            "p22owner", "p22owner@school.edu.bd", "+8801722000002",
+            "OwnerPass#2026!"));
+        bootstrapResp.EnsureSuccessStatusCode();
+        var boot = await bootstrapResp.Content.ReadFromJsonAsync<BootstrapResponse>();
+        var branchId = boot!.InitialBranchId;
+
+        var adminToken = await LoginWithDecryptedTotpAsync(client, "p22superadmin", "StrongPass#2026!", enc);
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", adminToken);
+
+        (await client.PostAsync("/api/v1/dev/seed-sample-data", null)).EnsureSuccessStatusCode();
+
+        var acad = await client.GetFromJsonAsync<AcademicOverviewDto>("/api/v1/academics/overview");
+        Assert.NotNull(acad);
+        Assert.True(acad!.Enrollments.Count >= 2);
+        var firstRider = acad.Enrollments[0];
+        var secondRider = acad.Enrollments[1];
+
+        var acc = await client.GetFromJsonAsync<AccountingOverviewDto>("/api/v1/accounting/overview");
+        Assert.NotNull(acc);
+        var expenseAcc = acc!.Accounts.First(a => a.AccountType == "Expense");
+        var assetAcc = acc.Accounts.First(a => a.AccountType == "Asset");
+
+        // 1. Create 1-seat vehicle + driver + 2-stop route
+        var vehResp = await client.PostAsJsonAsync("/api/v1/transport/vehicles", new CreateVehicleRequest(
+            branchId, "DHK-METRO-BA-99-2027", "Microbus", 1, new DateOnly(2028, 12, 31)));
+        vehResp.EnsureSuccessStatusCode();
+        var vehicle = (await vehResp.Content.ReadFromJsonAsync<VehicleDto>())!;
+
+        var drvResp = await client.PostAsJsonAsync("/api/v1/transport/drivers", new CreateDriverRequest(
+            branchId, null, "Abdul Halim", "আবদুল হালিম", "+8801711009988",
+            "DL-DHK-2027-01", new DateOnly(2029, 12, 31)));
+        drvResp.EnsureSuccessStatusCode();
+        var driver = (await drvResp.Content.ReadFromJsonAsync<DriverDto>())!;
+
+        var rtResp = await client.PostAsJsonAsync("/api/v1/transport/routes", new CreateRouteRequest(
+            branchId, "RT-UTTARA-01", "Uttara Sector 7", "উত্তরা সেক্টর ৭",
+            vehicle.Id, driver.Id, 2200m,
+            [
+                new RouteStopInput(1, "Sector 7 Mor", "সেক্টর ৭ মোড়", new TimeOnly(7, 30), new TimeOnly(14, 30), 2200m),
+                new RouteStopInput(2, "Jasimuddin", "জসিমউদ্দিন", new TimeOnly(7, 45), new TimeOnly(14, 15), 2400m)
+            ]));
+        rtResp.EnsureSuccessStatusCode();
+        var route = (await rtResp.Content.ReadFromJsonAsync<RouteDto>())!;
+        Assert.Equal(2, route.Stops.Count);
+
+        // 2. Assign first student -> 200 OK; second student on 1-seat vehicle -> 409 Conflict
+        var asg1 = await client.PostAsJsonAsync("/api/v1/transport/assignments", new AssignStudentTransportRequest(
+            branchId, firstRider.StudentId, firstRider.EnrollmentId, route.Id, route.Stops[0].Id, new DateOnly(2027, 2, 1)));
+        asg1.EnsureSuccessStatusCode();
+
+        var asg2 = await client.PostAsJsonAsync("/api/v1/transport/assignments", new AssignStudentTransportRequest(
+            branchId, secondRider.StudentId, secondRider.EnrollmentId, route.Id, route.Stops[1].Id, new DateOnly(2027, 2, 1)));
+        Assert.Equal(HttpStatusCode.Conflict, asg2.StatusCode);
+
+        // 3. Idempotent monthly transport invoice generation
+        var inv1 = await (await client.PostAsJsonAsync("/api/v1/transport/invoices/generate",
+            new GenerateTransportInvoicesRequest(branchId, "2027-02"))).Content.ReadFromJsonAsync<TransportInvoiceBatchResultDto>();
+        Assert.NotNull(inv1);
+        Assert.Equal(1, inv1!.GeneratedCount);
+        Assert.Equal(0, inv1.SkippedAlreadyBilledCount);
+        Assert.Equal(2200m, inv1.TotalBilledBdt);
+
+        var inv2 = await (await client.PostAsJsonAsync("/api/v1/transport/invoices/generate",
+            new GenerateTransportInvoicesRequest(branchId, "2027-02"))).Content.ReadFromJsonAsync<TransportInvoiceBatchResultDto>();
+        Assert.NotNull(inv2);
+        Assert.Equal(0, inv2!.GeneratedCount);
+        Assert.Equal(1, inv2.SkippedAlreadyBilledCount);
+
+        // 4. Vehicle expense linked to finance.expense_vouchers
+        var expResp = await client.PostAsJsonAsync("/api/v1/transport/expenses", new RecordVehicleExpenseRequest(
+            branchId, vehicle.Id, expenseAcc.AccountId, assetAcc.AccountId, "Fuel", 2500m, 12450,
+            new DateOnly(2027, 2, 15), "Diesel refill Uttara pump"));
+        expResp.EnsureSuccessStatusCode();
+        var expense = (await expResp.Content.ReadFromJsonAsync<VehicleExpenseDto>())!;
+        Assert.NotEqual(Guid.Empty, expense.ExpenseVoucherId);
+
+        // 5. Overview endpoint returns complete Wave 4 Transport snapshot
+        var overview = await client.GetFromJsonAsync<TransportOverviewDto>($"/api/v1/transport/overview?branchId={branchId}");
+        Assert.NotNull(overview);
+        Assert.Single(overview!.Vehicles);
+        Assert.Single(overview.Drivers);
+        Assert.Single(overview.Routes);
+        Assert.Equal(2, overview.Routes[0].Stops.Count);
+        Assert.Single(overview.Assignments);
+        Assert.Equal(firstRider.StudentCode, overview.Assignments[0].StudentCode);
+        Assert.Single(overview.Expenses);
+        Assert.Equal(vehicle.RegistrationNo, overview.Expenses[0].VehicleRegistrationNo);
+    }
+}

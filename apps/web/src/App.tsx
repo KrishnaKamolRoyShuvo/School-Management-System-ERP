@@ -17,12 +17,12 @@ import { ReportsPage } from './pages/modules/FinanceAndReportsPages';
 import { AccountingPage } from './pages/modules/AccountingPage';
 import { FeesPage } from './pages/modules/FeesPage';
 import { HrPayrollPage } from './pages/modules/HrPayrollPage';
+import { TransportPage } from './pages/modules/TransportPage';
 import { CommsPage, OpsPage, SyncPage } from './pages/modules/OpsAndCommsPages';
 import {
   BasicAdminPage,
   BranchesPage,
   DiagnosticsPage,
-  ModulePendingWavePage,
   SuperAdminPage,
   VaultPage,
 } from './pages/modules/AdminAndSystemPages';
@@ -143,7 +143,7 @@ export function App() {
         <Route path="/fees" element={<ProtectedRoute><FeesPage /></ProtectedRoute>} />
         <Route path="/hr" element={<ProtectedRoute><HrPayrollPage /></ProtectedRoute>} />
         <Route path="/reports" element={<ProtectedRoute><ReportsPage /></ProtectedRoute>} />
-        <Route path="/transport" element={<ProtectedRoute><ModulePendingWavePage titleEn="Transport" titleBn="পরিবহন" apiPrefix="/api/v1/transport/*" /></ProtectedRoute>} />
+        <Route path="/transport" element={<ProtectedRoute><TransportPage /></ProtectedRoute>} />
         <Route path="/sync" element={<ProtectedRoute><SyncPage /></ProtectedRoute>} />
         <Route path="/ops" element={<ProtectedRoute><OpsPage /></ProtectedRoute>} />
         <Route path="/comms" element={<ProtectedRoute><CommsPage /></ProtectedRoute>} />

@@ -23,6 +23,164 @@ public sealed partial class TransportService(
     [GeneratedRegex(@"^\d{4}-(0[1-9]|1[0-2])$")]
     private static partial Regex YearMonthRegex();
 
+    public async Task<TransportOverviewDto> GetOverviewAsync(Guid? branchId = null, CancellationToken ct = default)
+    {
+        if (!currentUser.IsAuthenticated)
+            throw new UnauthorizedDomainException("AUTH_REQUIRED", "Authentication required.");
+        if (branchId.HasValue && !currentUser.CanAccessBranch(branchId.Value))
+            throw new DomainRuleException("NOT_FOUND", "Branch not found.", 404);
+
+        await using var conn = new NpgsqlConnection(dbContext.Database.GetConnectionString());
+        await conn.OpenAsync(ct);
+
+        var allowed = currentUser.AllowedBranchIds.ToArray();
+        var vFilter = branchId.HasValue ? "AND branch_id = @branch" : (allowed.Length > 0 ? "AND branch_id = ANY(@allowed)" : string.Empty);
+        var rAliasFilter = branchId.HasValue ? "AND r.branch_id = @branch" : (allowed.Length > 0 ? "AND r.branch_id = ANY(@allowed)" : string.Empty);
+        var saAliasFilter = branchId.HasValue ? "AND sa.branch_id = @branch" : (allowed.Length > 0 ? "AND sa.branch_id = ANY(@allowed)" : string.Empty);
+        var veAliasFilter = branchId.HasValue ? "AND ve.branch_id = @branch" : (allowed.Length > 0 ? "AND ve.branch_id = ANY(@allowed)" : string.Empty);
+
+        void BindScope(NpgsqlCommand cmd)
+        {
+            cmd.Parameters.AddWithValue("inst", currentUser.InstitutionId);
+            if (branchId.HasValue) cmd.Parameters.AddWithValue("branch", branchId.Value);
+            else if (allowed.Length > 0) cmd.Parameters.AddWithValue("allowed", allowed);
+        }
+
+        var vehicles = new List<VehicleDto>();
+        await using (var cmd = new NpgsqlCommand($"""
+            SELECT id, branch_id, registration_no, vehicle_type, seat_capacity, fitness_expiry, status
+              FROM transport.vehicles
+             WHERE institution_id = @inst {vFilter}
+             ORDER BY created_at DESC;
+            """, conn))
+        {
+            BindScope(cmd);
+            await using var r = await cmd.ExecuteReaderAsync(ct);
+            while (await r.ReadAsync(ct))
+            {
+                vehicles.Add(new VehicleDto(
+                    r.GetGuid(0), r.GetGuid(1), r.GetString(2), r.GetString(3),
+                    r.GetInt32(4), r.GetFieldValue<DateOnly>(5), r.GetString(6)));
+            }
+        }
+
+        var drivers = new List<DriverDto>();
+        await using (var cmd = new NpgsqlCommand($"""
+            SELECT id, branch_id, full_name_en, full_name_bn, phone_e164, license_no, license_expiry, status
+              FROM transport.drivers
+             WHERE institution_id = @inst {vFilter}
+             ORDER BY created_at DESC;
+            """, conn))
+        {
+            BindScope(cmd);
+            await using var r = await cmd.ExecuteReaderAsync(ct);
+            while (await r.ReadAsync(ct))
+            {
+                drivers.Add(new DriverDto(
+                    r.GetGuid(0), r.GetGuid(1), r.GetString(2), r.GetString(3),
+                    r.GetString(4), r.GetString(5), r.GetFieldValue<DateOnly>(6), r.GetString(7)));
+            }
+        }
+
+        var stopsByRoute = new Dictionary<Guid, List<RouteStopDto>>();
+        await using (var cmd = new NpgsqlCommand($"""
+            SELECT rs.route_id, rs.id, rs.stop_order, rs.stop_name_en, rs.stop_name_bn,
+                   rs.pickup_time, rs.dropoff_time, rs.stop_monthly_fee_bdt
+              FROM transport.route_stops rs
+              JOIN transport.routes r ON r.id = rs.route_id
+             WHERE r.institution_id = @inst {rAliasFilter}
+             ORDER BY rs.stop_order ASC;
+            """, conn))
+        {
+            BindScope(cmd);
+            await using var r = await cmd.ExecuteReaderAsync(ct);
+            while (await r.ReadAsync(ct))
+            {
+                var routeId = r.GetGuid(0);
+                if (!stopsByRoute.TryGetValue(routeId, out var list))
+                {
+                    list = [];
+                    stopsByRoute[routeId] = list;
+                }
+                list.Add(new RouteStopDto(
+                    r.GetGuid(1), r.GetInt32(2), r.GetString(3), r.GetString(4),
+                    r.GetFieldValue<TimeOnly>(5), r.GetFieldValue<TimeOnly>(6),
+                    r.IsDBNull(7) ? null : r.GetDecimal(7)));
+            }
+        }
+
+        var routes = new List<RouteDto>();
+        await using (var cmd = new NpgsqlCommand($"""
+            SELECT id, branch_id, code, name_en, name_bn, vehicle_id, driver_id, monthly_fee_bdt
+              FROM transport.routes
+             WHERE institution_id = @inst {vFilter}
+             ORDER BY created_at DESC;
+            """, conn))
+        {
+            BindScope(cmd);
+            await using var r = await cmd.ExecuteReaderAsync(ct);
+            while (await r.ReadAsync(ct))
+            {
+                var id = r.GetGuid(0);
+                routes.Add(new RouteDto(
+                    id, r.GetGuid(1), r.GetString(2), r.GetString(3), r.GetString(4),
+                    r.GetGuid(5), r.GetGuid(6), r.GetDecimal(7),
+                    stopsByRoute.TryGetValue(id, out var s) ? s : []));
+            }
+        }
+
+        var assignments = new List<StudentTransportAssignmentListItemDto>();
+        await using (var cmd = new NpgsqlCommand($"""
+            SELECT sa.id, sa.branch_id, sa.student_id, s.student_code, p.name_en,
+                   sa.enrollment_id, sa.route_id, r.code, r.name_en,
+                   sa.stop_id, rs.stop_name_en, sa.effective_from,
+                   COALESCE(rs.stop_monthly_fee_bdt, r.monthly_fee_bdt) AS effective_fee,
+                   sa.status
+              FROM transport.student_assignments sa
+              JOIN people.students s ON s.id = sa.student_id
+              JOIN people.persons p ON p.id = s.person_id
+              JOIN transport.routes r ON r.id = sa.route_id
+              JOIN transport.route_stops rs ON rs.id = sa.stop_id
+             WHERE sa.institution_id = @inst {saAliasFilter}
+             ORDER BY sa.created_at DESC;
+            """, conn))
+        {
+            BindScope(cmd);
+            await using var r = await cmd.ExecuteReaderAsync(ct);
+            while (await r.ReadAsync(ct))
+            {
+                assignments.Add(new StudentTransportAssignmentListItemDto(
+                    r.GetGuid(0), r.GetGuid(1), r.GetGuid(2), r.GetString(3), r.GetString(4),
+                    r.GetGuid(5), r.GetGuid(6), r.GetString(7), r.GetString(8),
+                    r.GetGuid(9), r.GetString(10), r.GetFieldValue<DateOnly>(11),
+                    r.GetDecimal(12), r.GetString(13)));
+            }
+        }
+
+        var expenses = new List<VehicleExpenseListItemDto>();
+        await using (var cmd = new NpgsqlCommand($"""
+            SELECT ve.id, ve.branch_id, ve.vehicle_id, v.registration_no, ve.expense_category,
+                   ve.amount_bdt, ve.odometer_km, ve.expense_date, ve.notes, ve.expense_voucher_id
+              FROM transport.vehicle_expenses ve
+              JOIN transport.vehicles v ON v.id = ve.vehicle_id
+             WHERE ve.institution_id = @inst {veAliasFilter}
+             ORDER BY ve.expense_date DESC, ve.created_at DESC;
+            """, conn))
+        {
+            BindScope(cmd);
+            await using var r = await cmd.ExecuteReaderAsync(ct);
+            while (await r.ReadAsync(ct))
+            {
+                expenses.Add(new VehicleExpenseListItemDto(
+                    r.GetGuid(0), r.GetGuid(1), r.GetGuid(2), r.GetString(3), r.GetString(4),
+                    r.GetDecimal(5), r.GetInt32(6), r.GetFieldValue<DateOnly>(7),
+                    r.GetString(8), r.GetGuid(9)));
+            }
+        }
+
+        return new TransportOverviewDto(vehicles, drivers, routes, assignments, expenses);
+    }
+
     public async Task<VehicleDto> CreateVehicleAsync(CreateVehicleRequest request, CancellationToken ct = default)
     {
         RequirePermission(PermissionCodes.TransportManage);

@@ -435,21 +435,88 @@ test.describe('P16 Full-Stack Login-First & Wave 1 UI-to-DB Audit', () => {
     await assertLayoutAndAccessibilityClean(page, 'wave3-hr-desktop-dark');
     await page.getByTestId('theme-toggle').click();
 
-    // 11. Walk remaining authenticated modules + cookie reload persistence
+    // 11. Wave 4 & Remaining Modules: Lifecycle, Reports, Transport, Comms, Sync, Ops, Admin, SuperAdmin, Branches, Vault, Help, Diagnostics
+    await page.getByTestId('nav-lifecycle').click();
+    await expect(page.getByTestId('lifecycle-panel')).toBeVisible();
+    await page.getByRole('button', { name: 'Run Dry-Run Check' }).click();
+    await expect(page.getByText(/valid ·/i)).toBeVisible();
+    await page.getByRole('button', { name: 'Commit Valid Rows' }).click();
+    await expect(page.getByText(/valid ·/i)).toBeVisible();
 
     await page.getByTestId('nav-reports').click();
     await expect(page.getByText('Download Ledger CSV')).toBeVisible();
     await expect(page.getByText('Download Executive PDF')).toBeVisible();
+    await expect(page.getByRole('progressbar', { name: 'Seat Occupancy' })).toBeVisible();
+    const csvResp = await page.request.get('/api/v1/reports/ledger.csv');
+    expect(csvResp.status()).toBe(200);
+    expect((await csvResp.body()).byteLength).toBeGreaterThan(0);
+    const pdfResp = await page.request.get('/api/v1/reports/executive.pdf');
+    expect(pdfResp.status()).toBe(200);
+    expect((await pdfResp.body()).byteLength).toBeGreaterThan(0);
 
     await page.reload();
     await expect(page.getByTestId('app-sidebar')).toBeVisible();
     await expect(page.getByText('Download Ledger CSV')).toBeVisible();
 
+    // Wave 4 Transport UI-to-DB: Vehicle -> Driver -> Route -> Rider -> Idempotent Invoicing -> Expense + Reload + WCAG
+    await page.getByTestId('nav-transport').click();
+    await expect(page.getByTestId('transport-panel')).toBeVisible();
+    await page.getByTestId('create-vehicle-submit').click();
+    await expect(page.getByTestId('vehicle-card').filter({ hasText: 'DHK-METRO-BA-11-2027' })).toBeVisible();
+    await page.getByTestId('create-driver-submit').click();
+    await expect(page.getByTestId('driver-card').filter({ hasText: 'DL-DHK-2027-01' })).toBeVisible();
+    await page.getByTestId('create-route-submit').click();
+    await expect(page.getByTestId('route-card').filter({ hasText: 'RT-UTTARA-01' })).toBeVisible();
+
+    await page.getByTestId('tab-tr-riders').click();
+    await page.getByTestId('assign-rider-submit').click();
+    await expect(page.getByTestId('rider-row').first()).toBeVisible();
+    await page.getByTestId('generate-tr-inv-submit').click();
+    await expect(page.getByTestId('tr-invoice-result')).toContainText('Generated: 1');
+    await page.getByTestId('generate-tr-inv-submit').click();
+    await expect(page.getByTestId('tr-invoice-result')).toContainText('Skipped: 1');
+
+    await page.getByTestId('tab-tr-expenses').click();
+    await page.getByTestId('record-veh-exp-submit').click();
+    await expect(page.getByTestId('veh-expense-row').first()).toBeVisible();
+
+    await page.reload();
+    await expect(page.getByTestId('vehicle-card').filter({ hasText: 'DHK-METRO-BA-11-2027' })).toBeVisible();
+    await page.getByTestId('tab-tr-riders').click();
+    await expect(page.getByTestId('rider-row').first()).toBeVisible();
+    await page.getByTestId('tab-tr-expenses').click();
+    await expect(page.getByTestId('veh-expense-row').first()).toBeVisible();
+    await assertLayoutAndAccessibilityClean(page, 'wave4-transport-desktop-light');
+    await page.getByTestId('theme-toggle').click();
+    await assertLayoutAndAccessibilityClean(page, 'wave4-transport-desktop-dark');
+    await page.getByTestId('theme-toggle').click();
+
+    // Comms: Publish Bilingual Notice -> Reload -> Chatbot + WCAG
     await page.getByTestId('nav-comms').click();
-    await expect(page.getByTestId('chatbot-input')).toBeVisible();
-    await page.getByTestId('chatbot-input').fill('Show my notices');
+    await expect(page.getByTestId('comms-panel')).toBeVisible();
+    await page.getByTestId('publish-notice-submit').click();
+    await expect(page.getByTestId('notice-card').filter({ hasText: 'Annual Sports Day 2027' })).toBeVisible();
+    await page.reload();
+    await expect(page.getByTestId('notice-card').filter({ hasText: 'Annual Sports Day 2027' })).toBeVisible();
+    await page.getByTestId('chatbot-input').fill('What are school fee rules?');
     await page.getByTestId('chatbot-send').click();
     await expect(page.getByTestId('chatbot-reply')).toBeVisible();
+    await assertLayoutAndAccessibilityClean(page, 'wave4-comms-desktop-light');
+    await page.getByTestId('theme-toggle').click();
+    await assertLayoutAndAccessibilityClean(page, 'wave4-comms-desktop-dark');
+    await page.getByTestId('theme-toggle').click();
+
+    // Sync & Failover: Register Node -> Patroni Failover Drill + WCAG
+    await page.getByTestId('nav-sync').click();
+    await expect(page.getByTestId('sync-panel')).toBeVisible();
+    await page.getByTestId('register-node-submit').click();
+    await expect(page.getByTestId('sync-node-result')).toContainText('DHKA-Local-Node-01');
+    await page.getByTestId('run-failover-drill-btn').click();
+    await expect(page.getByTestId('failover-drill-result')).toContainText('Passed');
+    await assertLayoutAndAccessibilityClean(page, 'wave4-sync-desktop-light');
+    await page.getByTestId('theme-toggle').click();
+    await assertLayoutAndAccessibilityClean(page, 'wave4-sync-desktop-dark');
+    await page.getByTestId('theme-toggle').click();
 
     await page.getByTestId('nav-ops').click();
     await expect(page.getByTestId('ops-panel')).toBeVisible();
@@ -463,24 +530,42 @@ test.describe('P16 Full-Stack Login-First & Wave 1 UI-to-DB Audit', () => {
     await expect(page.getByTestId('ops-upgrade-result')).toContainText('Passed');
 
     await page.getByTestId('nav-admin').click();
+    await expect(page.getByTestId('admin-panel')).toBeVisible();
     await expect(page.getByText(/Active License Modules/i)).toBeVisible();
 
     await page.getByTestId('nav-superadmin').click();
-    await expect(page.getByText(/Super Admin Control Plane/i)).toBeVisible();
+    await expect(page.getByTestId('superadmin-panel')).toBeVisible();
+    const firstFeatureBtn = page.getByTestId('superadmin-panel').getByRole('button').first();
+    const initialFeatureText = await firstFeatureBtn.innerText();
+    await firstFeatureBtn.click();
+    await expect(firstFeatureBtn).not.toHaveText(initialFeatureText);
+    await firstFeatureBtn.click();
+    await expect(firstFeatureBtn).toHaveText(initialFeatureText);
 
     await page.getByTestId('nav-branches').click();
-    await expect(page.getByText('Branch Code Directory')).toBeVisible();
+    await expect(page.getByTestId('branches-panel')).toBeVisible();
+    await page.getByPlaceholder('Code (e.g. DHKD)').fill('DHKD');
+    await page.getByPlaceholder('Branch Name (EN)').fill('Dhanmondi Branch');
+    await page.getByPlaceholder('Branch Name (BN)').fill('ধানমন্ডি শাখা');
+    await page.getByRole('button', { name: 'Add Branch' }).click();
+    await expect(page.getByTestId('branches-panel')).toContainText('DHKD');
+    await page.reload();
+    await expect(page.getByTestId('branches-panel')).toContainText('DHKD');
 
     await page.getByTestId('nav-diagnostics').click();
     await expect(page.getByTestId('readiness-panel')).toBeVisible();
     await expect(page.getByTestId('sample-doc-number')).toHaveText(/^[A-Z]{4}-\d{6}$/);
+    await expect(page.getByTestId('sample-fee-amount')).toBeVisible();
 
     await page.getByTestId('nav-vault').click();
+    await expect(page.getByTestId('vault-panel')).toBeVisible();
     await page.getByRole('button', { name: 'Run Integrity Check' }).click();
-    await expect(page.getByText(/Chain Intact:/i)).toBeVisible();
+    await expect(page.getByText(/Chain Intact: true/i)).toBeVisible();
 
     await page.getByTestId('nav-help').click();
     await expect(page.getByRole('searchbox')).toBeVisible();
+    await page.getByRole('searchbox').fill('2FA');
+    await expect(page.getByTestId('help-article-card').first()).toBeVisible();
 
     // 9. Sign out -> returns to /login and sidebar disappears
     await page.getByTestId('sign-out-btn').click();

@@ -245,7 +245,7 @@ export const translations = {
     navPeople: 'Students & People',
     signInTitle: 'Sign In to Your Institution',
     signOut: 'Sign Out',
-    helpSearchPlaceholder: 'Search guides (e.g. fee, beton, cashback, 2FA)...',
+    helpSearchPlaceholder: 'Search guides (fee, cashback, 2FA)...',
   },
   bn: {
     appName: 'স্কুল ম্যানেজমেন্ট ইআরপি',
@@ -290,7 +290,7 @@ export const translations = {
     navPeople: 'শিক্ষার্থী ও অভিভাবক',
     signInTitle: 'প্রতিষ্ঠানে লগইন করুন',
     signOut: 'লগআউট',
-    helpSearchPlaceholder: 'সহায়তা খুঁজুন (যেমন: বেতন, ক্যাশব্যাক, 2FA)...',
+    helpSearchPlaceholder: 'সহায়তা খুঁজুন (বেতন, ক্যাশব্যাক, 2FA)...',
   },
 } as const;
 
@@ -1261,6 +1261,122 @@ export interface HrOverviewDto {
   salaryPayments: SalaryPaymentListItemDto[];
 }
 
+export interface VehicleDto {
+  id: string;
+  branchId: string;
+  registrationNo: string;
+  vehicleType: string;
+  seatCapacity: number;
+  fitnessExpiry: string;
+  status: string;
+}
+
+export interface DriverDto {
+  id: string;
+  branchId: string;
+  fullNameEn: string;
+  fullNameBn: string;
+  phoneE164: string;
+  licenseNo: string;
+  licenseExpiry: string;
+  status: string;
+}
+
+export interface RouteStopInput {
+  stopOrder: number;
+  stopNameEn: string;
+  stopNameBn: string;
+  pickupTime: string;
+  dropoffTime: string;
+  stopMonthlyFeeBdt?: number | null;
+}
+
+export interface RouteStopDto {
+  id: string;
+  stopOrder: number;
+  stopNameEn: string;
+  stopNameBn: string;
+  pickupTime: string;
+  dropoffTime: string;
+  stopMonthlyFeeBdt?: number | null;
+}
+
+export interface RouteDto {
+  id: string;
+  branchId: string;
+  code: string;
+  nameEn: string;
+  nameBn: string;
+  vehicleId: string;
+  driverId: string;
+  monthlyFeeBdt: number;
+  stops: RouteStopDto[];
+}
+
+export interface StudentTransportAssignmentListItemDto {
+  id: string;
+  branchId: string;
+  studentId: string;
+  studentCode: string;
+  studentNameEn: string;
+  enrollmentId: string;
+  routeId: string;
+  routeCode: string;
+  routeNameEn: string;
+  stopId: string;
+  stopNameEn: string;
+  effectiveFrom: string;
+  effectiveMonthlyFeeBdt: number;
+  status: string;
+}
+
+export interface VehicleExpenseListItemDto {
+  id: string;
+  branchId: string;
+  vehicleId: string;
+  vehicleRegistrationNo: string;
+  expenseCategory: string;
+  amountBdt: number;
+  odometerKm: number;
+  expenseDate: string;
+  notes: string;
+  expenseVoucherId: string;
+}
+
+export interface TransportOverviewDto {
+  vehicles: VehicleDto[];
+  drivers: DriverDto[];
+  routes: RouteDto[];
+  assignments: StudentTransportAssignmentListItemDto[];
+  expenses: VehicleExpenseListItemDto[];
+}
+
+export interface TransportInvoiceBatchResultDto {
+  billingYearMonth: string;
+  generatedCount: number;
+  skippedAlreadyBilledCount: number;
+  totalBilledBdt: number;
+}
+
+export interface RegisteredBranchNodeDto {
+  nodeId: string;
+  branchId: string;
+  branchCode: string;
+  nodeName: string;
+  plaintextNodeApiKey: string;
+  plaintextHmacSecretBase64: string;
+  status: string;
+}
+
+export interface FailoverDrillResultDto {
+  drillId: string;
+  branchId: string;
+  outcome: string;
+  summary: string;
+  reconciledSerial: number;
+  executedAt: string;
+}
+
 export const erpApi = {
   getBootstrapStatus: (base?: string) => apiJson<BootstrapStatusResponse>('/api/v1/bootstrap/status', undefined, base),
   bootstrap: (payload: BootstrapSetupRequest, base?: string) =>
@@ -2137,5 +2253,123 @@ export const erpApi = {
     apiJson<unknown>(`/api/v1/hr/payroll-items/${encodeURIComponent(itemId)}/pay-digital`, {
       method: 'POST',
       body: JSON.stringify({ providerCode, idempotencyKey: idempotencyKey ?? null }),
+    }, base),
+  getTransportOverview: (branchId?: string, base?: string) =>
+    apiJson<TransportOverviewDto>(`/api/v1/transport/overview${branchId ? `?branchId=${encodeURIComponent(branchId)}` : ''}`, undefined, base),
+  createVehicle: (
+    payload: { branchId: string; registrationNo: string; vehicleType: string; seatCapacity: number; fitnessExpiry: string },
+    base?: string,
+  ) =>
+    apiJson<VehicleDto>('/api/v1/transport/vehicles', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }, base),
+  createDriver: (
+    payload: {
+      branchId: string;
+      employeeId?: string | null;
+      fullNameEn: string;
+      fullNameBn: string;
+      phoneE164: string;
+      licenseNo: string;
+      licenseExpiry: string;
+    },
+    base?: string,
+  ) =>
+    apiJson<DriverDto>('/api/v1/transport/drivers', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }, base),
+  createTransportRoute: (
+    payload: {
+      branchId: string;
+      code: string;
+      nameEn: string;
+      nameBn: string;
+      vehicleId: string;
+      driverId: string;
+      monthlyFeeBdt: number;
+      stops: RouteStopInput[];
+    },
+    base?: string,
+  ) =>
+    apiJson<RouteDto>('/api/v1/transport/routes', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }, base),
+  assignStudentTransport: (
+    payload: {
+      branchId: string;
+      studentId: string;
+      enrollmentId: string;
+      routeId: string;
+      stopId: string;
+      effectiveFrom: string;
+    },
+    base?: string,
+  ) =>
+    apiJson<unknown>('/api/v1/transport/assignments', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }, base),
+  generateTransportInvoices: (payload: { branchId: string; billingYearMonth: string }, base?: string) =>
+    apiJson<TransportInvoiceBatchResultDto>('/api/v1/transport/invoices/generate', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }, base),
+  recordVehicleExpense: (
+    payload: {
+      branchId: string;
+      vehicleId: string;
+      expenseAccountId: string;
+      paymentAccountId: string;
+      expenseCategory: string;
+      amountBdt: number;
+      odometerKm: number;
+      expenseDate: string;
+      notes: string;
+    },
+    base?: string,
+  ) =>
+    apiJson<unknown>('/api/v1/transport/expenses', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }, base),
+  publishNotice: (
+    payload: {
+      branchId?: string | null;
+      titleEn: string;
+      titleBn: string;
+      bodyEn: string;
+      bodyBn: string;
+      audienceScope: string;
+      isPinned?: boolean;
+    },
+    base?: string,
+  ) =>
+    apiJson<NoticeDto>('/api/v1/comms/notices', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }, base),
+  registerSyncNode: (branchId: string, nodeName: string, base?: string) =>
+    apiJson<RegisteredBranchNodeDto>('/api/v1/sync/nodes', {
+      method: 'POST',
+      body: JSON.stringify({ branchId, nodeName }),
+    }, base),
+  runFailoverDrill: (
+    payload: {
+      branchId: string;
+      oldPrimaryNode: string;
+      promotedStandbyNode: string;
+      witnessQuorumOk: boolean;
+      oldPrimaryFenced: boolean;
+      standbyLsnCaughtUp: boolean;
+      centralMaxSerial: number;
+    },
+    base?: string,
+  ) =>
+    apiJson<FailoverDrillResultDto>('/api/v1/sync/failover/drill', {
+      method: 'POST',
+      body: JSON.stringify(payload),
     }, base),
 };

@@ -4,6 +4,7 @@ namespace Sms.Application.Transport;
 
 public interface ITransportService
 {
+    Task<TransportOverviewDto> GetOverviewAsync(Guid? branchId = null, CancellationToken ct = default);
     Task<VehicleDto> CreateVehicleAsync(CreateVehicleRequest request, CancellationToken ct = default);
     Task<DriverDto> CreateDriverAsync(CreateDriverRequest request, CancellationToken ct = default);
     Task<RouteDto> CreateRouteWithStopsAsync(CreateRouteRequest request, CancellationToken ct = default);
