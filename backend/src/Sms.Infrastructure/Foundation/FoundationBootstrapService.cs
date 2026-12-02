@@ -531,6 +531,17 @@ public sealed partial class FoundationBootstrapService(
             cmd.Parameters.AddWithValue("creds", encryptionService.Encrypt("{}"));
             await cmd.ExecuteNonQueryAsync(ct);
         }
+
+        await using var coaCmd = new NpgsqlCommand("""
+            INSERT INTO finance.accounts (id, institution_id, code, name_en, name_bn, account_type, is_active)
+            VALUES
+                (gen_random_uuid(), @inst, '1010', 'Cash in Hand', 'নগদ তহবিল', 'Asset', TRUE),
+                (gen_random_uuid(), @inst, '4010', 'Tuition Revenue', 'টিউশন ফি রাজস্ব', 'Income', TRUE),
+                (gen_random_uuid(), @inst, '5010', 'Salary Expense', 'বেতন ব্যয়', 'Expense', TRUE)
+            ON CONFLICT (institution_id, code) DO NOTHING;
+            """, conn, tx);
+        coaCmd.Parameters.AddWithValue("inst", institutionId);
+        await coaCmd.ExecuteNonQueryAsync(ct);
     }
 
     private static async Task SeedDefaultHelpArticlesAsync(NpgsqlConnection conn, NpgsqlTransaction tx, CancellationToken ct)

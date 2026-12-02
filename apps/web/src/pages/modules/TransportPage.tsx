@@ -1,4 +1,4 @@
-import { type FormEvent, useCallback, useEffect, useMemo, useState } from 'react';
+import { type FormEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { RefreshCw } from 'lucide-react';
 import {
   type AccountDto,
@@ -75,7 +75,10 @@ export function TransportPage() {
   const [texpDate, setTexpDate] = useState('2027-02-15');
   const [texpNotes, setTexpNotes] = useState('Diesel refill Uttara pump');
 
+  const loadSeqRef = useRef(0);
+
   const load = useCallback(async () => {
+    const seq = ++loadSeqRef.current;
     setError(null);
     try {
       const [tr, acad, acc] = await Promise.all([
@@ -83,39 +86,30 @@ export function TransportPage() {
         erpApi.getAcademicOverview(apiBase),
         erpApi.getAccountingOverview(branchId || undefined, apiBase),
       ]);
+      if (seq !== loadSeqRef.current) return;
       setOverview(tr);
       setEnrollments(acad.enrollments);
       setAccounts(acc.accounts);
 
-      if (tr.vehicles.length > 0 && !tr.vehicles.some((v) => v.id === rtVehId)) {
-        setRtVehId(tr.vehicles[0].id);
-      }
-      if (tr.vehicles.length > 0 && !tr.vehicles.some((v) => v.id === texpVehId)) {
-        setTexpVehId(tr.vehicles[0].id);
-      }
-      if (tr.drivers.length > 0 && !tr.drivers.some((d) => d.id === rtDrvId)) {
-        setRtDrvId(tr.drivers[0].id);
-      }
-      if (tr.routes.length > 0 && !tr.routes.some((r) => r.id === asgRouteId)) {
-        const firstRoute = tr.routes[0];
-        setAsgRouteId(firstRoute.id);
-        setAsgStopId(firstRoute.stops[0]?.id ?? '');
-      }
-      if (acad.enrollments.length > 0 && !acad.enrollments.some((e) => e.enrollmentId === asgEnrId)) {
-        setAsgEnrId(acad.enrollments[0].enrollmentId);
-      }
+      setRtVehId((prev) => (tr.vehicles.some((v) => v.id === prev) ? prev : (tr.vehicles[0]?.id ?? '')));
+      setTexpVehId((prev) => (tr.vehicles.some((v) => v.id === prev) ? prev : (tr.vehicles[0]?.id ?? '')));
+      setRtDrvId((prev) => (tr.drivers.some((d) => d.id === prev) ? prev : (tr.drivers[0]?.id ?? '')));
+      setAsgRouteId((prev) => (tr.routes.some((r) => r.id === prev) ? prev : (tr.routes[0]?.id ?? '')));
+      setAsgEnrId((prev) => (acad.enrollments.some((e) => e.enrollmentId === prev) ? prev : (acad.enrollments[0]?.enrollmentId ?? '')));
+
       const expDefault = acc.accounts.find((a) => a.accountType === 'Expense') ?? acc.accounts[0];
       const payDefault = acc.accounts.find((a) => a.accountType === 'Asset') ?? acc.accounts[0];
-      if (expDefault && !acc.accounts.some((a) => a.accountId === texpExpAccId)) {
-        setTexpExpAccId(expDefault.accountId);
+      if (expDefault) {
+        setTexpExpAccId((prev) => (acc.accounts.some((a) => a.accountId === prev) ? prev : expDefault.accountId));
       }
-      if (payDefault && !acc.accounts.some((a) => a.accountId === texpPayAccId)) {
-        setTexpPayAccId(payDefault.accountId);
+      if (payDefault) {
+        setTexpPayAccId((prev) => (acc.accounts.some((a) => a.accountId === prev) ? prev : payDefault.accountId));
       }
     } catch (err) {
+      if (seq !== loadSeqRef.current) return;
       setError(toApiError(err));
     }
-  }, [apiBase, branchId, rtVehId, texpVehId, rtDrvId, asgRouteId, asgEnrId, texpExpAccId, texpPayAccId]);
+  }, [apiBase, branchId]);
 
   useEffect(() => {
     void load();

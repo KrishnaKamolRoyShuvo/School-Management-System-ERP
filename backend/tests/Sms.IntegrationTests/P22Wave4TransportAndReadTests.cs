@@ -115,6 +115,13 @@ public sealed class P22Wave4TransportAndReadTests(P22IsolatedPostgresFixture fix
         var adminToken = await LoginWithDecryptedTotpAsync(client, "p22superadmin", "StrongPass#2026!", enc);
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", adminToken);
 
+        // Production readiness: core operating CoA accounts exist immediately after /setup bootstrap
+        var preSeedAcc = await client.GetFromJsonAsync<AccountingOverviewDto>("/api/v1/accounting/overview");
+        Assert.NotNull(preSeedAcc);
+        Assert.Contains(preSeedAcc!.Accounts, a => a.Code == "1010");
+        Assert.Contains(preSeedAcc.Accounts, a => a.Code == "4010");
+        Assert.Contains(preSeedAcc.Accounts, a => a.Code == "5010");
+
         (await client.PostAsync("/api/v1/dev/seed-sample-data", null)).EnsureSuccessStatusCode();
 
         var acad = await client.GetFromJsonAsync<AcademicOverviewDto>("/api/v1/academics/overview");
