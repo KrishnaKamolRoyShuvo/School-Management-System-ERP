@@ -83,7 +83,7 @@ export function TransportPage() {
     try {
       const [tr, acad, acc] = await Promise.all([
         erpApi.getTransportOverview(branchId || undefined, apiBase),
-        erpApi.getAcademicOverview(apiBase),
+        erpApi.getAcademicOverview(branchId || undefined, apiBase),
         erpApi.getAccountingOverview(branchId || undefined, apiBase),
       ]);
       if (seq !== loadSeqRef.current) return;
