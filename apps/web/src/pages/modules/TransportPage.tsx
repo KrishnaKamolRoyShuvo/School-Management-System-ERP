@@ -138,6 +138,11 @@ export function TransportPage() {
         { branchId, registrationNo: vehReg, vehicleType: vehType, seatCapacity: vehCap, fitnessExpiry: vehFit },
         apiBase,
       );
+      setOverview((prev) =>
+        prev
+          ? { ...prev, vehicles: [created, ...prev.vehicles.filter((v) => v.id !== created.id)] }
+          : { vehicles: [created], drivers: [], routes: [], assignments: [], expenses: [] },
+      );
       setRtVehId(created.id);
       setTexpVehId(created.id);
       setSuccessMsg(`Registered vehicle ${created.registrationNo}.`);
@@ -166,6 +171,11 @@ export function TransportPage() {
           licenseExpiry: drvExp,
         },
         apiBase,
+      );
+      setOverview((prev) =>
+        prev
+          ? { ...prev, drivers: [created, ...prev.drivers.filter((d) => d.id !== created.id)] }
+          : { vehicles: [], drivers: [created], routes: [], assignments: [], expenses: [] },
       );
       setRtDrvId(created.id);
       setSuccessMsg(`Registered driver ${created.fullNameEn}.`);
@@ -205,6 +215,11 @@ export function TransportPage() {
           ],
         },
         apiBase,
+      );
+      setOverview((prev) =>
+        prev
+          ? { ...prev, routes: [created, ...prev.routes.filter((r) => r.id !== created.id)] }
+          : { vehicles: [], drivers: [], routes: [created], assignments: [], expenses: [] },
       );
       setAsgRouteId(created.id);
       setAsgStopId(created.stops[0]?.id ?? '');

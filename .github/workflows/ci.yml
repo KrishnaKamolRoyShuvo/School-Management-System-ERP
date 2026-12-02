@@ -105,6 +105,8 @@ jobs:
           fi
 
           if ! npx playwright test --workers=1; then
+            echo "=== PLAYWRIGHT ERROR CONTEXT ==="
+            cat test-results/*/error-context.md || true
             echo "=== API LOG ON PLAYWRIGHT FAILURE ==="
             cat /tmp/api.log || true
             exit 1
