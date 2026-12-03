@@ -88,6 +88,20 @@ public sealed class AuthController(IAuthService authService, ICurrentUserContext
         return NoContent();
     }
 
+    [HttpPost("password/recover")]
+    public async Task<IActionResult> RecoverPassword([FromBody] RecoverPasswordWithTotpRequest request, CancellationToken ct)
+    {
+        await authService.RecoverPasswordWithTotpAsync(request, HttpContext.Connection.RemoteIpAddress?.ToString(), ct);
+        return NoContent();
+    }
+
+    [HttpPost("users/{userId:guid}/reset-password")]
+    public async Task<IActionResult> ResetUserPassword(Guid userId, [FromBody] AdminResetPasswordRequest request, CancellationToken ct)
+    {
+        await authService.AdminResetPasswordAsync(userId, request, HttpContext.Connection.RemoteIpAddress?.ToString(), ct);
+        return NoContent();
+    }
+
     private void AppendSessionCookie(string token)
     {
         Response.Cookies.Append(Middleware.SessionAuthenticationMiddleware.SessionCookieName, token, new CookieOptions

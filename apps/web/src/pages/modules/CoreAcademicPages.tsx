@@ -46,7 +46,7 @@ export function LifecyclePage() {
               .then(setImportPreview)
               .catch((e) => setError(toApiError(e)));
           }}
-          className="rounded-lg border border-blue-700 px-4 py-2 text-sm font-semibold text-blue-700 dark:text-blue-300 dark:border-blue-400 disabled:opacity-50"
+          className="rounded-lg border border-blue-700 px-4 py-2 text-sm font-semibold text-blue-700 dark:text-blue-300 dark:border-blue-400 disabled:border-slate-300 disabled:text-slate-600 dark:disabled:border-slate-700 dark:disabled:text-slate-400"
         >
           Run Dry-Run Check
         </button>

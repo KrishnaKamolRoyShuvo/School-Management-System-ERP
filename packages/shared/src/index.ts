@@ -1396,6 +1396,11 @@ export const erpApi = {
       body: JSON.stringify({ pendingSessionId, totpCode }),
     }, base),
   logout: (base?: string) => apiJson<void>('/api/v1/auth/logout', { method: 'POST' }, base),
+  recoverPasswordWithTotp: (usernameOrEmail: string, totpCode: string, newPassword: string, base?: string) =>
+    apiJson<void>('/api/v1/auth/password/recover', {
+      method: 'POST',
+      body: JSON.stringify({ usernameOrEmail, totpCode, newPassword }),
+    }, base),
   getControlPlane: (base?: string) => apiJson<SuperAdminControlPlaneDto>('/api/v1/superadmin/control-plane', undefined, base),
   toggleFeature: (featureCode: string, moduleCode: string, isEnabled: boolean, parametersJson: string, base?: string) =>
     apiJson<void>('/api/v1/superadmin/features', {

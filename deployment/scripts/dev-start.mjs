@@ -21,13 +21,17 @@ function isPortOpen(port, host = '127.0.0.1') {
   });
 }
 
-async function waitForHttp(url, timeoutMs = 45_000) {
+async function waitForHttp(url, timeoutMs = 45_000, requireSchemas = false) {
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
     try {
       const res = await fetch(url);
       if (res.ok || res.status === 503) {
-        return true;
+        if (!requireSchemas) return true;
+        const body = await res.json();
+        if (Array.isArray(body?.database?.verifiedSchemas) && body.database.verifiedSchemas.length >= 12) {
+          return true;
+        }
       }
     } catch {
       // retry
@@ -76,6 +80,12 @@ async function main() {
     }
   }
 
+  const [apiBusy, webBusy] = await Promise.all([isPortOpen(8080), isPortOpen(5173)]);
+  if (apiBusy || webBusy) {
+    console.error('[DEV] Ports 8080 and/or 5173 are already in use. Stop existing servers or run `npm run dev:reset` for a clean start.');
+    process.exit(1);
+  }
+
   console.log('[DEV] Starting .NET 10 API on http://127.0.0.1:8080...');
   const apiProc = spawn(
     'dotnet',
@@ -102,7 +112,7 @@ async function main() {
     process.exit(0);
   });
 
-  const apiReady = await waitForHttp('http://127.0.0.1:8080/api/v1/health/ready', 60_000);
+  const apiReady = await waitForHttp('http://127.0.0.1:8080/api/v1/health/ready', 60_000, true);
   if (!apiReady) {
     console.error('[DEV] Backend API failed to respond on http://127.0.0.1:8080/api/v1/health/ready.');
     shutdown();

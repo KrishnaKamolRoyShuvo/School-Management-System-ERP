@@ -62,6 +62,15 @@ public sealed record VerifyTwoFactorRequest(
     Guid PendingSessionId,
     string TotpCode);
 
+public sealed record RecoverPasswordWithTotpRequest(
+    string UsernameOrEmail,
+    string TotpCode,
+    string NewPassword);
+
+public sealed record AdminResetPasswordRequest(
+    string NewPassword,
+    string Reason);
+
 public sealed record RefreshTokenRequest(
     string RefreshToken);
 

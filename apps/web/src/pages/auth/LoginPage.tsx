@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Globe, GraduationCap, Lock, Moon, Sun } from 'lucide-react';
+import { Eye, EyeOff, Globe, GraduationCap, Lock, Moon, Sun } from 'lucide-react';
 import { ApiClientError, erpApi } from '@sms/shared';
 import { useApp } from '../../context/AppContext';
 import { ErrorBanner } from '../../components/ErrorBanner';
@@ -23,9 +23,18 @@ export function LoginPage() {
 
   const [username, setUsername] = useState(prefilledUsername);
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [pending2FaSession, setPending2FaSession] = useState<string | null>(null);
   const [totpCode, setTotpCode] = useState('');
   const [authError, setAuthError] = useState<string | null>(null);
+  const [recoveryMode, setRecoveryMode] = useState(false);
+  const [recoverUser, setRecoverUser] = useState(prefilledUsername);
+  const [recoverTotp, setRecoverTotp] = useState('');
+  const [recoverNewPass, setRecoverNewPass] = useState('');
+  const [recoverConfirmPass, setRecoverConfirmPass] = useState('');
+  const [showRecoverPass, setShowRecoverPass] = useState(false);
+  const [recoverBusy, setRecoverBusy] = useState(false);
+  const [recoverSuccess, setRecoverSuccess] = useState<string | null>(null);
 
   const institutionLabel =
     language === 'bn'
@@ -62,6 +71,39 @@ export function LoginPage() {
       }
     } catch (err) {
       setAuthError(err instanceof Error ? err.message : '2FA verification failed');
+    }
+  };
+
+  const handleRecoverPassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setAuthError(null);
+    setRecoverSuccess(null);
+    if (recoverNewPass.length < 10) {
+      setAuthError(language === 'bn' ? 'নতুন পাসওয়ার্ড কমপক্ষে ১০ অক্ষরের হতে হবে।' : 'New password must be at least 10 characters.');
+      return;
+    }
+    if (recoverNewPass !== recoverConfirmPass) {
+      setAuthError(language === 'bn' ? 'নতুন পাসওয়ার্ড ও নিশ্চিত পাসওয়ার্ড মেলেনি।' : 'New password and confirm password do not match.');
+      return;
+    }
+    setRecoverBusy(true);
+    try {
+      await erpApi.recoverPasswordWithTotp(recoverUser, recoverTotp, recoverNewPass, apiBase);
+      setUsername(recoverUser);
+      setPassword('');
+      setRecoverTotp('');
+      setRecoverNewPass('');
+      setRecoverConfirmPass('');
+      setRecoveryMode(false);
+      setRecoverSuccess(
+        language === 'bn'
+          ? 'পাসওয়ার্ড সফলভাবে রিসেট হয়েছে। এখন নতুন পাসওয়ার্ড দিয়ে সাইন ইন করুন।'
+          : 'Password reset complete. Sign in with your new password and authenticator code.',
+      );
+    } catch (err) {
+      setAuthError(err instanceof Error ? err.message : 'Password recovery failed');
+    } finally {
+      setRecoverBusy(false);
     }
   };
 
@@ -136,7 +178,105 @@ export function LoginPage() {
               </p>
             )}
 
-            {!pending2FaSession ? (
+            {recoverSuccess && (
+              <p data-testid="recover-password-success" role="status" className="rounded-lg border border-emerald-300 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/40 p-3 text-sm text-emerald-900 dark:text-emerald-200">
+                {recoverSuccess}
+              </p>
+            )}
+
+            {recoveryMode ? (
+              <form data-testid="recover-password-form" onSubmit={(e) => void handleRecoverPassword(e)} className="space-y-3">
+                <div>
+                  <label htmlFor="recover-user" className="block text-sm font-medium mb-1">
+                    {language === 'bn' ? 'ইউজারনেম বা ইমেইল' : 'Username or Email'}
+                  </label>
+                  <input
+                    id="recover-user"
+                    type="text"
+                    value={recoverUser}
+                    onChange={(e) => setRecoverUser(e.target.value)}
+                    required
+                    className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-sm"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="recover-totp" className="block text-sm font-medium mb-1">
+                    {language === 'bn' ? '৬-ডিজিট ২FA কোড' : '6-Digit Authenticator Code'}
+                  </label>
+                  <input
+                    id="recover-totp"
+                    type="text"
+                    value={recoverTotp}
+                    onChange={(e) => setRecoverTotp(e.target.value)}
+                    required
+                    maxLength={6}
+                    className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-sm font-mono"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="recover-new-pass" className="block text-sm font-medium mb-1">
+                    {language === 'bn' ? 'নতুন পাসওয়ার্ড (১০+ অক্ষর)' : 'New Password (10+ characters)'}
+                  </label>
+                  <div className="relative">
+                    <input
+                      id="recover-new-pass"
+                      type={showRecoverPass ? 'text' : 'password'}
+                      value={recoverNewPass}
+                      onChange={(e) => setRecoverNewPass(e.target.value)}
+                      minLength={10}
+                      required
+                      className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 pr-10 text-sm"
+                    />
+                    <button
+                      type="button"
+                      aria-label={showRecoverPass ? 'Hide password' : 'Show password'}
+                      onClick={() => setShowRecoverPass((prev) => !prev)}
+                      className="absolute inset-y-0 right-0 flex items-center px-3 text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200"
+                    >
+                      {showRecoverPass ? <EyeOff className="h-4 w-4" aria-hidden="true" /> : <Eye className="h-4 w-4" aria-hidden="true" />}
+                    </button>
+                  </div>
+                </div>
+                <div>
+                  <label htmlFor="recover-confirm-pass" className="block text-sm font-medium mb-1">
+                    {language === 'bn' ? 'নতুন পাসওয়ার্ড নিশ্চিত করুন' : 'Confirm New Password'}
+                  </label>
+                  <input
+                    id="recover-confirm-pass"
+                    type={showRecoverPass ? 'text' : 'password'}
+                    value={recoverConfirmPass}
+                    onChange={(e) => setRecoverConfirmPass(e.target.value)}
+                    minLength={10}
+                    required
+                    className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-sm"
+                  />
+                </div>
+                <button
+                  type="submit"
+                  disabled={recoverBusy}
+                  data-testid="recover-password-submit"
+                  className="w-full rounded-lg bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-800 disabled:opacity-50"
+                >
+                  {recoverBusy
+                    ? language === 'bn'
+                      ? 'রিসেট হচ্ছে...'
+                      : 'Resetting...'
+                    : language === 'bn'
+                      ? '২FA দিয়ে পাসওয়ার্ড রিসেট করুন'
+                      : 'Reset Password with 2FA'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAuthError(null);
+                    setRecoveryMode(false);
+                  }}
+                  className="w-full rounded-lg border border-slate-300 dark:border-slate-700 px-4 py-2 text-xs font-medium"
+                >
+                  {language === 'bn' ? 'সাইন ইনে ফিরুন' : 'Back to Sign In'}
+                </button>
+              </form>
+            ) : !pending2FaSession ? (
               <form onSubmit={(e) => void handleLogin(e)} className="space-y-3">
                 <div>
                   <label htmlFor="login-user" className="block text-sm font-medium mb-1">
@@ -155,14 +295,25 @@ export function LoginPage() {
                   <label htmlFor="login-pass" className="block text-sm font-medium mb-1">
                     {language === 'bn' ? 'পাসওয়ার্ড' : 'Password'}
                   </label>
-                  <input
-                    id="login-pass"
-                    type="password"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    required
-                    className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-sm"
-                  />
+                  <div className="relative">
+                    <input
+                      id="login-pass"
+                      type={showPassword ? 'text' : 'password'}
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      required
+                      className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 pr-10 text-sm"
+                    />
+                    <button
+                      type="button"
+                      data-testid="toggle-login-pass"
+                      aria-label={showPassword ? 'Hide password' : 'Show password'}
+                      onClick={() => setShowPassword((prev) => !prev)}
+                      className="absolute inset-y-0 right-0 flex items-center px-3 text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200"
+                    >
+                      {showPassword ? <EyeOff className="h-4 w-4" aria-hidden="true" /> : <Eye className="h-4 w-4" aria-hidden="true" />}
+                    </button>
+                  </div>
                 </div>
                 <button
                   type="submit"
@@ -170,6 +321,21 @@ export function LoginPage() {
                 >
                   {language === 'bn' ? 'পরবর্তী ধাপ' : 'Continue'}
                 </button>
+                <div className="text-right">
+                  <button
+                    type="button"
+                    data-testid="forgot-password-toggle"
+                    onClick={() => {
+                      setAuthError(null);
+                      setRecoverSuccess(null);
+                      setRecoverUser(username);
+                      setRecoveryMode(true);
+                    }}
+                    className="inline-block py-1.5 px-1 text-xs font-medium text-blue-700 dark:text-blue-300 hover:underline"
+                  >
+                    {language === 'bn' ? 'পাসওয়ার্ড ভুলে গেছেন? (২FA দিয়ে রিসেট)' : 'Forgot Password? (Reset with 2FA)'}
+                  </button>
+                </div>
               </form>
             ) : (
               <form onSubmit={(e) => void handleVerify2fa(e)} className="space-y-3">

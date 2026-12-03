@@ -54,6 +54,9 @@ test.describe('P16 Full-Stack Login-First & Wave 1 UI-to-DB Audit', () => {
     await expect(page.getByTestId('bootstrap-form')).toBeVisible();
 
     // 1. Complete Bootstrap Wizard and verify scannable QR code + secret
+    await page.locator('#boot-sa-pass').fill('SuperPass#2026!');
+    await page.locator('#boot-sa-pass-confirm').fill('SuperPass#2026!');
+    await page.locator('#boot-vault-pass').fill('VaultPass#2026!');
     await page.getByTestId('bootstrap-submit').click();
     await expect(page.getByTestId('bootstrap-success')).toBeVisible();
     await expect(page.getByTestId('bootstrap-totp-qr')).toBeVisible();
@@ -567,7 +570,28 @@ test.describe('P16 Full-Stack Login-First & Wave 1 UI-to-DB Audit', () => {
     await page.getByRole('searchbox').fill('2FA');
     await expect(page.getByTestId('help-article-card').first()).toBeVisible();
 
-    // 9. Sign out -> returns to /login and sidebar disappears
+    // 12. Sign out -> Test 2FA Password Recovery -> Sign back in with recovered password
+    await page.getByTestId('sign-out-btn').click();
+    await expect(page.getByTestId('login-panel')).toBeVisible();
+    await expect(page.getByTestId('app-sidebar')).toHaveCount(0);
+
+    await page.getByTestId('forgot-password-toggle').click();
+    await expect(page.getByTestId('recover-password-form')).toBeVisible();
+    await page.locator('#recover-user').fill('superadmin');
+    await page.locator('#recover-totp').fill(computeTotp(totpSecret));
+    await page.locator('#recover-new-pass').fill('RecoveredPass#2026!');
+    await page.locator('#recover-confirm-pass').fill('RecoveredPass#2026!');
+    await page.getByTestId('recover-password-submit').click();
+    await expect(page.getByTestId('recover-password-success')).toBeVisible();
+
+    await page.locator('#login-user').fill('superadmin');
+    await page.locator('#login-pass').fill('RecoveredPass#2026!');
+    await page.getByRole('button', { name: 'Continue' }).click();
+    await expect(page.locator('#totp-input')).toBeVisible();
+    await page.locator('#totp-input').fill(computeTotp(totpSecret));
+    await page.getByRole('button', { name: 'Verify 2FA' }).click();
+    await expect(page.getByTestId('app-sidebar')).toBeVisible();
+
     await page.getByTestId('sign-out-btn').click();
     await expect(page.getByTestId('login-panel')).toBeVisible();
     await expect(page.getByTestId('app-sidebar')).toHaveCount(0);

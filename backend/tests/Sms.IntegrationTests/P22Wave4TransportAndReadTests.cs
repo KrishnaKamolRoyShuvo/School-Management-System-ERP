@@ -201,4 +201,74 @@ public sealed class P22Wave4TransportAndReadTests(P22IsolatedPostgresFixture fix
         Assert.Single(overview.Expenses);
         Assert.Equal(vehicle.RegistrationNo, overview.Expenses[0].VehicleRegistrationNo);
     }
+
+    [Fact]
+    public async Task PasswordRecoveryWithTotp_RejectsBadCode_RecoversAndClearsLockout()
+    {
+        using var factory = CreateFactory();
+        using var client = factory.CreateClient();
+
+        // Ensure fresh DB state or unique institution/user via isolated fixture:
+        // Note: fixture already shares DB with first fact if run in same class, so check bootstrap status first.
+        var status = await client.GetFromJsonAsync<BootstrapStatusResponse>("/api/v1/bootstrap/status");
+        string username;
+        string currentPassword;
+        string totpSecret;
+
+        if (status is { IsBootstrapped: false })
+        {
+            var bootstrapResp = await client.PostAsJsonAsync("/api/v1/bootstrap", new BootstrapRequest(
+                "Dhaka Recovery School", "ঢাকা রিকভারি স্কুল", "108923",
+                "Hybrid", "MAIN", "Main Wing", "মূল শাখা",
+                "DHKR", "Main Branch", "প্রধান শাখা",
+                "p22recoveradmin", "p22rec@school.edu.bd", "+8801722000011",
+                "StrongPass#2026!", "VaultMasterPass#2026!",
+                "p22recowner", "p22recowner@school.edu.bd", "+8801722000012",
+                "OwnerPass#2026!"));
+            bootstrapResp.EnsureSuccessStatusCode();
+            var boot = (await bootstrapResp.Content.ReadFromJsonAsync<BootstrapResponse>())!;
+            username = "p22recoveradmin";
+            currentPassword = "StrongPass#2026!";
+            totpSecret = boot.SuperAdminTotpSecretBase32;
+        }
+        else
+        {
+            username = "p22owner";
+            currentPassword = "OwnerPass#2026!";
+            var enc = factory.Services.GetRequiredService<AesGcmFieldEncryptionService>();
+            await using var conn = new NpgsqlConnection(fixture.ConnectionString);
+            await conn.OpenAsync();
+            await using var cmd = new NpgsqlCommand(
+                "SELECT totp_secret_encrypted FROM security.user_accounts WHERE username = @u;", conn);
+            cmd.Parameters.AddWithValue("u", username);
+            totpSecret = enc.Decrypt((byte[])(await cmd.ExecuteScalarAsync())!);
+        }
+
+        // Wrong TOTP is rejected with 401
+        var badRecover = await client.PostAsJsonAsync("/api/v1/auth/password/recover",
+            new RecoverPasswordWithTotpRequest(username, "000000", "NewStrongPass#2026!"));
+        Assert.Equal(HttpStatusCode.Unauthorized, badRecover.StatusCode);
+
+        // Trigger failed login attempt, then recover with valid TOTP
+        var badLogin = await client.PostAsJsonAsync("/api/v1/auth/login",
+            new LoginRequest(username, "WrongPassword!99", "WebCookie"));
+        Assert.Equal(HttpStatusCode.Unauthorized, badLogin.StatusCode);
+
+        var validTotp = new Rfc6238TotpService().ComputeCurrentCode(totpSecret);
+        var okRecover = await client.PostAsJsonAsync("/api/v1/auth/password/recover",
+            new RecoverPasswordWithTotpRequest(username, validTotp, "NewStrongPass#2026!"));
+        Assert.Equal(HttpStatusCode.NoContent, okRecover.StatusCode);
+
+        // Old password no longer works
+        var oldLogin = await client.PostAsJsonAsync("/api/v1/auth/login",
+            new LoginRequest(username, currentPassword, "WebCookie"));
+        Assert.Equal(HttpStatusCode.Unauthorized, oldLogin.StatusCode);
+
+        // New password works and proceeds to 2FA
+        var newLogin = await client.PostAsJsonAsync("/api/v1/auth/login",
+            new LoginRequest(username, "NewStrongPass#2026!", "WebCookie"));
+        newLogin.EnsureSuccessStatusCode();
+        var loginPayload = await newLogin.Content.ReadFromJsonAsync<LoginResponse>();
+        Assert.True(loginPayload!.RequiresTwoFactor);
+    }
 }

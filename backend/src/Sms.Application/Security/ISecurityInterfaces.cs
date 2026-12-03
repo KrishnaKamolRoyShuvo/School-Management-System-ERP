@@ -55,6 +55,8 @@ public interface IAuthService
     Task<AuthIssueResult> RefreshMobileTokenAsync(RefreshTokenRequest request, string? clientIp, CancellationToken ct = default);
     Task LogoutAsync(Guid sessionId, Guid userId, CancellationToken ct = default);
     Task DisableUserAsync(Guid targetUserId, string reason, CancellationToken ct = default);
+    Task RecoverPasswordWithTotpAsync(RecoverPasswordWithTotpRequest request, string? clientIp, CancellationToken ct = default);
+    Task AdminResetPasswordAsync(Guid targetUserId, AdminResetPasswordRequest request, string? clientIp, CancellationToken ct = default);
     Task<UserProfileDto?> ResolveSessionProfileAsync(string rawSessionToken, CancellationToken ct = default);
     Task<UserProfileDto?> ResolveJwtProfileAsync(Guid userId, Guid sessionId, CancellationToken ct = default);
 }

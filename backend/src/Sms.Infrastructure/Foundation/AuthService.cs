@@ -391,6 +391,128 @@ public sealed class AuthService(
         await RecordVaultEventAsync(conn, currentUser.InstitutionId, currentUser.UserId, "USER_DISABLED", targetUserId.ToString(), currentUser.ClientIp, ct);
     }
 
+    public async Task RecoverPasswordWithTotpAsync(RecoverPasswordWithTotpRequest request, string? clientIp, CancellationToken ct = default)
+    {
+        var identifier = (request.UsernameOrEmail ?? string.Empty).Trim().ToLowerInvariant();
+        if (string.IsNullOrEmpty(identifier) || string.IsNullOrWhiteSpace(request.TotpCode))
+            throw new UnauthorizedDomainException("RECOVERY_FAILED", "Invalid username/email or 2FA authenticator code.");
+
+        if (string.IsNullOrEmpty(request.NewPassword) || request.NewPassword.Length < 10)
+            throw new DomainRuleException("WEAK_PASSWORD", "Password must be at least 10 characters.");
+
+        await using var conn = new NpgsqlConnection(dbContext.Database.GetConnectionString());
+        await conn.OpenAsync(ct);
+
+        Guid userId;
+        Guid institutionId;
+        string username;
+        byte[]? totpEncrypted;
+
+        await using (var cmd = new NpgsqlCommand("""
+            SELECT id, institution_id, username, totp_secret_encrypted
+              FROM security.user_accounts
+             WHERE (username = @id OR email = @id) AND is_active = TRUE
+             LIMIT 1;
+            """, conn))
+        {
+            cmd.Parameters.AddWithValue("id", identifier);
+            await using var reader = await cmd.ExecuteReaderAsync(ct);
+            if (!await reader.ReadAsync(ct))
+                throw new UnauthorizedDomainException("RECOVERY_FAILED", "Invalid username/email or 2FA authenticator code.");
+
+            userId = reader.GetGuid(0);
+            institutionId = reader.GetGuid(1);
+            username = reader.GetString(2);
+            totpEncrypted = reader.IsDBNull(3) ? null : (byte[])reader[3];
+        }
+
+        if (totpEncrypted is null)
+            throw new UnauthorizedDomainException("RECOVERY_FAILED", "Invalid username/email or 2FA authenticator code.");
+
+        var secretBase32 = encryptionService.Decrypt(totpEncrypted);
+        if (!totpService.VerifyCode(secretBase32, request.TotpCode.Trim()))
+        {
+            await RecordVaultEventAsync(conn, institutionId, userId, "PASSWORD_RECOVERY_2FA_FAILED", username, clientIp, ct);
+            throw new UnauthorizedDomainException("RECOVERY_FAILED", "Invalid username/email or 2FA authenticator code.");
+        }
+
+        var nextHash = passwordHasher.HashSecret(request.NewPassword);
+        await using var tx = await conn.BeginTransactionAsync(ct);
+        await using (var updCmd = new NpgsqlCommand("""
+            UPDATE security.user_accounts
+               SET password_hash = @hash,
+                   failed_login_attempts = 0,
+                   lockout_until = NULL,
+                   updated_at = NOW()
+             WHERE id = @uid;
+            UPDATE security.user_sessions
+               SET revoked_at = NOW()
+             WHERE user_id = @uid AND revoked_at IS NULL;
+            """, conn, tx))
+        {
+            updCmd.Parameters.AddWithValue("hash", nextHash);
+            updCmd.Parameters.AddWithValue("uid", userId);
+            await updCmd.ExecuteNonQueryAsync(ct);
+        }
+
+        await tx.CommitAsync(ct);
+        await RecordVaultEventAsync(conn, institutionId, userId, "PASSWORD_RECOVERED_VIA_2FA", username, clientIp, ct);
+    }
+
+    public async Task AdminResetPasswordAsync(Guid targetUserId, AdminResetPasswordRequest request, string? clientIp, CancellationToken ct = default)
+    {
+        if (!currentUser.IsAuthenticated)
+            throw new UnauthorizedDomainException("AUTH_REQUIRED", "Authentication required.");
+        if (!currentUser.HasPermission(Sms.Domain.Security.PermissionCodes.AdminUsersManage) &&
+            !currentUser.HasPermission(Sms.Domain.Security.PermissionCodes.SecurityUsersDisableLocal))
+        {
+            throw new ForbiddenDomainException("PERMISSION_DENIED", "Missing permission to reset user passwords.");
+        }
+
+        if (string.IsNullOrEmpty(request.NewPassword) || request.NewPassword.Length < 10)
+            throw new DomainRuleException("WEAK_PASSWORD", "Password must be at least 10 characters.");
+        if (string.IsNullOrWhiteSpace(request.Reason))
+            throw new DomainRuleException("REASON_REQUIRED", "A reason is required to reset a user password.");
+
+        var nextHash = passwordHasher.HashSecret(request.NewPassword);
+        await using var conn = new NpgsqlConnection(dbContext.Database.GetConnectionString());
+        await conn.OpenAsync(ct);
+        await using var tx = await conn.BeginTransactionAsync(ct);
+
+        int affected;
+        await using (var updCmd = new NpgsqlCommand("""
+            UPDATE security.user_accounts
+               SET password_hash = @hash,
+                   failed_login_attempts = 0,
+                   lockout_until = NULL,
+                   updated_at = NOW()
+             WHERE id = @uid AND institution_id = @inst;
+            """, conn, tx))
+        {
+            updCmd.Parameters.AddWithValue("hash", nextHash);
+            updCmd.Parameters.AddWithValue("uid", targetUserId);
+            updCmd.Parameters.AddWithValue("inst", currentUser.InstitutionId);
+            affected = await updCmd.ExecuteNonQueryAsync(ct);
+        }
+
+        if (affected == 0)
+            throw new DomainRuleException("USER_NOT_FOUND", "Target user not found.", 404);
+
+        await using (var revCmd = new NpgsqlCommand("""
+            UPDATE security.user_sessions
+               SET revoked_at = NOW()
+             WHERE user_id = @uid AND institution_id = @inst AND revoked_at IS NULL;
+            """, conn, tx))
+        {
+            revCmd.Parameters.AddWithValue("uid", targetUserId);
+            revCmd.Parameters.AddWithValue("inst", currentUser.InstitutionId);
+            await revCmd.ExecuteNonQueryAsync(ct);
+        }
+
+        await tx.CommitAsync(ct);
+        await RecordVaultEventAsync(conn, currentUser.InstitutionId, currentUser.UserId, "ADMIN_PASSWORD_RESET", $"{targetUserId}:{request.Reason.Trim()}", clientIp, ct);
+    }
+
     public async Task<UserProfileDto?> ResolveSessionProfileAsync(string rawSessionToken, CancellationToken ct = default)
     {
         if (string.IsNullOrWhiteSpace(rawSessionToken))
