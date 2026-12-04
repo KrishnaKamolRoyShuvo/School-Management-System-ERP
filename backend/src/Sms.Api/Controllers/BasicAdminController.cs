@@ -19,6 +19,10 @@ public sealed class BasicAdminController(IBasicAdminService basicAdminService) :
         CancellationToken ct)
         => Ok(await basicAdminService.UpdateModuleSettingsAsync(moduleCode, request, ct));
 
+    [HttpGet("users")]
+    public async Task<ActionResult<IReadOnlyList<BasicAdminUserDto>>> ListUsers(CancellationToken ct)
+        => Ok(await basicAdminService.ListSchoolUsersAsync(ct));
+
     [HttpPost("users")]
     public async Task<ActionResult<BasicAdminUserDto>> CreateUser(
         [FromBody] CreateBasicAdminUserRequest request,

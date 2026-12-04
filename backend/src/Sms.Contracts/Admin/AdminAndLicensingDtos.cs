@@ -40,13 +40,20 @@ public sealed record BasicAdminModuleItemDto(
     bool IsEnabledByAdmin,
     string SettingsJson);
 
+public sealed record AdminBranchOptionDto(
+    Guid Id,
+    string BranchCode,
+    string NameEn,
+    string NameBn);
+
 public sealed record BasicAdminWorkspaceDto(
     string InstitutionNameEn,
     string InstitutionNameBn,
     string QuietHoursRule,
     LicenseStatusDto License,
     IReadOnlyList<BasicAdminModuleItemDto> EntitledModules,
-    int PendingOrFailedJobsCount);
+    int PendingOrFailedJobsCount,
+    IReadOnlyList<AdminBranchOptionDto>? AccessibleBranches = null);
 
 public sealed record UpdateBasicAdminModuleSettingsRequest(
     Guid? BranchId,
@@ -68,7 +75,13 @@ public sealed record BasicAdminUserDto(
     string Username,
     string RoleCode,
     Guid BranchId,
-    bool IsActive);
+    bool IsActive,
+    string? FullNameEn = null,
+    string? FullNameBn = null,
+    string? Email = null,
+    string? BranchCode = null,
+    string? TotpSecretBase32 = null,
+    string? TotpQrDataUri = null);
 
 public sealed record TroubleshootingJobDto(
     Guid JobId,

@@ -8,6 +8,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Npgsql;
 using Sms.Contracts.Accounting;
+using Sms.Contracts.Admin;
 using Sms.Contracts.Foundation;
 using Sms.Contracts.People;
 using Sms.Contracts.Transport;
@@ -270,5 +271,110 @@ public sealed class P22Wave4TransportAndReadTests(P22IsolatedPostgresFixture fix
         newLogin.EnsureSuccessStatusCode();
         var loginPayload = await newLogin.Content.ReadFromJsonAsync<LoginResponse>();
         Assert.True(loginPayload!.RequiresTwoFactor);
+    }
+}
+
+public sealed class P23AdminRbacUserTests(P22IsolatedPostgresFixture fixture) : IClassFixture<P22IsolatedPostgresFixture>
+{
+    private WebApplicationFactory<Program> CreateFactory()
+    {
+        return new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
+        {
+            builder.UseEnvironment("Development");
+            builder.ConfigureServices(services =>
+            {
+                services.RemoveAll<DbContextOptions<SmsDbContext>>();
+                services.AddDbContext<SmsDbContext>(opt => opt.UseNpgsql(fixture.ConnectionString));
+            });
+        });
+    }
+
+    [Fact]
+    public async Task AdminUsers_CreateReturnsOneTimeQr_ListOmitsSecret_AndRolesHaveExpectedPermissions()
+    {
+        using var factory = CreateFactory();
+        using var adminClient = factory.CreateClient();
+
+        var totpSvc = new Rfc6238TotpService();
+        var enc = factory.Services.GetRequiredService<AesGcmFieldEncryptionService>();
+
+        var bootResp = await adminClient.PostAsJsonAsync("/api/v1/bootstrap", new BootstrapRequest(
+            "RBAC School", "আরবিএসি স্কুল", "108924",
+            "Hybrid", "MAIN", "Main Wing", "মূল শাখা",
+            "RBAC", "Main Branch", "প্রধান শাখা",
+            "rbacadmin", "rbacadmin@school.edu.bd", "+8801711000801", "StrongPass#2026!", "VaultMasterPass#2026!",
+            "rbacowner", "rbacowner@school.edu.bd", "+8801711000802", "OwnerPass#2026!"));
+        bootResp.EnsureSuccessStatusCode();
+        var boot = (await bootResp.Content.ReadFromJsonAsync<BootstrapResponse>())!;
+
+        var adminLogin = await (await adminClient.PostAsJsonAsync("/api/v1/auth/login",
+            new LoginRequest("rbacadmin", "StrongPass#2026!", "MobileJwt"))).Content.ReadFromJsonAsync<LoginResponse>();
+        var adminVerify = await (await adminClient.PostAsJsonAsync("/api/v1/auth/2fa/verify",
+            new VerifyTwoFactorRequest(adminLogin!.PendingSessionId!.Value, totpSvc.ComputeCurrentCode(boot.SuperAdminTotpSecretBase32))))
+            .Content.ReadFromJsonAsync<LoginResponse>();
+        adminClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", adminVerify!.AccessToken);
+
+        // 1. Create TEACHER -> returns one-time TOTP secret + QR PNG data URI
+        var createTeacherResp = await adminClient.PostAsJsonAsync("/api/v1/admin/users", new CreateBasicAdminUserRequest(
+            boot.InitialBranchId, "rbac_teacher", "teacher@school.edu.bd", "+8801711000803",
+            "Teacher Amina", "শিক্ষিকা আমিনা", "TeacherPass#2026!", "TEACHER"));
+        createTeacherResp.EnsureSuccessStatusCode();
+        var createdTeacher = await createTeacherResp.Content.ReadFromJsonAsync<BasicAdminUserDto>();
+        Assert.NotNull(createdTeacher);
+        Assert.False(string.IsNullOrWhiteSpace(createdTeacher.TotpSecretBase32));
+        Assert.StartsWith("data:image/png;base64,", createdTeacher.TotpQrDataUri);
+        Assert.Equal("RBAC", createdTeacher.BranchCode);
+
+        // 2. Teacher logs in using the returned Base32 secret and has academic teaching permissions
+        using var teacherClient = factory.CreateClient();
+        var tLogin = await (await teacherClient.PostAsJsonAsync("/api/v1/auth/login",
+            new LoginRequest("rbac_teacher", "TeacherPass#2026!", "MobileJwt"))).Content.ReadFromJsonAsync<LoginResponse>();
+        var tVerify = await (await teacherClient.PostAsJsonAsync("/api/v1/auth/2fa/verify",
+            new VerifyTwoFactorRequest(tLogin!.PendingSessionId!.Value, totpSvc.ComputeCurrentCode(createdTeacher.TotpSecretBase32!))))
+            .Content.ReadFromJsonAsync<LoginResponse>();
+        Assert.Contains("attendance.mark", tVerify!.User!.Permissions);
+        Assert.Contains("exams.manage", tVerify.User.Permissions);
+        Assert.Contains("timetable.manage", tVerify.User.Permissions);
+        Assert.DoesNotContain("finance.ledger.post", tVerify.User.Permissions);
+
+        // 3. Create AUDITOR -> has read-only reports/ops permissions without academics.structure.manage
+        var createAuditorResp = await adminClient.PostAsJsonAsync("/api/v1/admin/users", new CreateBasicAdminUserRequest(
+            boot.InitialBranchId, "rbac_auditor", "auditor@school.edu.bd", "+8801711000804",
+            "School Auditor", "বিদ্যালয় নিরীক্ষক", "AuditorPass#2026!", "AUDITOR"));
+        createAuditorResp.EnsureSuccessStatusCode();
+        var createdAuditor = await createAuditorResp.Content.ReadFromJsonAsync<BasicAdminUserDto>();
+        using var auditorClient = factory.CreateClient();
+        var aLogin = await (await auditorClient.PostAsJsonAsync("/api/v1/auth/login",
+            new LoginRequest("rbac_auditor", "AuditorPass#2026!", "MobileJwt"))).Content.ReadFromJsonAsync<LoginResponse>();
+        var aVerify = await (await auditorClient.PostAsJsonAsync("/api/v1/auth/2fa/verify",
+            new VerifyTwoFactorRequest(aLogin!.PendingSessionId!.Value, totpSvc.ComputeCurrentCode(createdAuditor!.TotpSecretBase32!))))
+            .Content.ReadFromJsonAsync<LoginResponse>();
+        Assert.Contains("reports.view", aVerify!.User!.Permissions);
+        Assert.Contains("finance.archive.view", aVerify.User.Permissions);
+        Assert.DoesNotContain("academics.structure.manage", aVerify.User.Permissions);
+
+        // 4. GET /api/v1/admin/users lists users WITHOUT exposing TOTP secrets or QR URIs
+        var listedUsers = await adminClient.GetFromJsonAsync<List<BasicAdminUserDto>>("/api/v1/admin/users");
+        Assert.NotNull(listedUsers);
+        Assert.Contains(listedUsers, u => u.Username == "rbac_teacher" && u.TotpSecretBase32 is null && u.TotpQrDataUri is null);
+        Assert.Contains(listedUsers, u => u.Username == "rbac_auditor" && u.TotpSecretBase32 is null && u.TotpQrDataUri is null);
+        Assert.Contains(listedUsers, u => u.Username == "rbacowner" && u.RoleCode == "OWNER");
+
+        // 5. OWNER has academics.structure.manage
+        string ownerTotp;
+        await using (var conn = new NpgsqlConnection(fixture.ConnectionString))
+        {
+            await conn.OpenAsync();
+            await using var cmd = new NpgsqlCommand(
+                "SELECT totp_secret_encrypted FROM security.user_accounts WHERE username = 'rbacowner';", conn);
+            ownerTotp = enc.Decrypt((byte[])(await cmd.ExecuteScalarAsync())!);
+        }
+        using var ownerClient = factory.CreateClient();
+        var oLogin = await (await ownerClient.PostAsJsonAsync("/api/v1/auth/login",
+            new LoginRequest("rbacowner", "OwnerPass#2026!", "MobileJwt"))).Content.ReadFromJsonAsync<LoginResponse>();
+        var oVerify = await (await ownerClient.PostAsJsonAsync("/api/v1/auth/2fa/verify",
+            new VerifyTwoFactorRequest(oLogin!.PendingSessionId!.Value, totpSvc.ComputeCurrentCode(ownerTotp))))
+            .Content.ReadFromJsonAsync<LoginResponse>();
+        Assert.Contains("academics.structure.manage", oVerify!.User!.Permissions);
     }
 }

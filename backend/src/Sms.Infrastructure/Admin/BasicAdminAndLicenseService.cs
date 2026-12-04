@@ -2,6 +2,7 @@ using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using NpgsqlTypes;
+using QRCoder;
 using Sms.Application.Admin;
 using Sms.Application.Common.Exceptions;
 using Sms.Application.Security;
@@ -238,7 +239,29 @@ public sealed class BasicAdminAndLicenseService(
             pendingJobsCount = Convert.ToInt32(await jobCmd.ExecuteScalarAsync(ct));
         }
 
-        return new BasicAdminWorkspaceDto(instEn, instBn, quietHours, license, moduleItems, pendingJobsCount);
+        var accessibleBranches = new List<AdminBranchOptionDto>();
+        await using (var brCmd = new NpgsqlCommand("""
+            SELECT id, branch_code, name_en, name_bn
+              FROM core.branches
+             WHERE institution_id = @inst AND is_active = TRUE
+             ORDER BY created_at ASC;
+            """, conn))
+        {
+            brCmd.Parameters.AddWithValue("inst", currentUser.InstitutionId);
+            await using var br = await brCmd.ExecuteReaderAsync(ct);
+            while (await br.ReadAsync(ct))
+            {
+                var bid = br.GetGuid(0);
+                if (currentUser.CanAccessBranch(bid))
+                {
+                    accessibleBranches.Add(new AdminBranchOptionDto(
+                        bid, br.GetString(1), br.GetString(2), br.GetString(3)));
+                }
+            }
+        }
+
+        return new BasicAdminWorkspaceDto(
+            instEn, instBn, quietHours, license, moduleItems, pendingJobsCount, accessibleBranches);
     }
 
     public async Task<BasicAdminModuleItemDto> UpdateModuleSettingsAsync(
@@ -310,6 +333,52 @@ public sealed class BasicAdminAndLicenseService(
         return new BasicAdminModuleItemDto(normalizedCode, request.IsEnabledByAdmin, jsonText);
     }
 
+    public async Task<IReadOnlyList<BasicAdminUserDto>> ListSchoolUsersAsync(CancellationToken ct = default)
+    {
+        RequirePermission(PermissionCodes.AdminUsersManage);
+
+        await using var conn = new NpgsqlConnection(dbContext.Database.GetConnectionString());
+        await conn.OpenAsync(ct);
+
+        var users = new List<BasicAdminUserDto>();
+        await using var cmd = new NpgsqlCommand("""
+            SELECT u.id, u.username, r.code, ubs.branch_id, u.is_active,
+                   u.full_name_en, u.full_name_bn, u.email, b.branch_code
+              FROM security.user_accounts u
+              JOIN security.user_roles ur ON ur.user_id = u.id
+              JOIN security.roles r ON r.id = ur.role_id
+              LEFT JOIN security.user_branch_scopes ubs ON ubs.user_id = u.id
+              LEFT JOIN core.branches b ON b.id = ubs.branch_id
+             WHERE u.institution_id = @inst
+             ORDER BY u.created_at DESC
+             LIMIT 200;
+            """, conn);
+        cmd.Parameters.AddWithValue("inst", currentUser.InstitutionId);
+
+        await using var r = await cmd.ExecuteReaderAsync(ct);
+        while (await r.ReadAsync(ct))
+        {
+            var branchId = r.IsDBNull(3) ? Guid.Empty : r.GetGuid(3);
+            if (branchId != Guid.Empty && !currentUser.CanAccessBranch(branchId))
+                continue;
+
+            users.Add(new BasicAdminUserDto(
+                UserId: r.GetGuid(0),
+                Username: r.GetString(1),
+                RoleCode: r.GetString(2),
+                BranchId: branchId,
+                IsActive: r.GetBoolean(4),
+                FullNameEn: r.GetString(5),
+                FullNameBn: r.GetString(6),
+                Email: r.GetString(7),
+                BranchCode: r.IsDBNull(8) ? null : r.GetString(8),
+                TotpSecretBase32: null,
+                TotpQrDataUri: null));
+        }
+
+        return users;
+    }
+
     public async Task<BasicAdminUserDto> CreateSchoolUserAsync(CreateBasicAdminUserRequest request, CancellationToken ct = default)
     {
         RequirePermission(PermissionCodes.AdminUsersManage);
@@ -359,7 +428,19 @@ public sealed class BasicAdminAndLicenseService(
 
         var userId = Guid.CreateVersion7();
         var passwordHash = passwordHasher.HashSecret(request.Password);
-        var totpEncrypted = encryptionService.Encrypt(totpService.GenerateBase32Secret());
+        var rawTotp = totpService.GenerateBase32Secret();
+        var totpEncrypted = encryptionService.Encrypt(rawTotp);
+        var normalizedUsername = request.Username.Trim().ToLowerInvariant();
+        var normalizedEmail = request.Email.Trim().ToLowerInvariant();
+        var fullNameEn = request.FullNameEn.Trim();
+        var fullNameBn = request.FullNameBn.Trim();
+
+        string? branchCode = null;
+        await using (var bcCmd = new NpgsqlCommand("SELECT branch_code FROM core.branches WHERE id = @bid;", conn))
+        {
+            bcCmd.Parameters.AddWithValue("bid", request.BranchId);
+            branchCode = (await bcCmd.ExecuteScalarAsync(ct))?.ToString();
+        }
 
         await using var tx = await conn.BeginTransactionAsync(ct);
         try
@@ -379,11 +460,11 @@ public sealed class BasicAdminAndLicenseService(
                 """, conn, tx);
             userCmd.Parameters.AddWithValue("id", userId);
             userCmd.Parameters.AddWithValue("inst", currentUser.InstitutionId);
-            userCmd.Parameters.AddWithValue("uname", request.Username.Trim().ToLowerInvariant());
-            userCmd.Parameters.AddWithValue("email", request.Email.Trim().ToLowerInvariant());
+            userCmd.Parameters.AddWithValue("uname", normalizedUsername);
+            userCmd.Parameters.AddWithValue("email", normalizedEmail);
             userCmd.Parameters.AddWithValue("phone", request.PhoneE164.Trim());
-            userCmd.Parameters.AddWithValue("en", request.FullNameEn.Trim());
-            userCmd.Parameters.AddWithValue("bn", request.FullNameBn.Trim());
+            userCmd.Parameters.AddWithValue("en", fullNameEn);
+            userCmd.Parameters.AddWithValue("bn", fullNameBn);
             userCmd.Parameters.AddWithValue("pwd", passwordHash);
             userCmd.Parameters.AddWithValue("totp", totpEncrypted);
             userCmd.Parameters.AddWithValue("rid", roleId);
@@ -396,7 +477,28 @@ public sealed class BasicAdminAndLicenseService(
         }
 
         await tx.CommitAsync(ct);
-        return new BasicAdminUserDto(userId, request.Username.Trim().ToLowerInvariant(), roleCode, request.BranchId, true);
+        var totpUri = totpService.BuildOtpAuthUri("SchoolManagementERP", normalizedEmail, rawTotp);
+        return new BasicAdminUserDto(
+            UserId: userId,
+            Username: normalizedUsername,
+            RoleCode: roleCode,
+            BranchId: request.BranchId,
+            IsActive: true,
+            FullNameEn: fullNameEn,
+            FullNameBn: fullNameBn,
+            Email: normalizedEmail,
+            BranchCode: branchCode,
+            TotpSecretBase32: rawTotp,
+            TotpQrDataUri: RenderQrDataUri(totpUri));
+    }
+
+    private static string RenderQrDataUri(string payload)
+    {
+        using var generator = new QRCodeGenerator();
+        using var data = generator.CreateQrCode(payload, QRCodeGenerator.ECCLevel.M);
+        using var pngQr = new PngByteQRCode(data);
+        var bytes = pngQr.GetGraphic(5);
+        return $"data:image/png;base64,{Convert.ToBase64String(bytes)}";
     }
 
     public async Task<IReadOnlyList<TroubleshootingJobDto>> ListTroubleshootingJobsAsync(CancellationToken ct = default)

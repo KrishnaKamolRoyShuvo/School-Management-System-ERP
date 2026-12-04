@@ -195,6 +195,7 @@ public sealed partial class FoundationBootstrapService(
             PermissionCodes.SecurityVaultUnlock,
             PermissionCodes.SecurityUsersDisableLocal,
             PermissionCodes.BranchesCreateAndCode,
+            PermissionCodes.AcademicsStructureManage,
             PermissionCodes.AdmissionManage,
             PermissionCodes.StudentsLifecycleManage,
             PermissionCodes.AttendanceMark,
@@ -301,13 +302,30 @@ public sealed partial class FoundationBootstrapService(
         ], ct);
 
         await SeedRoleAsync(conn, tx, institutionId, RoleCodes.Teacher, "Teacher", "শিক্ষক",
-        [PermissionCodes.PortalAccess, PermissionCodes.ChatbotUse, PermissionCodes.HelpRead], ct);
+        [
+            PermissionCodes.AttendanceMark,
+            PermissionCodes.ExamsManage,
+            PermissionCodes.TimetableManage,
+            PermissionCodes.PortalAccess,
+            PermissionCodes.ChatbotUse,
+            PermissionCodes.HelpRead
+        ], ct);
         await SeedRoleAsync(conn, tx, institutionId, RoleCodes.Student, "Student", "শিক্ষার্থী",
         [PermissionCodes.PortalAccess, PermissionCodes.ChatbotUse, PermissionCodes.HelpRead], ct);
         await SeedRoleAsync(conn, tx, institutionId, RoleCodes.Guardian, "Guardian", "অভিভাবক",
         [PermissionCodes.PortalAccess, PermissionCodes.ChatbotUse, PermissionCodes.HelpRead], ct);
         await SeedRoleAsync(conn, tx, institutionId, RoleCodes.Staff, "Staff", "কর্মচারী",
         [PermissionCodes.PortalAccess, PermissionCodes.ChatbotUse, PermissionCodes.HelpRead
+        ], ct);
+        await SeedRoleAsync(conn, tx, institutionId, RoleCodes.Auditor, "Auditor", "নিরীক্ষক",
+        [
+            PermissionCodes.ReportsView,
+            PermissionCodes.ReportsExport,
+            PermissionCodes.FinanceArchiveView,
+            PermissionCodes.OpsView,
+            PermissionCodes.PortalAccess,
+            PermissionCodes.ChatbotUse,
+            PermissionCodes.HelpRead
         ], ct);
 
         // Seed default Super Admin feature switches, approval rules & simulated integrations
