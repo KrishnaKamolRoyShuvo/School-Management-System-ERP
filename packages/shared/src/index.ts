@@ -472,6 +472,38 @@ export interface DevSeedResultDto {
   noticesSeeded: number;
 }
 
+export interface AdminBranchOptionDto {
+  id: string;
+  branchCode: string;
+  nameEn: string;
+  nameBn: string;
+}
+
+export interface BasicAdminUserDto {
+  userId: string;
+  username: string;
+  roleCode: string;
+  branchId: string;
+  isActive: boolean;
+  fullNameEn?: string | null;
+  fullNameBn?: string | null;
+  email?: string | null;
+  branchCode?: string | null;
+  totpSecretBase32?: string | null;
+  totpQrDataUri?: string | null;
+}
+
+export interface CreateBasicAdminUserRequest {
+  branchId: string;
+  username: string;
+  email: string;
+  phoneE164: string;
+  fullNameEn: string;
+  fullNameBn: string;
+  password: string;
+  roleCode: string;
+}
+
 export interface BasicAdminWorkspaceDto {
   institutionNameEn: string;
   institutionNameBn: string;
@@ -488,6 +520,7 @@ export interface BasicAdminWorkspaceDto {
     settingsJson: string;
   }>;
   pendingOrFailedJobsCount: number;
+  accessibleBranches?: AdminBranchOptionDto[];
 }
 
 export interface OpsJobRecordDto {
@@ -542,12 +575,22 @@ export interface NoticeDto {
   publishedAt: string;
 }
 
+export interface PortalNotificationDto {
+  id: string;
+  channel: string;
+  recipientAddress: string;
+  status: string;
+  providerReference: string;
+  isSimulated: boolean;
+  createdAt: string;
+}
+
 export interface PortalSnapshotDto {
   userId: string;
   username: string;
   primaryRole: string;
   visibleNotices: NoticeDto[];
-  recentNotifications: unknown[];
+  recentNotifications: PortalNotificationDto[];
 }
 
 export interface ChatbotResponseDto {
@@ -1443,6 +1486,23 @@ export const erpApi = {
     }, base),
   getBasicAdminWorkspace: (base?: string) =>
     apiJson<BasicAdminWorkspaceDto>('/api/v1/admin/workspace', undefined, base),
+  listBasicAdminUsers: (base?: string) =>
+    apiJson<BasicAdminUserDto[]>('/api/v1/admin/users', undefined, base),
+  createBasicAdminUser: (req: CreateBasicAdminUserRequest, base?: string) =>
+    apiJson<BasicAdminUserDto>('/api/v1/admin/users', {
+      method: 'POST',
+      body: JSON.stringify(req),
+    }, base),
+  adminResetUserPassword: (userId: string, newPassword: string, reason: string, base?: string) =>
+    apiJson<void>(`/api/v1/auth/users/${userId}/reset-password`, {
+      method: 'POST',
+      body: JSON.stringify({ newPassword, reason }),
+    }, base),
+  disableUser: (userId: string, reason: string, base?: string) =>
+    apiJson<void>(`/api/v1/auth/users/${userId}/disable`, {
+      method: 'POST',
+      body: JSON.stringify(reason),
+    }, base),
   getBasicAdminJobs: (base?: string) =>
     apiJson<OpsJobRecordDto[]>('/api/v1/admin/troubleshooting/jobs', undefined, base),
   retryBasicAdminJob: (jobId: string, base?: string) =>

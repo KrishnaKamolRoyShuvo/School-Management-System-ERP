@@ -20,7 +20,8 @@ import { useApp, toApiError } from '../../context/AppContext';
 import { ErrorBanner } from '../../components/ErrorBanner';
 
 export function CommsPage() {
-  const { apiBase, language, activeBranchId, controlPlane } = useApp();
+  const { apiBase, language, activeBranchId, controlPlane, hasPermission } = useApp();
+  const canPublishNotice = hasPermission('comms.notices.manage');
   const branchId = activeBranchId ?? controlPlane?.branches?.[0]?.id ?? null;
   const [notices, setNotices] = useState<NoticeDto[]>([]);
   const [portal, setPortal] = useState<PortalSnapshotDto | null>(null);
@@ -60,63 +61,65 @@ export function CommsPage() {
           <div className="text-xs font-semibold">
             Portal: {portal.username} ({portal.primaryRole}) · Visible Notices: {notices.length}
           </div>
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              setError(null);
-              void erpApi.publishNotice({
-                branchId,
-                titleEn: noticeTitleEn,
-                titleBn: noticeTitleBn,
-                bodyEn: noticeBodyEn,
-                bodyBn: noticeBodyBn,
-                audienceScope: noticeScope,
-                isPinned: noticePinned,
-              }, apiBase)
-                .then(load)
-                .catch((err) => setError(toApiError(err)));
-            }}
-            className="rounded-lg border border-slate-200 dark:border-slate-800 p-4 space-y-3"
-          >
-            <h2 className="text-sm font-semibold">Publish Bilingual Notice</h2>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
-              <div>
-                <label htmlFor="notice-title-en" className="block font-medium mb-1">Title (EN)</label>
-                <input id="notice-title-en" value={noticeTitleEn} onChange={(e) => setNoticeTitleEn(e.target.value)} required className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2" />
+          {canPublishNotice && (
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                setError(null);
+                void erpApi.publishNotice({
+                  branchId,
+                  titleEn: noticeTitleEn,
+                  titleBn: noticeTitleBn,
+                  bodyEn: noticeBodyEn,
+                  bodyBn: noticeBodyBn,
+                  audienceScope: noticeScope,
+                  isPinned: noticePinned,
+                }, apiBase)
+                  .then(load)
+                  .catch((err) => setError(toApiError(err)));
+              }}
+              className="rounded-lg border border-slate-200 dark:border-slate-800 p-4 space-y-3"
+            >
+              <h2 className="text-sm font-semibold">Publish Bilingual Notice</h2>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                <div>
+                  <label htmlFor="notice-title-en" className="block font-medium mb-1">Title (EN)</label>
+                  <input id="notice-title-en" value={noticeTitleEn} onChange={(e) => setNoticeTitleEn(e.target.value)} required className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2" />
+                </div>
+                <div>
+                  <label htmlFor="notice-title-bn" className="block font-medium mb-1">Title (BN)</label>
+                  <input id="notice-title-bn" value={noticeTitleBn} onChange={(e) => setNoticeTitleBn(e.target.value)} required className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2" />
+                </div>
+                <div>
+                  <label htmlFor="notice-body-en" className="block font-medium mb-1">Body (EN)</label>
+                  <input id="notice-body-en" value={noticeBodyEn} onChange={(e) => setNoticeBodyEn(e.target.value)} required className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2" />
+                </div>
+                <div>
+                  <label htmlFor="notice-body-bn" className="block font-medium mb-1">Body (BN)</label>
+                  <input id="notice-body-bn" value={noticeBodyBn} onChange={(e) => setNoticeBodyBn(e.target.value)} required className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2" />
+                </div>
+                <div>
+                  <label htmlFor="notice-scope" className="block font-medium mb-1">Audience Scope</label>
+                  <select id="notice-scope" value={noticeScope} onChange={(e) => setNoticeScope(e.target.value)} className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2">
+                    <option value="General">General</option>
+                    <option value="Students">Students</option>
+                    <option value="Guardians">Guardians</option>
+                    <option value="Employees">Employees</option>
+                    <option value="Teachers">Teachers</option>
+                  </select>
+                </div>
+                <div className="flex items-end pb-2">
+                  <label className="inline-flex items-center gap-2 text-xs font-medium">
+                    <input id="notice-pinned" type="checkbox" checked={noticePinned} onChange={(e) => setNoticePinned(e.target.checked)} />
+                    <span>Pin Notice</span>
+                  </label>
+                </div>
               </div>
-              <div>
-                <label htmlFor="notice-title-bn" className="block font-medium mb-1">Title (BN)</label>
-                <input id="notice-title-bn" value={noticeTitleBn} onChange={(e) => setNoticeTitleBn(e.target.value)} required className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2" />
-              </div>
-              <div>
-                <label htmlFor="notice-body-en" className="block font-medium mb-1">Body (EN)</label>
-                <input id="notice-body-en" value={noticeBodyEn} onChange={(e) => setNoticeBodyEn(e.target.value)} required className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2" />
-              </div>
-              <div>
-                <label htmlFor="notice-body-bn" className="block font-medium mb-1">Body (BN)</label>
-                <input id="notice-body-bn" value={noticeBodyBn} onChange={(e) => setNoticeBodyBn(e.target.value)} required className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2" />
-              </div>
-              <div>
-                <label htmlFor="notice-scope" className="block font-medium mb-1">Audience Scope</label>
-                <select id="notice-scope" value={noticeScope} onChange={(e) => setNoticeScope(e.target.value)} className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2">
-                  <option value="General">General</option>
-                  <option value="Students">Students</option>
-                  <option value="Guardians">Guardians</option>
-                  <option value="Employees">Employees</option>
-                  <option value="Teachers">Teachers</option>
-                </select>
-              </div>
-              <div className="flex items-end pb-2">
-                <label className="inline-flex items-center gap-2 text-xs font-medium">
-                  <input id="notice-pinned" type="checkbox" checked={noticePinned} onChange={(e) => setNoticePinned(e.target.checked)} />
-                  <span>Pin Notice</span>
-                </label>
-              </div>
-            </div>
-            <button type="submit" data-testid="publish-notice-submit" className="rounded-lg bg-blue-700 px-4 py-2 text-xs font-semibold text-white">
-              Publish Notice
-            </button>
-          </form>
+              <button type="submit" data-testid="publish-notice-submit" className="rounded-lg bg-blue-700 px-4 py-2 text-xs font-semibold text-white">
+                Publish Notice
+              </button>
+            </form>
+          )}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             {notices.map((n) => (
               <div key={n.id} data-testid="notice-card" className="rounded-lg border border-slate-200 dark:border-slate-800 p-3">

@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
-import { RefreshCw } from 'lucide-react';
+import { Eye, EyeOff, KeyRound, RefreshCw, ShieldAlert, UserPlus } from 'lucide-react';
 import {
   ApiClientError,
   erpApi,
   formatCurrencyBdt,
   formatDocumentNumber,
+  type BasicAdminUserDto,
   type BasicAdminWorkspaceDto,
   type OpsJobRecordDto,
   type VaultAuditEntryDto,
@@ -13,31 +14,157 @@ import {
 import { useApp, toApiError } from '../../context/AppContext';
 import { ErrorBanner } from '../../components/ErrorBanner';
 
+const ASSIGNABLE_ROLES = [
+  'BRANCH_ADMIN',
+  'INSTITUTION_ADMIN',
+  'OWNER',
+  'TEACHER',
+  'STUDENT',
+  'GUARDIAN',
+  'STAFF',
+  'AUDITOR',
+] as const;
+
 export function BasicAdminPage() {
-  const { apiBase } = useApp();
+  const { apiBase, controlPlane, hasPermission } = useApp();
+  const canManageUsers = hasPermission('admin.users.manage');
   const [workspace, setWorkspace] = useState<BasicAdminWorkspaceDto | null>(null);
   const [jobs, setJobs] = useState<OpsJobRecordDto[]>([]);
+  const [users, setUsers] = useState<BasicAdminUserDto[]>([]);
   const [error, setError] = useState<ApiClientError | null>(null);
+  const [actionNotice, setActionNotice] = useState<string | null>(null);
+
+  // Create user state
+  const [username, setUsername] = useState('');
+  const [email, setEmail] = useState('');
+  const [phoneE164, setPhoneE164] = useState('+8801711000000');
+  const [fullNameEn, setFullNameEn] = useState('');
+  const [fullNameBn, setFullNameBn] = useState('');
+  const [roleCode, setRoleCode] = useState<string>('TEACHER');
+  const [branchId, setBranchId] = useState('');
+  const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [creating, setCreating] = useState(false);
+  const [createdUser2Fa, setCreatedUser2Fa] = useState<BasicAdminUserDto | null>(null);
+
+  // Inline password reset / disable state
+  const [resetTarget, setResetTarget] = useState<BasicAdminUserDto | null>(null);
+  const [resetNewPass, setResetNewPass] = useState('');
+  const [resetReason, setResetReason] = useState('');
+  const [disableTarget, setDisableTarget] = useState<BasicAdminUserDto | null>(null);
+  const [disableReason, setDisableReason] = useState('');
+
+  const branchOptions =
+    workspace?.accessibleBranches && workspace.accessibleBranches.length > 0
+      ? workspace.accessibleBranches
+      : (controlPlane?.branches ?? []).map((b) => ({
+          id: b.id,
+          branchCode: b.branchCode,
+          nameEn: b.nameEn,
+          nameBn: b.nameBn,
+        }));
+
+  const effectiveBranchId = branchId || branchOptions[0]?.id || '';
 
   const load = useCallback(async () => {
     setError(null);
     try {
-      const [ws, j] = await Promise.all([erpApi.getBasicAdminWorkspace(apiBase), erpApi.getBasicAdminJobs(apiBase)]);
+      const [ws, j, u] = await Promise.all([
+        erpApi.getBasicAdminWorkspace(apiBase),
+        erpApi.getBasicAdminJobs(apiBase),
+        canManageUsers ? erpApi.listBasicAdminUsers(apiBase) : Promise.resolve([]),
+      ]);
       setWorkspace(ws);
       setJobs(j);
+      setUsers(u);
     } catch (err) {
       setError(toApiError(err));
     }
-  }, [apiBase]);
+  }, [apiBase, canManageUsers]);
 
   useEffect(() => {
     void load();
   }, [load]);
 
+  const handleCreateUser = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!effectiveBranchId) return;
+    setError(null);
+    setActionNotice(null);
+    setCreating(true);
+    try {
+      const created = await erpApi.createBasicAdminUser(
+        {
+          branchId: effectiveBranchId,
+          username,
+          email,
+          phoneE164,
+          fullNameEn,
+          fullNameBn,
+          password,
+          roleCode,
+        },
+        apiBase,
+      );
+      setCreatedUser2Fa(created);
+      setActionNotice(`Created ${created.username} (${created.roleCode}). Share the one-time 2FA QR below.`);
+      setUsername('');
+      setEmail('');
+      setFullNameEn('');
+      setFullNameBn('');
+      setPassword('');
+      await load();
+    } catch (err) {
+      setError(toApiError(err));
+    } finally {
+      setCreating(false);
+    }
+  };
+
+  const handleResetPassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!resetTarget) return;
+    setError(null);
+    setActionNotice(null);
+    try {
+      await erpApi.adminResetUserPassword(resetTarget.userId, resetNewPass, resetReason, apiBase);
+      setActionNotice(`Password reset for ${resetTarget.username}. Existing sessions revoked.`);
+      setResetTarget(null);
+      setResetNewPass('');
+      setResetReason('');
+    } catch (err) {
+      setError(toApiError(err));
+    }
+  };
+
+  const handleDisableUser = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!disableTarget) return;
+    setError(null);
+    setActionNotice(null);
+    try {
+      await erpApi.disableUser(disableTarget.userId, disableReason, apiBase);
+      setActionNotice(`Disabled account ${disableTarget.username}.`);
+      setDisableTarget(null);
+      setDisableReason('');
+      await load();
+    } catch (err) {
+      setError(toApiError(err));
+    }
+  };
+
   return (
-    <section data-testid="admin-panel" className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 space-y-4">
+    <section data-testid="admin-panel" className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 space-y-5">
       <h1 className="text-lg font-semibold">Basic Admin Control Panel (Licensed Modules Only)</h1>
       <ErrorBanner error={error} onRetry={() => void load()} />
+      {actionNotice && (
+        <div
+          data-testid="admin-action-notice"
+          className="rounded-lg border border-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 p-3 text-xs text-emerald-900 dark:text-emerald-200"
+        >
+          {actionNotice}
+        </div>
+      )}
       {workspace && (
         <div className="rounded-lg border border-slate-200 dark:border-slate-800 p-4 space-y-2 text-xs">
           <div className="font-semibold text-sm">
@@ -57,6 +184,238 @@ export function BasicAdminPage() {
               )}
             </div>
           ))}
+        </div>
+      )}
+
+      {canManageUsers && (
+        <div data-testid="admin-users-section" className="space-y-4 border-t border-slate-200 dark:border-slate-800 pt-5">
+          <div className="flex items-center gap-2">
+            <UserPlus className="h-4 w-4 text-blue-700 dark:text-blue-400" aria-hidden="true" />
+            <h2 className="text-base font-semibold">User Accounts &amp; Role Management</h2>
+          </div>
+
+          <form
+            data-testid="create-user-form"
+            onSubmit={(e) => void handleCreateUser(e)}
+            className="rounded-lg border border-slate-200 dark:border-slate-800 p-4 space-y-3"
+          >
+            <div className="text-xs font-semibold text-slate-700 dark:text-slate-200">
+              Create Role Account (Teacher, Student, Guardian, Branch Admin, Staff, Auditor)
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+              <div>
+                <label htmlFor="admin-user-username" className="block font-medium mb-1">Username</label>
+                <input id="admin-user-username" required value={username} onChange={(e) => setUsername(e.target.value)} placeholder="e.g. teacher_amina" className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2" />
+              </div>
+              <div>
+                <label htmlFor="admin-user-email" className="block font-medium mb-1">Email</label>
+                <input id="admin-user-email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="amina@school.edu.bd" className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2" />
+              </div>
+              <div>
+                <label htmlFor="admin-user-phone" className="block font-medium mb-1">Phone (E.164)</label>
+                <input id="admin-user-phone" required value={phoneE164} onChange={(e) => setPhoneE164(e.target.value)} className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2" />
+              </div>
+              <div>
+                <label htmlFor="admin-user-role" className="block font-medium mb-1">Role</label>
+                <select id="admin-user-role" value={roleCode} onChange={(e) => setRoleCode(e.target.value)} className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2">
+                  {ASSIGNABLE_ROLES.map((r) => (
+                    <option key={r} value={r}>{r}</option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label htmlFor="admin-user-name-en" className="block font-medium mb-1">Full Name (EN)</label>
+                <input id="admin-user-name-en" required value={fullNameEn} onChange={(e) => setFullNameEn(e.target.value)} placeholder="Amina Begum" className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2" />
+              </div>
+              <div>
+                <label htmlFor="admin-user-name-bn" className="block font-medium mb-1">Full Name (BN)</label>
+                <input id="admin-user-name-bn" required value={fullNameBn} onChange={(e) => setFullNameBn(e.target.value)} placeholder="আমিনা বেগম" className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2" />
+              </div>
+              <div>
+                <label htmlFor="admin-user-branch" className="block font-medium mb-1">Branch Scope</label>
+                <select id="admin-user-branch" value={effectiveBranchId} onChange={(e) => setBranchId(e.target.value)} className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2">
+                  {branchOptions.map((b) => (
+                    <option key={b.id} value={b.id}>{b.branchCode} · {b.nameEn}</option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label htmlFor="admin-user-pass" className="block font-medium mb-1">Initial Password (10+ chars)</label>
+                <div className="relative">
+                  <input
+                    id="admin-user-pass"
+                    type={showPassword ? 'text' : 'password'}
+                    minLength={10}
+                    required
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder="At least 10 characters"
+                    className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 pl-3 pr-9 py-2"
+                  />
+                  <button
+                    type="button"
+                    data-testid="toggle-admin-user-pass"
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    onClick={() => setShowPassword((v) => !v)}
+                    className="absolute inset-y-0 right-0 flex items-center px-2.5 text-slate-500 hover:text-slate-700 dark:text-slate-400"
+                  >
+                    {showPassword ? <EyeOff className="h-4 w-4" aria-hidden="true" /> : <Eye className="h-4 w-4" aria-hidden="true" />}
+                  </button>
+                </div>
+              </div>
+            </div>
+            <button
+              type="submit"
+              data-testid="create-user-submit"
+              disabled={creating || !effectiveBranchId}
+              className="rounded-lg bg-blue-700 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-800 disabled:opacity-50"
+            >
+              {creating ? 'Creating...' : 'Create User & Generate 2FA QR'}
+            </button>
+          </form>
+
+          {createdUser2Fa && (
+            <div
+              data-testid="created-user-2fa-card"
+              className="rounded-lg border border-emerald-300 dark:border-emerald-700 bg-emerald-50/70 dark:bg-emerald-950/30 p-4 flex flex-wrap items-center gap-4 text-xs"
+            >
+              {createdUser2Fa.totpQrDataUri && (
+                <img
+                  src={createdUser2Fa.totpQrDataUri}
+                  alt={`2FA QR for ${createdUser2Fa.username}`}
+                  className="h-28 w-28 rounded border border-slate-300 bg-white p-1"
+                />
+              )}
+              <div className="space-y-1.5 flex-1 min-w-[220px]">
+                <div className="font-semibold text-sm text-emerald-900 dark:text-emerald-200">
+                  One-Time 2FA Setup: {createdUser2Fa.username} ({createdUser2Fa.roleCode})
+                </div>
+                <p className="text-slate-700 dark:text-slate-300">
+                  Have the user scan this QR code in Google Authenticator / Authy. This secret is shown once and never stored in plain text.
+                </p>
+                {createdUser2Fa.totpSecretBase32 && (
+                  <div className="font-mono rounded bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 px-2.5 py-1 inline-block select-all">
+                    {createdUser2Fa.totpSecretBase32}
+                  </div>
+                )}
+              </div>
+              <button
+                type="button"
+                onClick={() => setCreatedUser2Fa(null)}
+                className="rounded-lg border border-slate-300 dark:border-slate-700 px-3 py-1.5 font-medium"
+              >
+                Dismiss
+              </button>
+            </div>
+          )}
+
+          {resetTarget && (
+            <form
+              data-testid="admin-reset-password-form"
+              onSubmit={(e) => void handleResetPassword(e)}
+              className="rounded-lg border border-blue-300 dark:border-blue-800 bg-blue-50/50 dark:bg-blue-950/20 p-4 space-y-2 text-xs"
+            >
+              <div className="font-semibold flex items-center gap-1.5">
+                <KeyRound className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Reset Password for {resetTarget.username}</span>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                <input
+                  type="password"
+                  minLength={10}
+                  required
+                  value={resetNewPass}
+                  onChange={(e) => setResetNewPass(e.target.value)}
+                  placeholder="New password (10+ chars)"
+                  className="rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-1.5"
+                />
+                <input
+                  required
+                  value={resetReason}
+                  onChange={(e) => setResetReason(e.target.value)}
+                  placeholder="Audit reason (e.g. Lost phone)"
+                  className="rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-1.5"
+                />
+                <div className="flex gap-2">
+                  <button type="submit" className="rounded-lg bg-blue-700 px-3 py-1.5 font-semibold text-white">Save Password</button>
+                  <button type="button" onClick={() => setResetTarget(null)} className="rounded-lg border border-slate-300 dark:border-slate-700 px-3 py-1.5">Cancel</button>
+                </div>
+              </div>
+            </form>
+          )}
+
+          {disableTarget && (
+            <form
+              data-testid="admin-disable-user-form"
+              onSubmit={(e) => void handleDisableUser(e)}
+              className="rounded-lg border border-rose-300 dark:border-rose-800 bg-rose-50/50 dark:bg-rose-950/20 p-4 space-y-2 text-xs"
+            >
+              <div className="font-semibold flex items-center gap-1.5 text-rose-800 dark:text-rose-200">
+                <ShieldAlert className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Disable Account: {disableTarget.username}</span>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <input
+                  required
+                  value={disableReason}
+                  onChange={(e) => setDisableReason(e.target.value)}
+                  placeholder="Reason for disabling account"
+                  className="flex-1 min-w-[200px] rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-1.5"
+                />
+                <button type="submit" className="rounded-lg bg-rose-700 px-3 py-1.5 font-semibold text-white">Confirm Disable</button>
+                <button type="button" onClick={() => setDisableTarget(null)} className="rounded-lg border border-slate-300 dark:border-slate-700 px-3 py-1.5">Cancel</button>
+              </div>
+            </form>
+          )}
+
+          <div className="overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-800">
+            <table data-testid="admin-users-table" className="w-full text-left text-xs">
+              <thead className="bg-slate-50 dark:bg-slate-800/60 text-slate-600 dark:text-slate-300">
+                <tr>
+                  <th className="px-3 py-2">Username</th>
+                  <th className="px-3 py-2">Full Name</th>
+                  <th className="px-3 py-2">Role</th>
+                  <th className="px-3 py-2">Branch</th>
+                  <th className="px-3 py-2">Status</th>
+                  <th className="px-3 py-2 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
+                {users.map((u) => (
+                  <tr key={`${u.userId}-${u.roleCode}-${u.branchId}`}>
+                    <td className="px-3 py-2 font-mono font-semibold">{u.username}</td>
+                    <td className="px-3 py-2">{u.fullNameEn ?? u.username}</td>
+                    <td className="px-3 py-2">
+                      <span className="rounded bg-slate-100 dark:bg-slate-800 px-2 py-0.5 font-mono">{u.roleCode}</span>
+                    </td>
+                    <td className="px-3 py-2 font-mono">{u.branchCode ?? 'ALL'}</td>
+                    <td className="px-3 py-2">
+                      <span className={u.isActive ? 'text-emerald-700 dark:text-emerald-300 font-semibold' : 'text-rose-700 dark:text-rose-300 font-semibold'}>
+                        {u.isActive ? 'Active' : 'Disabled'}
+                      </span>
+                    </td>
+                    <td className="px-3 py-2 text-right space-x-2">
+                      <button
+                        type="button"
+                        onClick={() => { setResetTarget(u); setDisableTarget(null); }}
+                        className="rounded border border-slate-300 dark:border-slate-700 px-2 py-1 hover:bg-slate-100 dark:hover:bg-slate-800"
+                      >
+                        Reset Password
+                      </button>
+                      <button
+                        type="button"
+                        disabled={!u.isActive}
+                        onClick={() => { setDisableTarget(u); setResetTarget(null); }}
+                        className="rounded border border-rose-300 dark:border-rose-800 px-2 py-1 text-rose-700 dark:text-rose-300 disabled:opacity-40"
+                      >
+                        Disable
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
     </section>

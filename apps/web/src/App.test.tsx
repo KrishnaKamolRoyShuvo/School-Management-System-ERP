@@ -59,6 +59,17 @@ function mockReadyAndAuth({
       return jsonResponse(me);
     }
 
+    if (url.includes('/api/v1/comms/portal/me')) {
+      const meObj = me as { userId?: string; username?: string; roles?: string[] } | null;
+      return jsonResponse({
+        userId: meObj?.userId ?? 'u-1',
+        username: meObj?.username ?? 'user1',
+        primaryRole: meObj?.roles?.[0] ?? 'USER',
+        visibleNotices: [],
+        recentNotifications: [],
+      });
+    }
+
     if (url.includes('/api/v1/branches')) {
       return jsonResponse({ items: [] });
     }
@@ -201,5 +212,38 @@ describe('Login-First App Shell', () => {
     expect(screen.getByTestId('nav-academics')).toBeInTheDocument();
     expect(screen.getByTestId('nav-students')).toBeInTheDocument();
     expect(screen.getByTestId('nav-admissions')).toBeInTheDocument();
+  });
+
+  it('renders Teacher RBAC sidebar links and Teacher Workspace portal on /dashboard', async () => {
+    mockReadyAndAuth({
+      bootstrapped: true,
+      me: {
+        userId: 'tch-1',
+        username: 'teacher_amina',
+        fullName: 'Amina Begum',
+        roles: ['TEACHER'],
+        permissions: ['attendance.mark', 'exams.manage', 'timetable.manage', 'portal.access', 'chatbot.use', 'help.read'],
+      },
+    });
+
+    render(
+      <MemoryRouter initialEntries={['/dashboard']}>
+        <App />
+      </MemoryRouter>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId('role-portal-dashboard')).toBeInTheDocument();
+    });
+
+    expect(screen.getByTestId('nav-attendance')).toBeInTheDocument();
+    expect(screen.getByTestId('nav-exams')).toBeInTheDocument();
+    expect(screen.getByTestId('nav-timetable')).toBeInTheDocument();
+    expect(screen.getByTestId('nav-comms')).toBeInTheDocument();
+    expect(screen.getByTestId('nav-help')).toBeInTheDocument();
+    expect(screen.queryByTestId('nav-accounting')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('nav-superadmin')).not.toBeInTheDocument();
+    expect(screen.getByText('Teacher Workspace')).toBeInTheDocument();
+    expect(screen.getByText('Mark Class Attendance')).toBeInTheDocument();
   });
 });

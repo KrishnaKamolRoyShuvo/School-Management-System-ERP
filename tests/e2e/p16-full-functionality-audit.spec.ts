@@ -535,6 +535,16 @@ test.describe('P16 Full-Stack Login-First & Wave 1 UI-to-DB Audit', () => {
     await page.getByTestId('nav-admin').click();
     await expect(page.getByTestId('admin-panel')).toBeVisible();
     await expect(page.getByText(/Active License Modules/i)).toBeVisible();
+    await expect(page.getByTestId('admin-users-section')).toBeVisible();
+    await page.locator('#admin-user-username').fill('e2e_teacher');
+    await page.locator('#admin-user-email').fill('e2e_teacher@school.edu.bd');
+    await page.locator('#admin-user-name-en').fill('E2E Teacher');
+    await page.locator('#admin-user-name-bn').fill('ই২ই শিক্ষক');
+    await page.locator('#admin-user-role').selectOption('TEACHER');
+    await page.locator('#admin-user-pass').fill('TeacherPass#2026!');
+    await page.getByTestId('create-user-submit').click();
+    await expect(page.getByTestId('created-user-2fa-card')).toBeVisible();
+    await expect(page.getByTestId('admin-users-table')).toContainText('e2e_teacher');
 
     await page.getByTestId('nav-superadmin').click();
     await expect(page.getByTestId('superadmin-panel')).toBeVisible();
