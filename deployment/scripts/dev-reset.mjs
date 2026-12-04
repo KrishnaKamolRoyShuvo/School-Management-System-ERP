@@ -24,7 +24,7 @@ function isPortOpen(port, host = '127.0.0.1') {
 async function main() {
   console.log('[RESET] Stopping any existing dev servers on ports 5173 and 8080...');
   try {
-    execSync('lsof -ti:5173,8080 | xargs kill -9 2>/dev/null || true', { stdio: 'inherit' });
+    execSync('lsof -nP -iTCP:5173 -iTCP:8080 -sTCP:LISTEN -t | xargs kill -9 2>/dev/null || true', { stdio: 'inherit' });
   } catch {
     // ignore if nothing listening
   }
