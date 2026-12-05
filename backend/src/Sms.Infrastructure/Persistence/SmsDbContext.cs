@@ -81,13 +81,40 @@ public sealed class SmsDbContext(DbContextOptions<SmsDbContext> options) : DbCon
             dir = dir.Parent;
         }
 
-        if (dir is null)
-            return;
-
-        var schemaDir = Path.Combine(dir.FullName, "database", "schema");
-        foreach (var file in Directory.GetFiles(schemaDir, "*.sql").OrderBy(f => f, StringComparer.Ordinal))
+        if (dir is not null)
         {
-            var ddl = await File.ReadAllTextAsync(file, cancellationToken);
+            var schemaDir = Path.Combine(dir.FullName, "database", "schema");
+            var diskFiles = Directory.GetFiles(schemaDir, "*.sql").OrderBy(f => f, StringComparer.Ordinal).ToArray();
+            if (diskFiles.Length > 0)
+            {
+                foreach (var file in diskFiles)
+                {
+                    var ddl = await File.ReadAllTextAsync(file, cancellationToken);
+                    await using var cmd = new Npgsql.NpgsqlCommand(ddl, conn);
+                    await cmd.ExecuteNonQueryAsync(cancellationToken);
+                }
+                return;
+            }
+        }
+
+        var assembly = typeof(SmsDbContext).Assembly;
+        var resourceNames = assembly.GetManifestResourceNames()
+            .Where(name => name.Contains(".Persistence.SchemaScripts.", StringComparison.Ordinal) &&
+                           name.EndsWith(".sql", StringComparison.OrdinalIgnoreCase))
+            .OrderBy(name => name, StringComparer.Ordinal)
+            .ToArray();
+
+        if (resourceNames.Length == 0)
+        {
+            throw new InvalidOperationException("No database schema SQL scripts found on disk or in embedded resources.");
+        }
+
+        foreach (var resourceName in resourceNames)
+        {
+            await using var stream = assembly.GetManifestResourceStream(resourceName)
+                ?? throw new InvalidOperationException($"Missing embedded schema resource: {resourceName}");
+            using var reader = new StreamReader(stream);
+            var ddl = await reader.ReadToEndAsync(cancellationToken);
             await using var cmd = new Npgsql.NpgsqlCommand(ddl, conn);
             await cmd.ExecuteNonQueryAsync(cancellationToken);
         }

@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.EntityFrameworkCore;
 using Sms.Api.Middleware;
 using Sms.Application.Accounting;
@@ -147,6 +148,14 @@ if (!app.Environment.IsEnvironment("Testing"))
         }
     }
 }
+
+var forwardedOptions = new ForwardedHeadersOptions
+{
+    ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto
+};
+forwardedOptions.KnownIPNetworks.Clear();
+forwardedOptions.KnownProxies.Clear();
+app.UseForwardedHeaders(forwardedOptions);
 
 app.UseMiddleware<ApiExceptionMiddleware>();
 app.UseRouting();

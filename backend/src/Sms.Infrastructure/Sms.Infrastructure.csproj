@@ -14,5 +14,6 @@
 
   <ItemGroup>
     <EmbeddedResource Include="Documents/Fonts/NotoSansBengali.ttf" />
+    <EmbeddedResource Include="Persistence/SchemaScripts/*.sql" />
   </ItemGroup>
 </Project>

@@ -230,7 +230,14 @@ public sealed class AesGcmFieldEncryptionService : IFieldEncryptionService
 
     private static byte[] Resolve32ByteKey(string? base64OrNull, string devFallbackBase64)
     {
-        var raw = string.IsNullOrWhiteSpace(base64OrNull) ? devFallbackBase64 : base64OrNull.Trim();
+        var raw = string.IsNullOrWhiteSpace(base64OrNull)
+            ? devFallbackBase64
+            : base64OrNull.Trim().Trim('"', '\'').Replace('-', '+').Replace('_', '/');
+        var mod = raw.Length % 4;
+        if (mod != 0)
+        {
+            raw = raw.PadRight(raw.Length + (4 - mod), '=');
+        }
         var bytes = Convert.FromBase64String(raw);
         if (bytes.Length == 32)
             return bytes;
