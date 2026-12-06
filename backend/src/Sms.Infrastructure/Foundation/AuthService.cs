@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Npgsql;
 using Sms.Application.Common.Exceptions;
 using Sms.Application.Security;
@@ -15,7 +16,9 @@ public sealed class AuthService(
     ITotpService totpService,
     AesGcmFieldEncryptionService encryptionService,
     JwtTokenService jwtTokenService,
-    ICurrentUserContext currentUser) : IAuthService
+    ICurrentUserContext currentUser,
+    IConfiguration configuration,
+    IRolePolicyService rolePolicyService) : IAuthService
 {
     private const int MaxFailedAttempts = 5;
 
@@ -32,6 +35,20 @@ public sealed class AuthService(
         await using var conn = new NpgsqlConnection(dbContext.Database.GetConnectionString());
         await conn.OpenAsync(ct);
 
+        Guid? scopedInstitutionId = null;
+        if (!string.IsNullOrWhiteSpace(request.WorkspaceCode))
+        {
+            await using var wsCmd = new NpgsqlCommand(
+                "SELECT institution_id FROM core.demo_workspaces WHERE workspace_code = @wcode;", conn);
+            wsCmd.Parameters.AddWithValue("wcode", request.WorkspaceCode.Trim().ToUpperInvariant());
+            var wsScalar = await wsCmd.ExecuteScalarAsync(ct);
+            if (wsScalar is not Guid wsInst)
+            {
+                throw new UnauthorizedDomainException("WORKSPACE_NOT_FOUND", "Demo workspace not found. Please refresh to start a new demo session.");
+            }
+            scopedInstitutionId = wsInst;
+        }
+
         Guid userId;
         Guid institutionId;
         string username;
@@ -46,11 +63,14 @@ public sealed class AuthService(
             SELECT id, institution_id, username, password_hash, is_active,
                    two_factor_enabled, two_factor_channel, failed_login_attempts, lockout_until
               FROM security.user_accounts
-             WHERE username = @id OR email = @id
+             WHERE (username = @id OR email = @id)
+               AND (@wsInst IS NULL OR institution_id = @wsInst)
+             ORDER BY created_at DESC
              LIMIT 1;
             """, conn))
         {
             userCmd.Parameters.AddWithValue("id", identifier);
+            userCmd.Parameters.Add(new NpgsqlParameter("wsInst", NpgsqlTypes.NpgsqlDbType.Uuid) { Value = (object?)scopedInstitutionId ?? DBNull.Value });
             await using var reader = await userCmd.ExecuteReaderAsync(ct);
             if (!await reader.ReadAsync(ct))
             {
@@ -112,11 +132,45 @@ public sealed class AuthService(
             await resetCmd.ExecuteNonQueryAsync(ct);
         }
 
+        // Enforce selected role portal match if ExpectedRoleCode is specified
+        string? primaryRole = null;
+        await using (var roleCmd = new NpgsqlCommand("""
+            SELECT r.code
+              FROM security.user_roles ur
+              JOIN security.roles r ON r.id = ur.role_id
+             WHERE ur.user_id = @uid;
+            """, conn))
+        {
+            roleCmd.Parameters.AddWithValue("uid", userId);
+            var userRoles = new List<string>();
+            await using var rr = await roleCmd.ExecuteReaderAsync(ct);
+            while (await rr.ReadAsync(ct))
+                userRoles.Add(rr.GetString(0));
+            primaryRole = userRoles.FirstOrDefault();
+
+            if (!string.IsNullOrWhiteSpace(request.ExpectedRoleCode))
+            {
+                var expected = request.ExpectedRoleCode.Trim().ToUpperInvariant();
+                if (!userRoles.Any(r => string.Equals(r, expected, StringComparison.OrdinalIgnoreCase)))
+                {
+                    throw new ForbiddenDomainException("ROLE_MISMATCH",
+                        $"This account does not have the '{expected}' role. Please log in under your assigned role portal.");
+                }
+                primaryRole = expected;
+            }
+        }
+
+        var effectiveRequire2Fa = twoFactorEnabled;
+        if (effectiveRequire2Fa && !string.IsNullOrEmpty(primaryRole))
+        {
+            effectiveRequire2Fa = await rolePolicyService.IsTwoFactorRequiredForRoleAsync(institutionId, primaryRole, ct);
+        }
+
         var sessionId = Guid.CreateVersion7();
         var familyId = Guid.CreateVersion7();
         var rawToken = JwtTokenService.GenerateOpaqueToken();
         var tokenHash = JwtTokenService.HashToken(rawToken);
-        var expiresAt = DateTimeOffset.UtcNow.AddHours(twoFactorEnabled ? 0.25 : 12);
+        var expiresAt = DateTimeOffset.UtcNow.AddHours(effectiveRequire2Fa ? 0.25 : 12);
         var ipBlind = string.IsNullOrWhiteSpace(clientIp) ? null : encryptionService.ComputeBlindHash(clientIp);
 
         await using (var sessCmd = new NpgsqlCommand("""
@@ -135,13 +189,13 @@ public sealed class AuthService(
             sessCmd.Parameters.AddWithValue("uid", userId);
             sessCmd.Parameters.AddWithValue("ctype", clientType);
             sessCmd.Parameters.AddWithValue("thash", tokenHash);
-            sessCmd.Parameters.AddWithValue("is2fa", !twoFactorEnabled);
+            sessCmd.Parameters.AddWithValue("is2fa", !effectiveRequire2Fa);
             sessCmd.Parameters.AddWithValue("ip", (object?)ipBlind ?? DBNull.Value);
             sessCmd.Parameters.AddWithValue("exp", expiresAt);
             await sessCmd.ExecuteNonQueryAsync(ct);
         }
 
-        if (twoFactorEnabled)
+        if (effectiveRequire2Fa)
         {
             return new AuthIssueResult(
                 new LoginResponse(true, sessionId, twoFactorChannel, null, null, null),
@@ -202,7 +256,17 @@ public sealed class AuthService(
         }
 
         var secretBase32 = encryptionService.Decrypt(totpEncrypted);
-        if (!totpService.VerifyCode(secretBase32, request.TotpCode))
+        var isDemoMode = bool.TryParse(configuration["DEMO_MODE"], out var dm) && dm;
+        var isDemoBypass = false;
+        if (isDemoMode && string.Equals(request.TotpCode?.Trim(), DemoWorkspaceService.DemoBypassCode, StringComparison.Ordinal))
+        {
+            await using var wsChk = new NpgsqlCommand(
+                "SELECT EXISTS (SELECT 1 FROM core.demo_workspaces WHERE institution_id = @inst);", conn);
+            wsChk.Parameters.AddWithValue("inst", institutionId);
+            isDemoBypass = Convert.ToBoolean(await wsChk.ExecuteScalarAsync(ct));
+        }
+
+        if (!isDemoBypass && !totpService.VerifyCode(secretBase32, request.TotpCode))
         {
             await RecordVaultEventAsync(conn, institutionId, userId, "LOGIN_2FA_FAILED", userId.ToString(), clientIp, ct);
             throw new UnauthorizedDomainException("INVALID_TOTP_CODE", "The 6-digit authenticator code is invalid.");
@@ -651,7 +715,20 @@ public sealed class AuthService(
                 branches.Add(reader.GetGuid(0));
         }
 
-        return new UserProfileDto(userId, instId, uname, nameEn, nameBn, roles, permissions, branches, toured);
+        string? workspaceCode = null;
+        await using (var wsCmd = new NpgsqlCommand(
+            "SELECT workspace_code FROM core.demo_workspaces WHERE institution_id = @inst LIMIT 1;", conn))
+        {
+            wsCmd.Parameters.AddWithValue("inst", instId);
+            workspaceCode = (await wsCmd.ExecuteScalarAsync(ct))?.ToString();
+        }
+
+        var enabledFeatures = await rolePolicyService.GetEffectiveEnabledFeaturesForUserAsync(instId, roles, ct);
+        return new UserProfileDto(
+            userId, instId, uname, nameEn, nameBn, roles, permissions, branches, toured,
+            EnabledFeatures: enabledFeatures,
+            WorkspaceCode: workspaceCode,
+            IsDemoWorkspace: !string.IsNullOrEmpty(workspaceCode));
     }
 
     private async Task RecordVaultEventAsync(
