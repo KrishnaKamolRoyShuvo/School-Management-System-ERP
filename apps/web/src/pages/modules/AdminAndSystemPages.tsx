@@ -13,12 +13,15 @@ import {
 } from '@sms/shared';
 import { useApp, toApiError } from '../../context/AppContext';
 import { ErrorBanner } from '../../components/ErrorBanner';
+import { SuperAdminRolePolicyPanel } from '../../components/SuperAdminRolePolicyPanel';
 
 const ASSIGNABLE_ROLES = [
   'BRANCH_ADMIN',
   'INSTITUTION_ADMIN',
   'OWNER',
   'TEACHER',
+  'ACCOUNTANT',
+  'HR_MANAGER',
   'STUDENT',
   'GUARDIAN',
   'STAFF',
@@ -423,29 +426,79 @@ export function BasicAdminPage() {
 }
 
 export function SuperAdminPage() {
-  const { apiBase, controlPlane, refreshControlPlane } = useApp();
+  const { apiBase, language, controlPlane, refreshControlPlane } = useApp();
+  const [activeTab, setActiveTab] = useState<'policy' | 'platform'>('policy');
+  const isBn = language === 'bn';
   if (!controlPlane) return null;
 
   return (
-    <section data-testid="superadmin-panel" className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 space-y-4">
-      <h1 className="text-lg font-semibold">Super Admin Control Plane ({controlPlane.topologyMode})</h1>
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-        {controlPlane.features.map((f) => (
-          <div key={f.featureCode} className="flex items-center justify-between rounded-lg border border-slate-200 dark:border-slate-800 p-3">
-            <div>
-              <div className="font-mono text-sm font-semibold">{f.featureCode}</div>
-              <div className="text-xs text-slate-600 dark:text-slate-300">{f.moduleCode}</div>
-            </div>
-            <button
-              type="button"
-              onClick={() => void erpApi.toggleFeature(f.featureCode, f.moduleCode, !f.isEnabled, f.parametersJson, apiBase).then(refreshControlPlane)}
-              className={`rounded-md px-3 py-1 text-xs font-semibold ${f.isEnabled ? 'bg-emerald-700 text-white' : 'bg-slate-200 dark:bg-slate-800'}`}
-            >
-              {f.isEnabled ? 'Enabled' : 'Disabled'}
-            </button>
-          </div>
-        ))}
+    <section data-testid="superadmin-panel" className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-lg font-bold">
+            {isBn
+              ? `সুপার অ্যাডমিন কন্ট্রোল প্লেন (${controlPlane.topologyMode})`
+              : `Super Admin Control Plane (${controlPlane.topologyMode})`}
+          </h1>
+          <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300">
+            {isBn
+              ? '১০টি রোলের ১১৫টি ফিচার সুইচ ও ECDSA পলিসি লক নিয়ন্ত্রণ করুন'
+              : 'No-code 10-role × 115-feature configurator, ECDSA Policy Lock, and platform feature flags'}
+          </p>
+        </div>
+        <div role="tablist" className="flex rounded-xl bg-slate-100 dark:bg-slate-800 p-1 gap-1">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'policy'}
+            data-testid="tab-superadmin-policy"
+            onClick={() => setActiveTab('policy')}
+            className={`rounded-lg px-3 py-1.5 text-xs sm:text-sm font-semibold transition-colors ${
+              activeTab === 'policy'
+                ? 'bg-white dark:bg-slate-900 text-blue-700 dark:text-blue-300 shadow-xs'
+                : 'text-slate-600 dark:text-slate-300'
+            }`}
+          >
+            {isBn ? 'রোল × ফিচার পলিসি (১১৫)' : 'Role × Feature Policy'}
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'platform'}
+            data-testid="tab-superadmin-platform"
+            onClick={() => setActiveTab('platform')}
+            className={`rounded-lg px-3 py-1.5 text-xs sm:text-sm font-semibold transition-colors ${
+              activeTab === 'platform'
+                ? 'bg-white dark:bg-slate-900 text-blue-700 dark:text-blue-300 shadow-xs'
+                : 'text-slate-600 dark:text-slate-300'
+            }`}
+          >
+            {isBn ? 'প্ল্যাটফর্ম ফ্ল্যাগ' : 'Platform Feature Flags'}
+          </button>
+        </div>
       </div>
+
+      {activeTab === 'policy' ? (
+        <SuperAdminRolePolicyPanel />
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          {controlPlane.features.map((f) => (
+            <div key={f.featureCode} className="flex items-center justify-between rounded-lg border border-slate-200 dark:border-slate-800 p-3">
+              <div>
+                <div className="font-mono text-sm font-semibold">{f.featureCode}</div>
+                <div className="text-xs text-slate-600 dark:text-slate-300">{f.moduleCode}</div>
+              </div>
+              <button
+                type="button"
+                onClick={() => void erpApi.toggleFeature(f.featureCode, f.moduleCode, !f.isEnabled, f.parametersJson, apiBase).then(refreshControlPlane)}
+                className={`rounded-md px-3 py-1 text-xs font-semibold ${f.isEnabled ? 'bg-emerald-700 text-white' : 'bg-slate-200 dark:bg-slate-800'}`}
+              >
+                {f.isEnabled ? 'Enabled' : 'Disabled'}
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
     </section>
   );
 }
