@@ -158,7 +158,7 @@ public sealed class P24RolePolicyAndDemoWorkspaceTests(P24IsolatedPostgresFixtur
         accClientB.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", accLoginB.AccessToken);
         var dashB = await accClientB.GetFromJsonAsync<ExecutiveDashboardDto>("/api/v1/reports/dashboard");
 
-        Assert.True(dashA!.Collection.totalCollected > dashB!.Collection.totalCollected);
+        Assert.True(dashA!.Collection.TotalCollected > dashB!.Collection.TotalCollected);
 
         // 6. Super Admin disables guardian.fees_pay & guardian.results and signs ECDSA policy lock
         var saCredA = wsA.DemoCredentials.First(c => c.RoleCode == "SUPER_ADMIN");
