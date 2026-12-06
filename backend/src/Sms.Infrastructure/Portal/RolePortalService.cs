@@ -29,7 +29,7 @@ public sealed class RolePortalService(
         RequireAuthenticated();
 
         var isAllowed = await rolePolicyService.IsFeatureEnabledAsync(
-            currentUser.InstitutionId, currentUser.Roles, "guardian.fees_pay", ct);
+            currentUser.InstitutionId, currentUser.Roles.ToList(), "guardian.fees_pay", ct);
         if (!isAllowed)
         {
             throw new ForbiddenDomainException("FEATURE_LOCKED_BY_SUPERADMIN",
@@ -155,7 +155,7 @@ public sealed class RolePortalService(
     {
         RequireAuthenticated();
         var enabled = await rolePolicyService.GetEffectiveEnabledFeaturesForUserAsync(
-            currentUser.InstitutionId, currentUser.Roles, ct);
+            currentUser.InstitutionId, currentUser.Roles.ToList(), ct);
 
         await using var conn = new NpgsqlConnection(dbContext.Database.GetConnectionString());
         await conn.OpenAsync(ct);
@@ -249,7 +249,7 @@ public sealed class RolePortalService(
         RequireAuthenticated();
         var prefix = rolePrefix == RoleCodes.Student ? "student" : "guardian";
         var enabled = await rolePolicyService.GetEffectiveEnabledFeaturesForUserAsync(
-            currentUser.InstitutionId, currentUser.Roles, ct);
+            currentUser.InstitutionId, currentUser.Roles.ToList(), ct);
 
         bool Has(string suffix) => enabled.Contains($"{prefix}.{suffix}", StringComparer.OrdinalIgnoreCase);
 
