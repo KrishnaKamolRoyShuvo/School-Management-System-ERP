@@ -35,6 +35,7 @@ using Sms.Infrastructure.Lifecycle;
 using Sms.Infrastructure.Ops;
 using Sms.Infrastructure.People;
 using Sms.Infrastructure.Persistence;
+using Sms.Infrastructure.Portal;
 using Sms.Infrastructure.Reports;
 using Sms.Infrastructure.Security;
 using Sms.Infrastructure.Sync;
@@ -65,6 +66,9 @@ builder.Services.AddScoped<ICurrentUserContext, HttpCurrentUserContext>();
 builder.Services.AddScoped<IBootstrapService, FoundationBootstrapService>();
 builder.Services.AddScoped<IDevSampleDataSeeder, DevSampleDataSeeder>();
 builder.Services.AddScoped<IAuthService, AuthService>();
+builder.Services.AddScoped<IRolePolicyService, RolePolicyService>();
+builder.Services.AddScoped<IDemoWorkspaceService, DemoWorkspaceService>();
+builder.Services.AddScoped<IRolePortalService, RolePortalService>();
 builder.Services.AddScoped<ISuperAdminService, SuperAdminControlPlaneService>();
 builder.Services.AddScoped<IHelpSearchService, HelpSearchService>();
 builder.Services.AddSingleton<ILicenseCryptoService, EcdsaLicenseCryptoService>();
@@ -168,6 +172,7 @@ if (app.Environment.IsDevelopment())
 app.UseCors();
 app.UseMiddleware<SessionAuthenticationMiddleware>();
 app.UseMiddleware<ModuleEntitlementMiddleware>();
+app.UseMiddleware<RoleFeaturePolicyMiddleware>();
 app.UseMiddleware<MoneyLockMiddleware>();
 app.MapControllers();
 
