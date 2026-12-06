@@ -565,8 +565,16 @@ public sealed class DemoWorkspaceService(
         var periodIds = new[] { Guid.CreateVersion7(), Guid.CreateVersion7(), Guid.CreateVersion7() };
         var roomAId = Guid.CreateVersion7();
         var roomBId = Guid.CreateVersion7();
+        var empPersonId = Guid.CreateVersion7();
+        var empId = Guid.CreateVersion7();
 
         await using (var cmd = new NpgsqlCommand("""
+            INSERT INTO people.persons (id, institution_id, name_en, name_bn, date_of_birth, gender, blood_group, address_en, address_bn, phone_e164)
+            VALUES (@epId, @inst, 'Karim Uddin', 'করিম উদ্দিন', '1986-05-10', 'Male', 'O+', 'Dhaka', 'ঢাকা', '+8801711900001');
+
+            INSERT INTO people.employees (id, institution_id, branch_id, person_id, employee_code, designation_en, designation_bn, department, joining_date, status)
+            VALUES (@empId, @inst, @branch, @epId, 'EMP-001', 'Senior Teacher', 'জ্যেষ্ঠ শিক্ষক', 'Science', '2022-01-01', 'Active');
+
             INSERT INTO academics.academic_sessions (id, institution_id, wing_id, code, name_en, name_bn, start_date, end_date, is_active, is_closed)
             VALUES (@sess, @inst, @wing, '2026', 'Academic Year 2026', 'শিক্ষাবর্ষ ২০২৬', '2026-01-01', '2026-12-31', TRUE, FALSE);
 
@@ -593,61 +601,63 @@ public sealed class DemoWorkspaceService(
                 (@sub2, @inst, 'MAT101', 'Mathematics', 'গণিত', 'SinglePaper', 'NumericMarks'),
                 (@sub3, @inst, 'PHY101', 'Physics', 'পদার্থবিজ্ঞান', 'SinglePaper', 'NumericMarks');
 
-            INSERT INTO academics.shift_periods (id, institution_id, branch_id, shift_id, period_no, start_time, end_time, is_break)
+            INSERT INTO academics.shift_periods (id, institution_id, shift_id, period_number, label_en, start_time, end_time, is_break)
             VALUES
-                (@p0, @inst, @branch, @shift, 1, '08:00', '08:45', FALSE),
-                (@p1, @inst, @branch, @shift, 2, '08:50', '09:35', FALSE),
-                (@p2, @inst, @branch, @shift, 3, '09:40', '10:25', FALSE);
+                (@p0, @inst, @shift, 1, '1st Period', '08:00'::time, '08:45'::time, FALSE),
+                (@p1, @inst, @shift, 2, '2nd Period', '08:50'::time, '09:35'::time, FALSE),
+                (@p2, @inst, @shift, 3, '3rd Period', '09:40'::time, '10:25'::time, FALSE);
 
-            INSERT INTO academics.classrooms (id, institution_id, branch_id, room_code, name_en, capacity)
+            INSERT INTO academics.classrooms (id, institution_id, branch_id, building_name, room_code, room_type, capacity, is_active)
             VALUES
-                (@rA, @inst, @branch, 'R-101', 'Room 101 (Class 9-A)', 45),
-                (@rB, @inst, @branch, 'R-102', 'Room 102 (Class 10-B)', 45);
+                (@rA, @inst, @branch, 'Main Building', 'R-101', 'Classroom', 45, TRUE),
+                (@rB, @inst, @branch, 'Main Building', 'R-102', 'Classroom', 45, TRUE);
 
-            INSERT INTO academics.timetable_slots (id, institution_id, branch_id, academic_session_id, section_id, day_of_week, shift_period_id, subject_id, teacher_user_id, classroom_id)
+            INSERT INTO academics.timetable_slots (id, institution_id, branch_id, academic_session_id, day_of_week, period_id, section_id, subject_id, teacher_employee_id, room_id)
             VALUES
-                (gen_random_uuid(), @inst, @branch, @sess, @secA, 'Sunday', @p0, @sub0, @tch, @rA),
-                (gen_random_uuid(), @inst, @branch, @sess, @secA, 'Sunday', @p1, @sub2, @tch, @rA),
-                (gen_random_uuid(), @inst, @branch, @sess, @secA, 'Monday', @p0, @sub1, @tch, @rA),
-                (gen_random_uuid(), @inst, @branch, @sess, @secA, 'Tuesday', @p2, @sub3, @tch, @rA),
-                (gen_random_uuid(), @inst, @branch, @sess, @secB, 'Sunday', @p2, @sub2, @tch, @rB);
+                (gen_random_uuid(), @inst, @branch, @sess, 0, @p0, @secA, @sub0, @empId, @rA),
+                (gen_random_uuid(), @inst, @branch, @sess, 0, @p1, @secA, @sub2, @empId, @rA),
+                (gen_random_uuid(), @inst, @branch, @sess, 1, @p0, @secA, @sub1, @empId, @rA),
+                (gen_random_uuid(), @inst, @branch, @sess, 2, @p2, @secA, @sub3, @empId, @rA),
+                (gen_random_uuid(), @inst, @branch, @sess, 0, @p2, @secB, @sub2, @empId, @rB);
 
             INSERT INTO attendance.student_attendance_sessions (id, institution_id, branch_id, academic_session_id, section_id, attendance_date, mode, taken_by_user_id, origin_node_id)
             VALUES (@attSess, @inst, @branch, @sess, @secA, CURRENT_DATE, 'Daily', @tch, @node);
 
-            INSERT INTO exams.grading_scales (id, institution_id, name, is_default)
-            VALUES (@scale, @inst, 'NCTB GPA 5.0', TRUE);
+            INSERT INTO exams.grading_scales (id, institution_id, wing_id, name_en, name_bn, max_gpa, fourth_subject_bonus_threshold, is_active)
+            VALUES (@scale, @inst, @wing, 'NCTB GPA 5.0', 'এনসিটিবি জিপিএ ৫.০', 5.00, 2.00, TRUE);
 
-            INSERT INTO exams.grading_scale_bands (id, grading_scale_id, min_percent, max_percent, letter_grade, grade_point)
+            INSERT INTO exams.grading_scale_bands (id, grading_scale_id, letter_grade, grade_point, min_percentage, max_percentage, is_failing)
             VALUES
-                (gen_random_uuid(), @scale, 80, 100, 'A+', 5.00),
-                (gen_random_uuid(), @scale, 70, 79.99, 'A', 4.00),
-                (gen_random_uuid(), @scale, 60, 69.99, 'A-', 3.50),
-                (gen_random_uuid(), @scale, 50, 59.99, 'B', 3.00),
-                (gen_random_uuid(), @scale, 0, 49.99, 'F', 0.00);
+                (gen_random_uuid(), @scale, 'A+', 5.00, 80.00, 100.00, FALSE),
+                (gen_random_uuid(), @scale, 'A', 4.00, 70.00, 79.99, FALSE),
+                (gen_random_uuid(), @scale, 'A-', 3.50, 60.00, 69.99, FALSE),
+                (gen_random_uuid(), @scale, 'B', 3.00, 50.00, 59.99, FALSE),
+                (gen_random_uuid(), @scale, 'F', 0.00, 0.00, 49.99, TRUE);
 
-            INSERT INTO exams.exam_terms (id, institution_id, branch_id, academic_session_id, grading_scale_id, name_en, name_bn, status, published_at)
+            INSERT INTO exams.exam_terms (id, institution_id, branch_id, wing_id, academic_session_id, class_id, code, name_en, name_bn, status, published_at)
             VALUES
-                (@mid, @inst, @branch, @sess, @scale, 'Mid-Term Exam 2026', 'অর্ধ-বার্ষিক পরীক্ষা ২০২৬', 'Published', NOW() - INTERVAL '45 days'),
-                (@fin, @inst, @branch, @sess, @scale, 'Final Assessment 2026', 'বার্ষিক মূল্যায়ন ২০২৬', 'Published', NOW() - INTERVAL '3 days');
+                (@mid, @inst, @branch, @wing, @sess, @cls9, 'MID-2026', 'Mid-Term Exam 2026', 'অর্ধ-বার্ষিক পরীক্ষা ২০২৬', 'Published', NOW() - INTERVAL '45 days'),
+                (@fin, @inst, @branch, @wing, @sess, @cls9, 'FIN-2026', 'Final Assessment 2026', 'বার্ষিক মূল্যায়ন ২০২৬', 'Published', NOW() - INTERVAL '3 days');
 
-            INSERT INTO exams.exam_subject_configs (id, institution_id, exam_term_id, class_id, subject_id, max_marks, pass_marks)
+            INSERT INTO exams.exam_subject_configs (id, exam_term_id, subject_id)
             VALUES
-                (gen_random_uuid(), @inst, @mid, @cls9, @sub0, 100, 33),
-                (gen_random_uuid(), @inst, @mid, @cls9, @sub1, 100, 33),
-                (gen_random_uuid(), @inst, @mid, @cls9, @sub2, 100, 33),
-                (gen_random_uuid(), @inst, @mid, @cls9, @sub3, 100, 33),
-                (gen_random_uuid(), @inst, @fin, @cls9, @sub0, 100, 33),
-                (gen_random_uuid(), @inst, @fin, @cls9, @sub1, 100, 33),
-                (gen_random_uuid(), @inst, @fin, @cls9, @sub2, 100, 33),
-                (gen_random_uuid(), @inst, @fin, @cls9, @sub3, 100, 33);
+                (gen_random_uuid(), @mid, @sub0),
+                (gen_random_uuid(), @mid, @sub1),
+                (gen_random_uuid(), @mid, @sub2),
+                (gen_random_uuid(), @mid, @sub3),
+                (gen_random_uuid(), @fin, @sub0),
+                (gen_random_uuid(), @fin, @sub1),
+                (gen_random_uuid(), @fin, @sub2),
+                (gen_random_uuid(), @fin, @sub3);
 
-            INSERT INTO exams.exam_routine_entries (id, institution_id, exam_term_id, class_id, subject_id, exam_date, start_time, end_time, room_code)
+            INSERT INTO exams.exam_routine_entries (id, exam_term_id, subject_id, exam_date, start_time, end_time, room_label)
             VALUES
-                (gen_random_uuid(), @inst, @fin, @cls9, @sub0, CURRENT_DATE + INTERVAL '14 days', '10:00', '13:00', 'HALL-1'),
-                (gen_random_uuid(), @inst, @fin, @cls9, @sub2, CURRENT_DATE + INTERVAL '16 days', '10:00', '13:00', 'HALL-1');
+                (gen_random_uuid(), @fin, @sub0, CURRENT_DATE + INTERVAL '14 days', '10:00'::time, '13:00'::time, 'HALL-1'),
+                (gen_random_uuid(), @fin, @sub2, CURRENT_DATE + INTERVAL '16 days', '10:00'::time, '13:00'::time, 'HALL-1');
             """, conn, tx))
         {
+            cmd.Parameters.AddWithValue("epId", empPersonId);
+            cmd.Parameters.AddWithValue("empId", empId);
             cmd.Parameters.AddWithValue("sess", sessionId);
             cmd.Parameters.AddWithValue("inst", institutionId);
             cmd.Parameters.AddWithValue("wing", wingId);
@@ -747,25 +757,26 @@ public sealed class DemoWorkspaceService(
                         (gen_random_uuid(), @inst, @branch, @eid, 'COH-2026', 'MONTHLY_TUITION', '2026-04', 4500.00, 0.00, 'UNPAID'),
                         (gen_random_uuid(), @inst, @branch, @eid, 'COH-2026', 'EXAM_FEE', '2026-04', 1500.00, 0.00, 'UNPAID');
 
-                    INSERT INTO exams.student_marks (id, institution_id, exam_term_id, enrollment_id, subject_id, marks_obtained, entered_by_user_id)
+                    INSERT INTO exams.student_marks (id, exam_term_id, institution_id, branch_id, student_id, subject_id, is_absent, cq_obtained, mcq_obtained, practical_obtained, entered_by_user_id)
                     VALUES
-                        (gen_random_uuid(), @inst, @mid, @eid, @sub0, 74, @tch),
-                        (gen_random_uuid(), @inst, @mid, @eid, @sub1, 78, @tch),
-                        (gen_random_uuid(), @inst, @mid, @eid, @sub2, 81, @tch),
-                        (gen_random_uuid(), @inst, @mid, @eid, @sub3, 72, @tch),
-                        (gen_random_uuid(), @inst, @fin, @eid, @sub0, 84, @tch),
-                        (gen_random_uuid(), @inst, @fin, @eid, @sub1, 86, @tch),
-                        (gen_random_uuid(), @inst, @fin, @eid, @sub2, 91, @tch),
-                        (gen_random_uuid(), @inst, @fin, @eid, @sub3, 82, @tch);
+                        (gen_random_uuid(), @mid, @inst, @branch, @sid, @sub0, FALSE, 54, 20, 0, @tch),
+                        (gen_random_uuid(), @mid, @inst, @branch, @sid, @sub1, FALSE, 58, 20, 0, @tch),
+                        (gen_random_uuid(), @mid, @inst, @branch, @sid, @sub2, FALSE, 60, 21, 0, @tch),
+                        (gen_random_uuid(), @mid, @inst, @branch, @sid, @sub3, FALSE, 52, 20, 0, @tch),
+                        (gen_random_uuid(), @fin, @inst, @branch, @sid, @sub0, FALSE, 62, 22, 0, @tch),
+                        (gen_random_uuid(), @fin, @inst, @branch, @sid, @sub1, FALSE, 64, 22, 0, @tch),
+                        (gen_random_uuid(), @fin, @inst, @branch, @sid, @sub2, FALSE, 66, 25, 0, @tch),
+                        (gen_random_uuid(), @fin, @inst, @branch, @sid, @sub3, FALSE, 60, 22, 0, @tch);
 
-                    INSERT INTO exams.published_results (id, institution_id, exam_term_id, enrollment_id, total_marks, gpa, letter_grade, merit_position, is_promoted, published_at)
+                    INSERT INTO exams.published_results (id, exam_term_id, student_id, total_obtained, total_max, gpa, letter_grade, passed, failed_subjects_count, merit_position, result_json, published_at)
                     VALUES
-                        (gen_random_uuid(), @inst, @mid, @eid, 305.00, 4.25, 'A', 4, TRUE, NOW() - INTERVAL '45 days'),
-                        (gen_random_uuid(), @inst, @fin, @eid, 343.00, 5.00, 'A+', 1, TRUE, NOW() - INTERVAL '3 days');
+                        (gen_random_uuid(), @mid, @sid, 305.00, 400.00, 4.25, 'A', TRUE, 0, 4, '{}'::jsonb, NOW() - INTERVAL '45 days'),
+                        (gen_random_uuid(), @fin, @sid, 343.00, 400.00, 5.00, 'A+', TRUE, 0, 1, '{}'::jsonb, NOW() - INTERVAL '3 days');
                     """, conn, tx);
                 extraCmd.Parameters.AddWithValue("inst", institutionId);
                 extraCmd.Parameters.AddWithValue("branch", branchId);
                 extraCmd.Parameters.AddWithValue("eid", enrollmentId);
+                extraCmd.Parameters.AddWithValue("sid", studentId);
                 extraCmd.Parameters.AddWithValue("mid", midTermId);
                 extraCmd.Parameters.AddWithValue("fin", finalTermId);
                 extraCmd.Parameters.AddWithValue("sub0", subIds[0]);
@@ -780,8 +791,6 @@ public sealed class DemoWorkspaceService(
         // Seed balanced opening accounting journal + notices + HR + transport
         var je1 = Guid.CreateVersion7();
         var je2 = Guid.CreateVersion7();
-        var empPersonId = Guid.CreateVersion7();
-        var empId = Guid.CreateVersion7();
         var vehicleId = Guid.CreateVersion7();
         var driverId = Guid.CreateVersion7();
         var routeId = Guid.CreateVersion7();
@@ -804,22 +813,16 @@ public sealed class DemoWorkspaceService(
                    CASE WHEN code = '1010' THEN 10000.00 ELSE 0.00 END
               FROM finance.accounts WHERE institution_id = @inst AND code IN ('5010', '1010');
 
-            INSERT INTO people.persons (id, institution_id, name_en, name_bn, date_of_birth, gender, blood_group, address_en, address_bn, phone_e164)
-            VALUES (@epId, @inst, 'Karim Uddin', 'করিম উদ্দিন', '1986-05-10', 'Male', 'O+', 'Dhaka', 'ঢাকা', '+8801711900001');
-
-            INSERT INTO people.employees (id, institution_id, branch_id, person_id, employee_code, designation_en, designation_bn, department, joining_date, status)
-            VALUES (@empId, @inst, @branch, @epId, 'EMP-001', 'Senior Teacher', 'জ্যেষ্ঠ শিক্ষক', 'Science', '2022-01-01', 'Active');
-
             INSERT INTO hr.leave_types (id, institution_id, code, name_en, name_bn, annual_quota_days)
             VALUES (gen_random_uuid(), @inst, 'CASUAL', 'Casual Leave', 'নৈমিত্তিক ছুটি', 14);
 
-            INSERT INTO transport.vehicles (id, institution_id, branch_id, registration_no, model_name, seat_capacity, is_active)
-            VALUES (@vehId, @inst, @branch, 'DHK-METRO-11-4022', 'Hino School Bus', 40, TRUE);
+            INSERT INTO transport.vehicles (id, institution_id, branch_id, registration_no, vehicle_type, seat_capacity, fitness_expiry, status)
+            VALUES (@vehId, @inst, @branch, 'DHK-METRO-11-4022', 'Bus', 40, CURRENT_DATE + INTERVAL '365 days', 'Active');
 
-            INSERT INTO transport.drivers (id, institution_id, branch_id, full_name_en, full_name_bn, phone_e164, license_no, is_active)
-            VALUES (@drvId, @inst, @branch, 'Kamal Mia', 'কামাল মিয়া', '+8801711800001', 'DL-DHK-9901', TRUE);
+            INSERT INTO transport.drivers (id, institution_id, branch_id, full_name_en, full_name_bn, phone_e164, license_no, license_expiry, status)
+            VALUES (@drvId, @inst, @branch, 'Kamal Mia', 'কামাল মিয়া', '+8801711800001', 'DL-DHK-9901', CURRENT_DATE + INTERVAL '365 days', 'Active');
 
-            INSERT INTO transport.routes (id, institution_id, branch_id, route_code, name_en, name_bn, vehicle_id, driver_id, monthly_fee_bdt, is_active)
+            INSERT INTO transport.routes (id, institution_id, branch_id, code, name_en, name_bn, vehicle_id, driver_id, monthly_fee_bdt, is_active)
             VALUES (@rteId, @inst, @branch, 'RT-01', 'Uttara - Mirpur Shuttle', 'উত্তরা - মিরপুর রুট', @vehId, @drvId, 1800.00, TRUE);
 
             INSERT INTO comms.notices (id, institution_id, branch_id, title_en, title_bn, body_en, body_bn, audience_scope, is_pinned, published_by_user_id)
@@ -835,8 +838,6 @@ public sealed class DemoWorkspaceService(
             miscCmd.Parameters.AddWithValue("branch", branchId);
             miscCmd.Parameters.AddWithValue("bcode", branchCode);
             miscCmd.Parameters.AddWithValue("node", nodeId);
-            miscCmd.Parameters.AddWithValue("epId", empPersonId);
-            miscCmd.Parameters.AddWithValue("empId", empId);
             miscCmd.Parameters.AddWithValue("vehId", vehicleId);
             miscCmd.Parameters.AddWithValue("drvId", driverId);
             miscCmd.Parameters.AddWithValue("rteId", routeId);
