@@ -1,0 +1,197 @@
+import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { ArrowRight, BookOpen, Globe, GraduationCap, Moon, RefreshCw, ShieldCheck, Sun } from 'lucide-react';
+import { useApp } from '../../context/AppContext';
+import { ROLE_PORTALS } from '../../data/roleGuides';
+import { TwoMinuteGuideBanner } from '../../components/TwoMinuteGuideModal';
+
+export function RoleLandingPage() {
+  const {
+    language,
+    toggleLanguage,
+    theme,
+    toggleTheme,
+    t,
+    serverUnreachable,
+    refreshAll,
+    demoModeEnabled,
+    demoWorkspace,
+    resetDemoWorkspace,
+    openGuide,
+  } = useApp();
+  const [resetting, setResetting] = useState(false);
+  const isBn = language === 'bn';
+
+  const handleResetDemo = async () => {
+    setResetting(true);
+    await resetDemoWorkspace();
+    setResetting(false);
+  };
+
+  return (
+    <div
+      data-testid="role-landing-page"
+      className="min-h-screen bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 flex flex-col"
+    >
+      <header className="px-4 sm:px-6 py-4 max-w-6xl w-full mx-auto flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-2.5">
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-700 text-white font-bold">
+            <GraduationCap className="h-5 w-5" aria-hidden="true" />
+          </div>
+          <div>
+            <h1 className="font-bold text-base sm:text-lg">
+              {demoWorkspace
+                ? isBn
+                  ? demoWorkspace.institutionNameBn
+                  : demoWorkspace.institutionNameEn
+                : t.appName}
+            </h1>
+            <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300">
+              {isBn
+                ? 'আপনার রোল নির্বাচন করে নির্দিষ্ট পোর্টালে প্রবেশ করুন'
+                : 'Select your role to open its dedicated Login, Sign-Up & Perspective Workspace'}
+            </p>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            data-testid="two-minute-guide-btn"
+            onClick={() => openGuide('GUARDIAN')}
+            className="inline-flex items-center gap-1.5 rounded-lg bg-blue-700 px-3.5 py-2 text-xs sm:text-sm font-semibold text-white hover:bg-blue-800"
+          >
+            <BookOpen className="h-4 w-4" aria-hidden="true" />
+            <span>{isBn ? '২ মিনিটের গাইড' : '2-Minute Guide'}</span>
+          </button>
+          <button
+            type="button"
+            data-testid="lang-toggle"
+            onClick={toggleLanguage}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs sm:text-sm font-medium hover:bg-slate-100 dark:hover:bg-slate-800"
+          >
+            <Globe className="h-4 w-4" aria-hidden="true" />
+            <span>{t.langSwitchLabel}</span>
+          </button>
+          <button
+            type="button"
+            data-testid="theme-toggle"
+            onClick={toggleTheme}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs sm:text-sm font-medium hover:bg-slate-100 dark:hover:bg-slate-800"
+          >
+            {theme === 'light' ? (
+              <>
+                <Moon className="h-4 w-4" aria-hidden="true" />
+                <span>{t.themeNight}</span>
+              </>
+            ) : (
+              <>
+                <Sun className="h-4 w-4" aria-hidden="true" />
+                <span>{t.themeDay}</span>
+              </>
+            )}
+          </button>
+        </div>
+      </header>
+
+      <main className="flex-1 px-4 sm:px-6 pb-10 max-w-6xl w-full mx-auto space-y-5">
+        {serverUnreachable && (
+          <div
+            role="alert"
+            className="rounded-xl border border-amber-400 bg-amber-50 dark:bg-amber-950/50 p-4 flex flex-wrap items-center justify-between gap-3 text-sm"
+          >
+            <span>{t.statusUnreachableTitle} — {t.statusUnreachableBody}</span>
+            <button
+              type="button"
+              onClick={() => void refreshAll()}
+              className="rounded-lg bg-blue-700 px-3.5 py-2 text-xs font-semibold text-white hover:bg-blue-800"
+            >
+              {t.retryButton}
+            </button>
+          </div>
+        )}
+
+        <TwoMinuteGuideBanner roleCode="GUARDIAN" />
+
+        {demoModeEnabled && (
+          <section
+            data-testid="demo-workspace-banner"
+            className="rounded-xl border border-emerald-300 dark:border-emerald-800 bg-emerald-50/70 dark:bg-emerald-950/30 p-4 flex flex-wrap items-center justify-between gap-3"
+          >
+            <div className="flex items-start gap-2.5 text-sm">
+              <ShieldCheck className="h-5 w-5 shrink-0 text-emerald-700 dark:text-emerald-300 mt-0.5" aria-hidden="true" />
+              <div className="space-y-0.5">
+                <div className="font-semibold text-emerald-950 dark:text-emerald-100">
+                  {isBn
+                    ? `আপনার ব্যক্তিগত ডেমো ওয়ার্কস্পেস: ${demoWorkspace?.workspaceCode ?? 'প্রস্তুত হচ্ছে...'}`
+                    : `Your Private Demo Sandbox: ${demoWorkspace?.workspaceCode ?? 'Initializing...'}`}
+                </div>
+                <p className="text-xs sm:text-sm text-emerald-900 dark:text-emerald-200">
+                  {isBn
+                    ? 'এক রোলে (যেমন অভিভাবক হিসেবে ফি পরিশোধ) কোনো কাজ করলে তা আপনার একই ওয়ার্কস্পেসের অন্য রোলে (যেমন হিসাবরক্ষক) সংরক্ষিত থাকবে, কিন্তু অন্য ভিজিটরদের ডেটা থেকে সম্পূর্ণ আলাদা থাকবে।'
+                    : 'Actions you take in one role (like paying a fee as Parent) persist in your private workspace when you Sign Out and log into another role (like Accounts), completely isolated from other visitors.'}
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              data-testid="reset-demo-workspace-btn"
+              disabled={resetting}
+              onClick={() => void handleResetDemo()}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-400 dark:border-emerald-700 bg-white dark:bg-slate-900 px-3.5 py-2 text-xs sm:text-sm font-semibold text-emerald-900 dark:text-emerald-200 hover:bg-emerald-100 dark:hover:bg-slate-800 disabled:opacity-50"
+            >
+              <RefreshCw className={`h-4 w-4 ${resetting ? 'animate-spin' : ''}`} aria-hidden="true" />
+              <span>{isBn ? 'নতুন ডেমো শুরু করুন' : 'Start Fresh Demo'}</span>
+            </button>
+          </section>
+        )}
+
+        <section aria-label={isBn ? 'রোল নির্বাচন প্যানেল' : 'Role Portals'}>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {ROLE_PORTALS.map((role) => (
+              <Link
+                key={role.roleCode}
+                to={`/portal/${role.slug}`}
+                data-testid={`role-card-${role.slug}`}
+                className={`group rounded-2xl border p-5 transition-all hover:shadow-md flex flex-col justify-between gap-4 ${role.accentClass}`}
+              >
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-slate-100">
+                      {isBn ? role.labelBn : role.labelEn}
+                    </h2>
+                    <span className="rounded-md bg-white/80 dark:bg-slate-900/80 border border-slate-300/70 dark:border-slate-700 px-2 py-0.5 text-[11px] font-mono text-slate-700 dark:text-slate-200">
+                      {role.roleCode}
+                    </span>
+                  </div>
+                  <p className="text-sm text-slate-700 dark:text-slate-200 leading-relaxed">
+                    {isBn ? role.taglineBn : role.taglineEn}
+                  </p>
+                </div>
+
+                <div className="inline-flex items-center gap-1.5 text-sm font-semibold text-blue-800 dark:text-blue-300 group-hover:translate-x-0.5 transition-transform">
+                  <span>{isBn ? 'সাইন ইন / সাইন আপ করুন' : 'Login / Sign Up'}</span>
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </div>
+              </Link>
+            ))}
+          </div>
+        </section>
+
+        <footer className="pt-4 border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3 text-xs sm:text-sm text-slate-600 dark:text-slate-300">
+          <div className="flex flex-wrap gap-4">
+            <Link to="/public/admissions" className="text-blue-700 dark:text-blue-300 hover:underline font-medium">
+              {isBn ? 'পাবলিক ভর্তি পোর্টাল' : 'Public Admissions Portal'}
+            </Link>
+            <Link to="/public/help" className="text-blue-700 dark:text-blue-300 hover:underline font-medium">
+              {isBn ? 'সহায়িকা অনুসন্ধান' : 'Searchable Help Center'}
+            </Link>
+          </div>
+          <span>
+            {isBn ? 'একাধিক রোল দেখতে প্রতিবার Sign Out করুন' : 'Strict Role Isolation: Sign Out before switching roles'}
+          </span>
+        </footer>
+      </main>
+    </div>
+  );
+}
