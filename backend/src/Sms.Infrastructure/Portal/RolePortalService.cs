@@ -100,10 +100,10 @@ public sealed class RolePortalService(
         await using (var jeCmd = new NpgsqlCommand("""
             INSERT INTO finance.journal_entries (
                 id, institution_id, branch_id, reference_code, reference_serial,
-                source_type, source_id, business_date, status, origin_node_id
+                source_type, source_id, business_date, status
             ) VALUES (
                 @jeid, @inst, @branch, @bcode, @serial,
-                'FEE_COLLECTION', @payId, CURRENT_DATE, 'POSTED', @inst
+                'FEE_COLLECTION', @payId, CURRENT_DATE, 'POSTED'
             );
 
             INSERT INTO finance.journal_lines (id, journal_entry_id, institution_id, branch_id, account_id, debit, credit)
