@@ -572,8 +572,8 @@ public sealed class DemoWorkspaceService(
             INSERT INTO people.persons (id, institution_id, name_en, name_bn, date_of_birth, gender, blood_group, address_en, address_bn, phone_e164)
             VALUES (@epId, @inst, 'Karim Uddin', 'করিম উদ্দিন', '1986-05-10', 'Male', 'O+', 'Dhaka', 'ঢাকা', '+8801711900001');
 
-            INSERT INTO people.employees (id, institution_id, branch_id, person_id, employee_code, designation_en, designation_bn, department, joining_date, status)
-            VALUES (@empId, @inst, @branch, @epId, 'EMP-001', 'Senior Teacher', 'জ্যেষ্ঠ শিক্ষক', 'Science', '2022-01-01', 'Active');
+            INSERT INTO people.employees (id, institution_id, branch_id, person_id, employee_code, employment_category, department_name, designation_name, user_account_id, status)
+            VALUES (@empId, @inst, @branch, @epId, 'EMP-001', 'Permanent', 'Science', 'Senior Teacher', @tch, 'Active');
 
             INSERT INTO academics.academic_sessions (id, institution_id, wing_id, code, name_en, name_bn, start_date, end_date, is_active, is_closed)
             VALUES (@sess, @inst, @wing, '2026', 'Academic Year 2026', 'শিক্ষাবর্ষ ২০২৬', '2026-01-01', '2026-12-31', TRUE, FALSE);
