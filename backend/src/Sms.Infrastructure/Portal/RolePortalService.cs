@@ -139,7 +139,7 @@ public sealed class RolePortalService(
             jeCmd.Parameters.AddWithValue("eid", enrollmentId);
             jeCmd.Parameters.AddWithValue("idem", $"PORTAL-{paymentId:N}");
             jeCmd.Parameters.AddWithValue("rec", receiptNo);
-            jeCmd.Parameters.AddWithValue("chan", string.IsNullOrWhiteSpace(request.PaymentMethod) ? "OnlinePortal" : request.PaymentMethod.Trim());
+            jeCmd.Parameters.AddWithValue("chan", string.Equals(request.PaymentMethod?.Trim(), "CounterCash", StringComparison.OrdinalIgnoreCase) ? "CounterCash" : "OnlineSimulated");
             jeCmd.Parameters.AddWithValue("actor", currentUser.UserId);
             jeCmd.Parameters.AddWithValue("nextPaid", nextPaid);
             jeCmd.Parameters.AddWithValue("nextStatus", nextStatus);
