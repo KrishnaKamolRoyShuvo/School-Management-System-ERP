@@ -43,6 +43,7 @@ export interface BootstrapStatusResponse {
   institutionNameEn?: string | null;
   institutionNameBn?: string | null;
   topologyMode?: string | null;
+  demoModeEnabled?: boolean;
 }
 
 export interface UserProfileDto {
@@ -55,6 +56,9 @@ export interface UserProfileDto {
   permissions: string[];
   allowedBranchIds: string[];
   hasCompletedOnboardingTour: boolean;
+  enabledFeatures?: string[];
+  workspaceCode?: string | null;
+  isDemoWorkspace?: boolean;
 }
 
 export interface LoginResponse {
@@ -1420,6 +1424,203 @@ export interface FailoverDrillResultDto {
   executedAt: string;
 }
 
+export interface RoleFeatureItemDto {
+  featureCode: string;
+  roleCode: string;
+  category: string;
+  labelEn: string;
+  labelBn: string;
+  isEnabled: boolean;
+}
+
+export interface RolePolicyGroupDto {
+  roleCode: string;
+  labelEn: string;
+  labelBn: string;
+  summaryEn: string;
+  summaryBn: string;
+  features: RoleFeatureItemDto[];
+}
+
+export interface SignedPolicyLockDto {
+  isLocked: boolean;
+  isSignatureValid: boolean;
+  keyId?: string | null;
+  lockedAtUtc?: string | null;
+}
+
+export interface RolePolicyMatrixDto {
+  institutionId: string;
+  policyLock: SignedPolicyLockDto;
+  roles: RolePolicyGroupDto[];
+}
+
+export interface DemoModeStatusDto {
+  demoModeEnabled: boolean;
+  isBootstrapped: boolean;
+}
+
+export interface DemoRoleCredentialDto {
+  roleCode: string;
+  labelEn: string;
+  labelBn: string;
+  username: string;
+  demoPassword: string;
+  demoTotpBypassCode: string;
+  totpSecretBase32: string;
+}
+
+export interface DemoWorkspaceInfoDto {
+  workspaceCode: string;
+  institutionId: string;
+  branchId: string;
+  branchCode: string;
+  institutionNameEn: string;
+  institutionNameBn: string;
+  demoCredentials: DemoRoleCredentialDto[];
+}
+
+export interface DemoSignUpRequest {
+  workspaceCode?: string | null;
+  roleCode: string;
+  username: string;
+  email: string;
+  phoneE164: string;
+  fullNameEn: string;
+  fullNameBn?: string | null;
+  password: string;
+}
+
+export interface DemoSignUpResponse {
+  workspaceCode: string;
+  userId: string;
+  username: string;
+  roleCode: string;
+  totpSecretBase32: string;
+  totpQrDataUri: string;
+  demoBypassCode?: string | null;
+  isDemoSimulation: boolean;
+}
+
+export interface PortalTimetableSlotDto {
+  dayOfWeek: string;
+  periodNo: number;
+  startTime: string;
+  endTime: string;
+  subjectNameEn: string;
+  subjectNameBn: string;
+  classroomCode: string;
+  teacherNameEn: string;
+}
+
+export interface PortalExamRoutineItemDto {
+  termNameEn: string;
+  termNameBn: string;
+  subjectNameEn: string;
+  subjectNameBn: string;
+  examDate: string;
+  startTime: string;
+  roomCode: string;
+}
+
+export interface PortalSubjectMarkDto {
+  subjectCode: string;
+  subjectNameEn: string;
+  subjectNameBn: string;
+  marksObtained: number;
+  maxMarks: number;
+  letterGrade: string;
+  gradePoint: number;
+}
+
+export interface PortalTermResultDto {
+  termId: string;
+  termNameEn: string;
+  termNameBn: string;
+  totalMarks: number;
+  maxTotalMarks: number;
+  gpa: number;
+  letterGrade: string;
+  subjects: PortalSubjectMarkDto[];
+}
+
+export interface PortalFeeItemDto {
+  scheduleId: string;
+  feeType: string;
+  billingYearMonth: string;
+  netAmount: number;
+  paidAmount: number;
+  remainingDue: number;
+  status: string;
+}
+
+export interface StudentAcademicSnapshotDto {
+  studentId: string;
+  enrollmentId: string;
+  studentCode: string;
+  nameEn: string;
+  nameBn: string;
+  classNameEn: string;
+  classNameBn: string;
+  sectionName: string;
+  rollNumber: number;
+  attendancePercent: number;
+  presentDays: number;
+  lateDays: number;
+  absentDays: number;
+  classRoutine: PortalTimetableSlotDto[];
+  examRoutine: PortalExamRoutineItemDto[];
+  termResults: PortalTermResultDto[];
+  feeSchedules: PortalFeeItemDto[];
+}
+
+export interface ParentPortalWorkspaceDto {
+  userId: string;
+  username: string;
+  roleCode: string;
+  enabledFeatures: string[];
+  resultsLocked: boolean;
+  feesPayLocked: boolean;
+  children: StudentAcademicSnapshotDto[];
+  visibleNotices: NoticeDto[];
+  recentNotifications: PortalNotificationDto[];
+}
+
+export interface PayStudentFeeFromPortalRequest {
+  feeScheduleId: string;
+  amount: number;
+  paymentMethod?: string;
+}
+
+export interface PayStudentFeeFromPortalResponse {
+  paymentId: string;
+  receiptNumber: string;
+  paidAmount: number;
+  remainingDue: number;
+  status: string;
+}
+
+export interface TeacherSectionSummaryDto {
+  sectionId: string;
+  classNameEn: string;
+  classNameBn: string;
+  sectionName: string;
+  activeStudentsCount: number;
+}
+
+export interface TeacherPortalWorkspaceDto {
+  userId: string;
+  username: string;
+  enabledFeatures: string[];
+  myTimetable: PortalTimetableSlotDto[];
+  examRoutine: PortalExamRoutineItemDto[];
+  assignedSections: TeacherSectionSummaryDto[];
+  todayPresentCount: number;
+  todayLateCount: number;
+  todayTotalMarked: number;
+  visibleNotices: NoticeDto[];
+}
+
 export const erpApi = {
   getBootstrapStatus: (base?: string) => apiJson<BootstrapStatusResponse>('/api/v1/bootstrap/status', undefined, base),
   bootstrap: (payload: BootstrapSetupRequest, base?: string) =>
@@ -1428,10 +1629,22 @@ export const erpApi = {
       body: JSON.stringify(payload),
     }, base),
   getMe: (base?: string) => apiJson<UserProfileDto>('/api/v1/auth/me', undefined, base),
-  login: (usernameOrEmail: string, password: string, base?: string) =>
+  login: (
+    usernameOrEmail: string,
+    password: string,
+    base?: string,
+    workspaceCode?: string,
+    expectedRoleCode?: string,
+  ) =>
     apiJson<LoginResponse>('/api/v1/auth/login', {
       method: 'POST',
-      body: JSON.stringify({ usernameOrEmail, password, clientType: 'WebCookie' }),
+      body: JSON.stringify({
+        usernameOrEmail,
+        password,
+        clientType: 'WebCookie',
+        workspaceCode: workspaceCode ?? null,
+        expectedRoleCode: expectedRoleCode ?? null,
+      }),
     }, base),
   verify2fa: (pendingSessionId: string, totpCode: string, base?: string) =>
     apiJson<LoginResponse>('/api/v1/auth/2fa/verify', {
@@ -2437,4 +2650,50 @@ export const erpApi = {
       method: 'POST',
       body: JSON.stringify(payload),
     }, base),
+  getDemoStatus: (base?: string) =>
+    apiJson<DemoModeStatusDto>('/api/v1/demo/status', undefined, base),
+  initDemoWorkspace: (workspaceCode?: string | null, base?: string) =>
+    apiJson<DemoWorkspaceInfoDto>('/api/v1/demo/workspace/init', {
+      method: 'POST',
+      body: JSON.stringify({ workspaceCode: workspaceCode ?? null }),
+    }, base),
+  resetDemoWorkspace: (workspaceCode?: string | null, base?: string) =>
+    apiJson<DemoWorkspaceInfoDto>('/api/v1/demo/workspace/reset', {
+      method: 'POST',
+      body: JSON.stringify({ workspaceCode: workspaceCode ?? null }),
+    }, base),
+  demoSignUp: (payload: DemoSignUpRequest, base?: string) =>
+    apiJson<DemoSignUpResponse>('/api/v1/demo/signup', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }, base),
+  completeOnboardingTour: (base?: string) =>
+    apiJson<void>('/api/v1/help/onboarding/complete', { method: 'POST' }, base),
+  getParentPortal: (base?: string) =>
+    apiJson<ParentPortalWorkspaceDto>('/api/v1/portal/parent', undefined, base),
+  payFeeFromParentPortal: (payload: PayStudentFeeFromPortalRequest, base?: string) =>
+    apiJson<PayStudentFeeFromPortalResponse>('/api/v1/portal/parent/pay-fee', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }, base),
+  getStudentPortal: (base?: string) =>
+    apiJson<ParentPortalWorkspaceDto>('/api/v1/portal/student', undefined, base),
+  getTeacherPortal: (base?: string) =>
+    apiJson<TeacherPortalWorkspaceDto>('/api/v1/portal/teacher', undefined, base),
+  getSuperAdminRolePolicy: (base?: string) =>
+    apiJson<RolePolicyMatrixDto>('/api/v1/superadmin/role-policy', undefined, base),
+  toggleRolePolicyFeature: (roleCode: string, featureCode: string, isEnabled: boolean, base?: string) =>
+    apiJson<RolePolicyMatrixDto>('/api/v1/superadmin/role-policy/feature', {
+      method: 'PUT',
+      body: JSON.stringify({ roleCode, featureCode, isEnabled }),
+    }, base),
+  batchUpdateRolePolicy: (toggles: Array<{ roleCode: string; featureCode: string; isEnabled: boolean }>, base?: string) =>
+    apiJson<RolePolicyMatrixDto>('/api/v1/superadmin/role-policy/batch', {
+      method: 'PUT',
+      body: JSON.stringify({ toggles }),
+    }, base),
+  lockRolePolicy: (base?: string) =>
+    apiJson<SignedPolicyLockDto>('/api/v1/superadmin/role-policy/lock', { method: 'POST' }, base),
+  unlockRolePolicy: (base?: string) =>
+    apiJson<SignedPolicyLockDto>('/api/v1/superadmin/role-policy/unlock', { method: 'POST' }, base),
 };
