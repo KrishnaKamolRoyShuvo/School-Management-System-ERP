@@ -21,15 +21,16 @@ public sealed class RoleFeaturePolicyMiddleware(RequestDelegate next)
             return;
         }
 
+        var userRoles = currentUser.Roles.ToList();
         var featureCode = RoleFeatureCatalog.ResolveFeatureCodeForApiRoute(
             context.Request.Path.Value,
-            currentUser.Roles);
+            userRoles);
 
         if (featureCode is not null)
         {
             var isEnabled = await rolePolicyService.IsFeatureEnabledAsync(
                 currentUser.InstitutionId,
-                currentUser.Roles,
+                userRoles,
                 featureCode,
                 context.RequestAborted);
 
