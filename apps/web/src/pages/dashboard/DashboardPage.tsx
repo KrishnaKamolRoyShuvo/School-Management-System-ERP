@@ -12,9 +12,14 @@ import {
 } from '@sms/shared';
 import { useApp, toApiError } from '../../context/AppContext';
 import { ErrorBanner } from '../../components/ErrorBanner';
+import { ParentStudentPortalView } from '../../components/ParentStudentPortalView';
+import { TeacherPortalView } from '../../components/TeacherPortalView';
+import { RoleExecutiveBanner } from '../../components/RoleExecutiveBanner';
 
 export function DashboardPage() {
   const { apiBase, language, currentUser, activeBranchId, hasPermission } = useApp();
+  const primaryRole = (currentUser?.roles?.[0] ?? '').toUpperCase();
+  const isDedicatedPortal = primaryRole === 'GUARDIAN' || primaryRole === 'STUDENT' || primaryRole === 'TEACHER';
   const canViewReports = hasPermission('reports.view');
   const canSeed = hasPermission('academics.structure.manage');
 
@@ -25,6 +30,7 @@ export function DashboardPage() {
   const [error, setError] = useState<ApiClientError | null>(null);
 
   const loadData = useCallback(async () => {
+    if (isDedicatedPortal) return;
     setError(null);
     try {
       if (canViewReports) {
@@ -37,7 +43,7 @@ export function DashboardPage() {
     } catch (err) {
       setError(toApiError(err));
     }
-  }, [apiBase, activeBranchId, canViewReports]);
+  }, [apiBase, activeBranchId, canViewReports, isDedicatedPortal]);
 
   useEffect(() => {
     void loadData();
@@ -75,7 +81,15 @@ export function DashboardPage() {
 
       <ErrorBanner error={error} onRetry={() => void loadData()} />
 
-      {canViewReports && dashboard && (
+      {(primaryRole === 'GUARDIAN' || primaryRole === 'STUDENT') && (
+        <ParentStudentPortalView role={primaryRole} />
+      )}
+
+      {primaryRole === 'TEACHER' && <TeacherPortalView />}
+
+      {!isDedicatedPortal && <RoleExecutiveBanner primaryRole={primaryRole} />}
+
+      {!isDedicatedPortal && canViewReports && dashboard && (
         <>
           {dashboard.occupancy.activeEnrolled === 0 && canSeed && (
             <section
@@ -198,7 +212,7 @@ export function DashboardPage() {
         </>
       )}
 
-      {!canViewReports && portal && (
+      {!isDedicatedPortal && !canViewReports && portal && (
         <section
           data-testid="role-portal-dashboard"
           className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 space-y-5"
