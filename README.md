@@ -27,7 +27,14 @@ npm install
 npm run dev --workspace=apps/web -- --port 5173
 ```
 
-### 4. Run Full Verification Suite
+### 4. Client-First 10-Role Demo Mode (`DEMO_MODE=true`)
+Set `DEMO_MODE=true` on the Backend API (including Render Web Service environment variables) to launch the client-first evaluation experience:
+- **10-Role Selector (`/roles` & `/`):** Visitors pick any of the 10 perspectives (`GUARDIAN`, `STUDENT`, `TEACHER`, `ACCOUNTANT`, `HR_MANAGER`, `BRANCH_ADMIN`, `INSTITUTION_ADMIN`, `OWNER`, `STAFF`, `SUPER_ADMIN`) and get dedicated Login + Sign-Up pages (`/portal/:roleSlug`) with a corner Demo Credentials helper and `000000` Demo Mode 2FA support.
+- **Isolated Per-Visitor Sandboxes:** Each browser receives its own `institution_id` workspace (`WSDEMO...`) so cross-role actions (such as a Parent paying a fee and Accounts seeing it immediately) persist without affecting other visitors.
+- **2-Minute Bilingual Guide & First-Login Tour:** Available in English and বাংলা on the Role Page, Login, Sign-Up, and App Header.
+- **Super Admin 10-Role × 115-Feature Configurator:** Toggle any role's features without code changes and apply an ECDSA Policy Lock in `/superadmin`.
+
+### 5. Run Full Verification Suite
 ```bash
 npm run verify
 npx playwright test
