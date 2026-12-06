@@ -124,7 +124,7 @@ public sealed class RolePortalService(
             UPDATE finance.student_fee_schedules
                SET paid_amount = @nextPaid,
                    status = @nextStatus,
-                   updated_at = NOW()
+                   paid_receipt_number = @rec
              WHERE id = @schedId;
             """, conn, tx))
         {
