@@ -4,7 +4,8 @@ public sealed record BootstrapStatusResponse(
     bool IsBootstrapped,
     string? InstitutionNameEn,
     string? InstitutionNameBn,
-    string? TopologyMode);
+    string? TopologyMode,
+    bool DemoModeEnabled = false);
 
 public sealed record BootstrapRequest(
     string InstitutionNameEn,
@@ -48,7 +49,9 @@ public sealed record DevSeedResultDto(
 public sealed record LoginRequest(
     string UsernameOrEmail,
     string Password,
-    string ClientType); // "WebCookie" | "MobileJwt"
+    string ClientType,
+    string? WorkspaceCode = null,
+    string? ExpectedRoleCode = null); // "WebCookie" | "MobileJwt"
 
 public sealed record LoginResponse(
     bool RequiresTwoFactor,
@@ -83,7 +86,10 @@ public sealed record UserProfileDto(
     IReadOnlyList<string> Roles,
     IReadOnlyList<string> Permissions,
     IReadOnlyList<Guid> AllowedBranchIds,
-    bool HasCompletedOnboardingTour);
+    bool HasCompletedOnboardingTour,
+    IReadOnlyList<string>? EnabledFeatures = null,
+    string? WorkspaceCode = null,
+    bool IsDemoWorkspace = false);
 
 public sealed record BranchDirectoryItemDto(
     Guid Id,
