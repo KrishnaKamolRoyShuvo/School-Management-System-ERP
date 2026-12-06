@@ -4,7 +4,10 @@ import { Link, Navigate, Route, Routes } from 'react-router-dom';
 import { AppProvider, useApp } from './context/AppContext';
 import { AppShell } from './layouts/AppShell';
 import { LoginPage } from './pages/auth/LoginPage';
+import { RoleAuthPage } from './pages/auth/RoleAuthPage';
+import { RoleLandingPage } from './pages/auth/RoleLandingPage';
 import { SetupWizardPage } from './pages/auth/SetupWizardPage';
+import { TwoMinuteGuideModal } from './components/TwoMinuteGuideModal';
 import { DashboardPage } from './pages/dashboard/DashboardPage';
 import { HelpPage, LifecyclePage } from './pages/modules/CoreAcademicPages';
 import { AcademicsPage } from './pages/modules/AcademicsPage';
@@ -28,7 +31,7 @@ import {
 } from './pages/modules/AdminAndSystemPages';
 
 function ProtectedRoute({ children }: { children: ReactNode }) {
-  const { authChecked, currentUser, bootstrapStatus, lastBootstrapResult } = useApp();
+  const { authChecked, currentUser, bootstrapStatus, lastBootstrapResult, demoModeEnabled } = useApp();
 
   if (!authChecked) {
     return (
@@ -38,25 +41,48 @@ function ProtectedRoute({ children }: { children: ReactNode }) {
     );
   }
 
-  if (lastBootstrapResult) {
+  if (!demoModeEnabled && lastBootstrapResult) {
     return <Navigate to="/setup" replace />;
   }
 
-  if (bootstrapStatus && !bootstrapStatus.isBootstrapped) {
+  if (!demoModeEnabled && bootstrapStatus && !bootstrapStatus.isBootstrapped) {
     return <Navigate to="/setup" replace />;
   }
 
   if (!currentUser) {
-    return <Navigate to="/login" replace />;
+    return <Navigate to={demoModeEnabled ? '/roles' : '/login'} replace />;
   }
 
   return <AppShell>{children}</AppShell>;
 }
 
-function LoginRouteGate() {
-  const { authChecked, currentUser, bootstrapStatus, lastBootstrapResult } = useApp();
+function HomeGate() {
+  const { authChecked, currentUser, bootstrapStatus, demoModeEnabled } = useApp();
   if (!authChecked) return null;
-  if (lastBootstrapResult || (bootstrapStatus && !bootstrapStatus.isBootstrapped)) {
+  if (currentUser) return <Navigate to="/dashboard" replace />;
+  if (demoModeEnabled) return <RoleLandingPage />;
+  if (bootstrapStatus && !bootstrapStatus.isBootstrapped) return <Navigate to="/setup" replace />;
+  return <Navigate to="/login" replace />;
+}
+
+function RoleLandingGate() {
+  const { authChecked, currentUser } = useApp();
+  if (!authChecked) return null;
+  if (currentUser) return <Navigate to="/dashboard" replace />;
+  return <RoleLandingPage />;
+}
+
+function RoleAuthGate() {
+  const { authChecked, currentUser } = useApp();
+  if (!authChecked) return null;
+  if (currentUser) return <Navigate to="/dashboard" replace />;
+  return <RoleAuthPage />;
+}
+
+function LoginRouteGate() {
+  const { authChecked, currentUser, bootstrapStatus, lastBootstrapResult, demoModeEnabled } = useApp();
+  if (!authChecked) return null;
+  if (!demoModeEnabled && (lastBootstrapResult || (bootstrapStatus && !bootstrapStatus.isBootstrapped))) {
     return <Navigate to="/setup" replace />;
   }
   if (currentUser) {
@@ -66,10 +92,13 @@ function LoginRouteGate() {
 }
 
 function SetupRouteGate() {
-  const { authChecked, currentUser, bootstrapStatus, lastBootstrapResult } = useApp();
+  const { authChecked, currentUser, bootstrapStatus, lastBootstrapResult, demoModeEnabled } = useApp();
   if (!authChecked) return null;
   if (currentUser) {
     return <Navigate to="/dashboard" replace />;
+  }
+  if (demoModeEnabled) {
+    return <Navigate to="/roles" replace />;
   }
   if (bootstrapStatus?.isBootstrapped && !lastBootstrapResult) {
     return <Navigate to="/login" replace />;
@@ -125,7 +154,10 @@ function PublicPageShell({ children }: { children: ReactNode }) {
 export function App() {
   return (
     <AppProvider>
+      <TwoMinuteGuideModal />
       <Routes>
+        <Route path="/roles" element={<RoleLandingGate />} />
+        <Route path="/portal/:roleSlug" element={<RoleAuthGate />} />
         <Route path="/login" element={<LoginRouteGate />} />
         <Route path="/setup" element={<SetupRouteGate />} />
         <Route path="/public/admissions" element={<PublicPageShell><AdmissionsPage /></PublicPageShell>} />
@@ -154,8 +186,8 @@ export function App() {
         <Route path="/vault" element={<ProtectedRoute><VaultPage /></ProtectedRoute>} />
         <Route path="/diagnostics" element={<ProtectedRoute><DiagnosticsPage /></ProtectedRoute>} />
 
-        <Route path="/" element={<Navigate to="/dashboard" replace />} />
-        <Route path="*" element={<Navigate to="/dashboard" replace />} />
+        <Route path="/" element={<HomeGate />} />
+        <Route path="*" element={<HomeGate />} />
       </Routes>
     </AppProvider>
   );
