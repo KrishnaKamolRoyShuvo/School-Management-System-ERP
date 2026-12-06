@@ -14,10 +14,12 @@ function mockReadyAndAuth({
   bootstrapped,
   me,
   demoModeEnabled = false,
+  feesPayLocked = false,
 }: {
   bootstrapped: boolean;
   me: unknown | null;
   demoModeEnabled?: boolean;
+  feesPayLocked?: boolean;
 }) {
   return vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
     const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
@@ -86,6 +88,173 @@ function mockReadyAndAuth({
         return jsonResponse({ message: 'Unauthorized' }, 401);
       }
       return jsonResponse(me);
+    }
+
+    if (url.includes('/api/v1/portal/parent/pay-fee')) {
+      return jsonResponse({
+        paymentId: 'pay-1',
+        receiptNumber: 'DHKA-000042',
+        paidAmount: 2500,
+        remainingDue: 0,
+        status: 'PAID',
+      });
+    }
+
+    if (url.includes('/api/v1/portal/parent')) {
+      return jsonResponse({
+        userId: 'user-parent-1',
+        username: 'demo_guardian_wsdemo01',
+        roleCode: 'GUARDIAN',
+        enabledFeatures: ['guardian.dashboard', 'guardian.results', 'guardian.growth_chart', 'guardian.fees_view', 'guardian.fees_pay'],
+        resultsLocked: false,
+        feesPayLocked,
+        children: [
+          {
+            studentId: 'stu-1',
+            enrollmentId: 'enr-1',
+            studentCode: 'STU-2026-001',
+            nameEn: 'Amina Rahman',
+            nameBn: 'আমিনা রহমান',
+            classNameEn: 'Class 9',
+            classNameBn: 'নবম শ্রেণি',
+            sectionName: 'A',
+            rollNumber: 1,
+            attendancePercent: 95.5,
+            presentDays: 21,
+            lateDays: 1,
+            absentDays: 0,
+            classRoutine: [
+              {
+                dayOfWeek: 'Sunday',
+                periodNo: 1,
+                startTime: '08:30',
+                endTime: '09:15',
+                subjectNameEn: 'Mathematics',
+                subjectNameBn: 'গণিত',
+                classroomCode: 'R-201',
+                teacherNameEn: 'Amina Begum',
+              },
+            ],
+            examRoutine: [
+              {
+                termNameEn: 'Mid-Term 2026',
+                termNameBn: 'অর্ধবার্ষিক ২০২৬',
+                subjectNameEn: 'Mathematics',
+                subjectNameBn: 'গণিত',
+                examDate: '2026-06-15',
+                startTime: '10:00',
+                roomCode: 'HALL-A',
+              },
+            ],
+            termResults: [
+              {
+                termId: 'term-1',
+                termNameEn: 'First Term 2026',
+                termNameBn: 'প্রথম সাময়িক ২০২৬',
+                totalMarks: 84,
+                maxTotalMarks: 100,
+                gpa: 4.5,
+                letterGrade: 'A',
+                subjects: [
+                  {
+                    subjectCode: 'MATH101',
+                    subjectNameEn: 'Mathematics',
+                    subjectNameBn: 'গণিত',
+                    marksObtained: 84,
+                    maxMarks: 100,
+                    letterGrade: 'A',
+                    gradePoint: 4.5,
+                  },
+                ],
+              },
+            ],
+            feeSchedules: [
+              {
+                scheduleId: 'sched-1',
+                feeType: 'Monthly Tuition',
+                billingYearMonth: '2026-12',
+                netAmount: 2500,
+                paidAmount: 0,
+                remainingDue: 2500,
+                status: 'UNPAID',
+              },
+            ],
+          },
+        ],
+        visibleNotices: [],
+        recentNotifications: [],
+      });
+    }
+
+    if (url.includes('/api/v1/portal/teacher')) {
+      return jsonResponse({
+        userId: 'tch-1',
+        username: 'teacher_amina',
+        enabledFeatures: ['teacher.dashboard', 'teacher.attendance_mark', 'teacher.exams_marks', 'teacher.timetable_view', 'teacher.sections_roster', 'teacher.notices'],
+        myTimetable: [],
+        examRoutine: [],
+        assignedSections: [
+          {
+            sectionId: 'sec-9a',
+            classNameEn: 'Class 9',
+            classNameBn: 'নবম শ্রেণি',
+            sectionName: 'A',
+            activeStudentsCount: 38,
+          },
+        ],
+        todayPresentCount: 35,
+        todayLateCount: 2,
+        todayTotalMarked: 37,
+        visibleNotices: [],
+      });
+    }
+
+    if (url.includes('/api/v1/superadmin/role-policy/lock')) {
+      return jsonResponse({
+        isLocked: true,
+        isSignatureValid: true,
+        keyId: 'sms-ecdsa-v1',
+        lockedAtUtc: '2026-12-07T00:00:00Z',
+      });
+    }
+
+    if (url.includes('/api/v1/superadmin/role-policy')) {
+      return jsonResponse({
+        institutionId: 'inst-1',
+        policyLock: {
+          isLocked: false,
+          isSignatureValid: false,
+          keyId: 'sms-ecdsa-v1',
+          lockedAtUtc: null,
+        },
+        roles: [
+          {
+            roleCode: 'GUARDIAN',
+            labelEn: 'Parent / Guardian',
+            labelBn: 'অভিভাবক',
+            summaryEn: 'Parent portal features',
+            summaryBn: 'অভিভাবক পোর্টাল ফিচার',
+            features: [
+              {
+                featureCode: 'guardian.fees_pay',
+                category: 'Finance',
+                labelEn: 'Pay Student Fees Online',
+                labelBn: 'অনলাইনে ফি পরিশোধ',
+                isEnabled: true,
+              },
+            ],
+          },
+        ],
+      });
+    }
+
+    if (url.includes('/api/v1/superadmin/control-plane')) {
+      return jsonResponse({
+        institutionId: 'inst-1',
+        topologyMode: 'Standalone',
+        branches: [],
+        features: [],
+      });
     }
 
     if (url.includes('/api/v1/comms/portal/me')) {
@@ -360,6 +529,108 @@ describe('Login-First App Shell', () => {
     fireEvent.click(screen.getByTestId('guided-tour-finish'));
     await waitFor(() => {
       expect(screen.queryByTestId('guided-tour-overlay')).not.toBeInTheDocument();
+    });
+  });
+
+  it('renders Parent perspective portal with growth chart, live fee payment, and disabled pay button when locked', async () => {
+    mockReadyAndAuth({
+      bootstrapped: true,
+      demoModeEnabled: true,
+      feesPayLocked: false,
+      me: {
+        userId: 'user-parent-1',
+        username: 'demo_guardian_wsdemo01',
+        fullName: 'Parent Demo User',
+        roles: ['GUARDIAN'],
+        permissions: ['*'],
+        mustChangePassword: false,
+        hasCompletedOnboardingTour: true,
+      },
+    });
+    render(
+      <MemoryRouter initialEntries={['/dashboard']}>
+        <App />
+      </MemoryRouter>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId('parent-student-portal')).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByTestId('tab-portal-results'));
+    await waitFor(() => {
+      expect(screen.getByTestId('academic-growth-chart')).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByTestId('tab-portal-fees'));
+    await waitFor(() => {
+      expect(screen.getByTestId('pay-fee-btn-sched-1')).toBeEnabled();
+    });
+
+    fireEvent.click(screen.getByTestId('pay-fee-btn-sched-1'));
+    await waitFor(() => {
+      expect(screen.getByTestId('parent-payment-receipt')).toHaveTextContent('DHKA-000042');
+    });
+  });
+
+  it('keeps Parent Pay Fee button visible but disabled when Super Admin locks guardian.fees_pay', async () => {
+    mockReadyAndAuth({
+      bootstrapped: true,
+      demoModeEnabled: true,
+      feesPayLocked: true,
+      me: {
+        userId: 'user-parent-1',
+        username: 'demo_guardian_wsdemo01',
+        fullName: 'Parent Demo User',
+        roles: ['GUARDIAN'],
+        permissions: ['*'],
+        mustChangePassword: false,
+        hasCompletedOnboardingTour: true,
+      },
+    });
+    render(
+      <MemoryRouter initialEntries={['/dashboard']}>
+        <App />
+      </MemoryRouter>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId('parent-student-portal')).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByTestId('tab-portal-fees'));
+    await waitFor(() => {
+      expect(screen.getByTestId('fees-pay-locked-notice')).toBeInTheDocument();
+      expect(screen.getByTestId('pay-fee-btn-sched-1')).toBeDisabled();
+    });
+  });
+
+  it('renders Super Admin 10-role policy configurator and ECDSA policy lock button on /superadmin', async () => {
+    mockReadyAndAuth({
+      bootstrapped: true,
+      me: {
+        userId: 'sa-1',
+        username: 'superadmin',
+        fullName: 'Super Admin',
+        roles: ['SUPER_ADMIN'],
+        permissions: ['superadmin.features.manage'],
+        hasCompletedOnboardingTour: true,
+      },
+    });
+    render(
+      <MemoryRouter initialEntries={['/superadmin']}>
+        <App />
+      </MemoryRouter>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId('role-policy-configurator')).toBeInTheDocument();
+      expect(screen.getByTestId('feature-toggle-GUARDIAN-guardian.fees_pay')).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByTestId('btn-lock-policy'));
+    await waitFor(() => {
+      expect(screen.getByTestId('role-policy-notice')).toBeInTheDocument();
     });
   });
 });
