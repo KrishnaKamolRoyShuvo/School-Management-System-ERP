@@ -164,15 +164,25 @@ public sealed class RolePortalService(
         if (enabled.Contains("teacher.timetable_view", StringComparer.OrdinalIgnoreCase))
         {
             await using var ttCmd = new NpgsqlCommand("""
-                SELECT ts.day_of_week, sp.period_no, sp.start_time, sp.end_time,
-                       sub.name_en, sub.name_bn, cr.room_code, COALESCE(u.full_name_en, 'Teacher')
+                SELECT CASE ts.day_of_week
+                           WHEN 0 THEN 'Sunday'
+                           WHEN 1 THEN 'Monday'
+                           WHEN 2 THEN 'Tuesday'
+                           WHEN 3 THEN 'Wednesday'
+                           WHEN 4 THEN 'Thursday'
+                           WHEN 5 THEN 'Friday'
+                           ELSE 'Saturday'
+                       END,
+                       sp.period_number, TO_CHAR(sp.start_time, 'HH24:MI'), TO_CHAR(sp.end_time, 'HH24:MI'),
+                       sub.name_en, sub.name_bn, cr.room_code, COALESCE(p.name_en, 'Teacher')
                   FROM academics.timetable_slots ts
-                  JOIN academics.shift_periods sp ON sp.id = ts.shift_period_id
+                  JOIN academics.shift_periods sp ON sp.id = ts.period_id
                   JOIN academics.subjects sub ON sub.id = ts.subject_id
-                  JOIN academics.classrooms cr ON cr.id = ts.classroom_id
-                  LEFT JOIN security.user_accounts u ON u.id = ts.teacher_user_id
-                 WHERE ts.institution_id = @inst
-                 ORDER BY ts.day_of_week, sp.period_no
+                  JOIN academics.classrooms cr ON cr.id = ts.room_id
+                  LEFT JOIN people.employees emp ON emp.id = ts.teacher_employee_id
+                  LEFT JOIN people.persons p ON p.id = emp.person_id
+                 WHERE ts.institution_id = @inst AND ts.is_active = TRUE
+                 ORDER BY ts.day_of_week, sp.period_number
                  LIMIT 25;
                 """, conn);
             ttCmd.Parameters.AddWithValue("inst", currentUser.InstitutionId);
@@ -322,7 +332,7 @@ public sealed class RolePortalService(
                 : [];
 
             var results = (Has("results") || Has("growth_chart"))
-                ? await LoadPublishedResultsAsync(conn, currentUser.InstitutionId, st.EnrollmentId, ct)
+                ? await LoadPublishedResultsAsync(conn, currentUser.InstitutionId, st.StudentId, ct)
                 : [];
 
             var fees = Has("fees_view")
@@ -353,15 +363,25 @@ public sealed class RolePortalService(
     {
         var list = new List<PortalTimetableSlotDto>();
         await using var cmd = new NpgsqlCommand("""
-            SELECT ts.day_of_week, sp.period_no, sp.start_time, sp.end_time,
-                   sub.name_en, sub.name_bn, cr.room_code, COALESCE(u.full_name_en, 'Faculty')
+            SELECT CASE ts.day_of_week
+                       WHEN 0 THEN 'Sunday'
+                       WHEN 1 THEN 'Monday'
+                       WHEN 2 THEN 'Tuesday'
+                       WHEN 3 THEN 'Wednesday'
+                       WHEN 4 THEN 'Thursday'
+                       WHEN 5 THEN 'Friday'
+                       ELSE 'Saturday'
+                   END,
+                   sp.period_number, TO_CHAR(sp.start_time, 'HH24:MI'), TO_CHAR(sp.end_time, 'HH24:MI'),
+                   sub.name_en, sub.name_bn, cr.room_code, COALESCE(p.name_en, 'Faculty')
               FROM academics.timetable_slots ts
-              JOIN academics.shift_periods sp ON sp.id = ts.shift_period_id
+              JOIN academics.shift_periods sp ON sp.id = ts.period_id
               JOIN academics.subjects sub ON sub.id = ts.subject_id
-              JOIN academics.classrooms cr ON cr.id = ts.classroom_id
-              LEFT JOIN security.user_accounts u ON u.id = ts.teacher_user_id
-             WHERE ts.institution_id = @inst AND ts.section_id = @sec
-             ORDER BY ts.day_of_week, sp.period_no;
+              JOIN academics.classrooms cr ON cr.id = ts.room_id
+              LEFT JOIN people.employees emp ON emp.id = ts.teacher_employee_id
+              LEFT JOIN people.persons p ON p.id = emp.person_id
+             WHERE ts.institution_id = @inst AND ts.section_id = @sec AND ts.is_active = TRUE
+             ORDER BY ts.day_of_week, sp.period_number;
             """, conn);
         cmd.Parameters.AddWithValue("inst", institutionId);
         cmd.Parameters.AddWithValue("sec", sectionId);
@@ -381,16 +401,16 @@ public sealed class RolePortalService(
         var list = new List<PortalExamRoutineItemDto>();
         await using var cmd = new NpgsqlCommand("""
             SELECT t.name_en, t.name_bn, sub.name_en, sub.name_bn,
-                   TO_CHAR(er.exam_date, 'YYYY-MM-DD'), er.start_time, er.room_code
+                   TO_CHAR(er.exam_date, 'YYYY-MM-DD'), TO_CHAR(er.start_time, 'HH24:MI'), COALESCE(er.room_label, 'TBA')
               FROM exams.exam_routine_entries er
               JOIN exams.exam_terms t ON t.id = er.exam_term_id
               JOIN academics.subjects sub ON sub.id = er.subject_id
-             WHERE er.institution_id = @inst
-               AND (@cls IS NULL OR er.class_id = @cls)
+             WHERE t.institution_id = @inst
+               AND (@cls IS NULL OR t.class_id = @cls)
              ORDER BY er.exam_date, er.start_time;
             """, conn);
         cmd.Parameters.AddWithValue("inst", institutionId);
-        cmd.Parameters.AddWithValue("cls", (object?)classId ?? DBNull.Value);
+        cmd.Parameters.Add(new NpgsqlParameter("cls", NpgsqlTypes.NpgsqlDbType.Uuid) { Value = (object?)classId ?? DBNull.Value });
         await using var r = await cmd.ExecuteReaderAsync(ct);
         while (await r.ReadAsync(ct))
         {
@@ -402,23 +422,23 @@ public sealed class RolePortalService(
     }
 
     private static async Task<List<PortalTermResultDto>> LoadPublishedResultsAsync(
-        NpgsqlConnection conn, Guid institutionId, Guid enrollmentId, CancellationToken ct)
+        NpgsqlConnection conn, Guid institutionId, Guid studentId, CancellationToken ct)
     {
-        var terms = new List<(Guid TermId, string NameEn, string NameBn, decimal Total, decimal Gpa, string Grade)>();
+        var terms = new List<(Guid TermId, string NameEn, string NameBn, decimal Total, decimal MaxTotal, decimal Gpa, string Grade)>();
         await using (var tCmd = new NpgsqlCommand("""
-            SELECT t.id, t.name_en, t.name_bn, pr.total_marks, pr.gpa, pr.letter_grade
+            SELECT t.id, t.name_en, t.name_bn, pr.total_obtained, pr.total_max, pr.gpa, pr.letter_grade
               FROM exams.published_results pr
               JOIN exams.exam_terms t ON t.id = pr.exam_term_id
-             WHERE pr.institution_id = @inst AND pr.enrollment_id = @eid
+             WHERE t.institution_id = @inst AND pr.student_id = @sid
              ORDER BY pr.published_at ASC;
             """, conn))
         {
             tCmd.Parameters.AddWithValue("inst", institutionId);
-            tCmd.Parameters.AddWithValue("eid", enrollmentId);
+            tCmd.Parameters.AddWithValue("sid", studentId);
             await using var tr = await tCmd.ExecuteReaderAsync(ct);
             while (await tr.ReadAsync(ct))
             {
-                terms.Add((tr.GetGuid(0), tr.GetString(1), tr.GetString(2), tr.GetDecimal(3), tr.GetDecimal(4), tr.GetString(5)));
+                terms.Add((tr.GetGuid(0), tr.GetString(1), tr.GetString(2), tr.GetDecimal(3), tr.GetDecimal(4), tr.GetDecimal(5), tr.GetString(6)));
             }
         }
 
@@ -427,16 +447,16 @@ public sealed class RolePortalService(
         {
             var marks = new List<PortalSubjectMarkDto>();
             await using (var mCmd = new NpgsqlCommand("""
-                SELECT sub.code, sub.name_en, sub.name_bn, sm.marks_obtained
+                SELECT sub.code, sub.name_en, sub.name_bn, (sm.cq_obtained + sm.mcq_obtained + sm.practical_obtained)
                   FROM exams.student_marks sm
                   JOIN academics.subjects sub ON sub.id = sm.subject_id
-                 WHERE sm.institution_id = @inst AND sm.exam_term_id = @tid AND sm.enrollment_id = @eid
+                 WHERE sm.institution_id = @inst AND sm.exam_term_id = @tid AND sm.student_id = @sid
                  ORDER BY sub.code;
                 """, conn))
             {
                 mCmd.Parameters.AddWithValue("inst", institutionId);
                 mCmd.Parameters.AddWithValue("tid", term.TermId);
-                mCmd.Parameters.AddWithValue("eid", enrollmentId);
+                mCmd.Parameters.AddWithValue("sid", studentId);
                 await using var mr = await mCmd.ExecuteReaderAsync(ct);
                 while (await mr.ReadAsync(ct))
                 {
@@ -456,7 +476,7 @@ public sealed class RolePortalService(
 
             results.Add(new PortalTermResultDto(
                 term.TermId, term.NameEn, term.NameBn, term.Total,
-                marks.Count > 0 ? marks.Count * 100m : 400m, term.Gpa, term.Grade, marks));
+                term.MaxTotal > 0 ? term.MaxTotal : (marks.Count > 0 ? marks.Count * 100m : 400m), term.Gpa, term.Grade, marks));
         }
 
         return results;
