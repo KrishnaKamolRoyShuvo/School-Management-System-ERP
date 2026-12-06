@@ -1,0 +1,127 @@
+import { expect, test } from '@playwright/test';
+import { assertLayoutAndAccessibilityClean } from './helpers/assertLayoutClean';
+
+const ROLE_SLUGS = [
+  'guardian',
+  'student',
+  'teacher',
+  'accountant',
+  'hr',
+  'branch-admin',
+  'org-admin',
+  'owner',
+  'staff',
+  'super-admin',
+] as const;
+
+test.describe('P25 Client-First 10-Role Demo, 2-Minute Guide & Policy Configurator', () => {
+  test('E2E_P25_RoleLandingAndTwoMinuteGuideAreCleanInEnBnLightDark', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto('/roles', { waitUntil: 'networkidle' });
+
+    await expect(page.getByTestId('role-landing-page')).toBeVisible();
+    for (const slug of ROLE_SLUGS) {
+      await expect(page.getByTestId(`role-card-${slug}`)).toBeVisible();
+    }
+
+    await page.getByTestId('two-minute-guide-btn').click();
+    await expect(page.getByTestId('two-minute-guide-modal')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.getByTestId('two-minute-guide-modal')).toBeHidden();
+
+    await assertLayoutAndAccessibilityClean(page, 'p25-roles-en-light');
+
+    await page.getByTestId('theme-toggle').click();
+    await assertLayoutAndAccessibilityClean(page, 'p25-roles-en-dark');
+
+    await page.getByTestId('lang-toggle').click();
+    await assertLayoutAndAccessibilityClean(page, 'p25-roles-bn-dark');
+
+    await page.getByTestId('theme-toggle').click();
+    await page.getByTestId('lang-toggle').click();
+
+    await page.getByTestId('role-card-guardian').click();
+    await expect(page.getByTestId('role-auth-page')).toBeVisible();
+    await expect(page.getByTestId('tab-role-signup')).toBeVisible();
+    await expect(page.getByTestId('two-minute-guide-banner')).toBeVisible();
+    await assertLayoutAndAccessibilityClean(page, 'p25-role-auth-guardian');
+  });
+
+  test('E2E_P25_DemoWorkspaceParentPayToAccountsAndSuperAdminPolicyLock', async ({ page, request }) => {
+    const statusRes = await request.get('http://127.0.0.1:8080/api/v1/demo/status');
+    expect(statusRes.ok()).toBe(true);
+    const statusJson = (await statusRes.json()) as { demoModeEnabled?: boolean };
+    if (!statusJson.demoModeEnabled) {
+      return;
+    }
+
+    // 1. Land on / -> private demo sandbox initialized -> open Parent / Guardian portal
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto('/', { waitUntil: 'networkidle' });
+    await expect(page.getByTestId('role-landing-page')).toBeVisible();
+    await expect(page.getByTestId('demo-workspace-banner')).toBeVisible();
+
+    await page.getByTestId('role-card-guardian').click();
+    await expect(page.getByTestId('demo-fill-btn')).toBeVisible();
+    await page.getByTestId('demo-fill-btn').click();
+    await page.getByTestId('role-login-submit').click();
+    await expect(page.getByTestId('role-2fa-form')).toBeVisible();
+    await page.getByTestId('role-2fa-submit').click();
+
+    // 2. Parent perspective portal: Results & Growth Chart -> Pay Fee Now -> Sign Out
+    await expect(page.getByTestId('parent-student-portal')).toBeVisible();
+    await page.getByTestId('tab-portal-results').click();
+    await expect(page.getByTestId('academic-growth-chart')).toBeVisible();
+
+    await page.getByTestId('tab-portal-fees').click();
+    const firstPayBtn = page.locator('[data-testid^="pay-fee-btn-"]').first();
+    await expect(firstPayBtn).toBeEnabled();
+    await firstPayBtn.click();
+    await expect(page.getByTestId('parent-payment-receipt')).toBeVisible();
+
+    await page.getByTestId('sign-out-btn').click();
+    await expect(page.getByTestId('role-landing-page')).toBeVisible();
+
+    // 3. Sign in as Accounts -> verify executive banner & Fees module -> Sign Out
+    await page.getByTestId('role-card-accountant').click();
+    await expect(page.getByTestId('demo-fill-btn')).toBeVisible();
+    await page.getByTestId('demo-fill-btn').click();
+    await page.getByTestId('role-login-submit').click();
+    await expect(page.getByTestId('role-2fa-form')).toBeVisible();
+    await page.getByTestId('role-2fa-submit').click();
+
+    await expect(page.getByTestId('dashboard-page')).toBeVisible();
+    await expect(page.getByTestId('role-executive-banner')).toBeVisible();
+    await page.getByTestId('nav-fees').click();
+    await expect(page.getByTestId('fees-panel')).toBeVisible();
+
+    await page.getByTestId('sign-out-btn').click();
+    await expect(page.getByTestId('role-landing-page')).toBeVisible();
+
+    // 4. Sign in as Super Admin -> toggle guardian.fees_pay OFF -> Lock Policy -> restore ON
+    await page.getByTestId('role-card-super-admin').click();
+    await expect(page.getByTestId('demo-fill-btn')).toBeVisible();
+    await page.getByTestId('demo-fill-btn').click();
+    await page.getByTestId('role-login-submit').click();
+    await expect(page.getByTestId('role-2fa-form')).toBeVisible();
+    await page.getByTestId('role-2fa-submit').click();
+
+    await expect(page.getByTestId('dashboard-page')).toBeVisible();
+    await page.getByTestId('nav-superadmin').click();
+    await expect(page.getByTestId('role-policy-configurator')).toBeVisible();
+
+    const paySwitch = page.getByTestId('feature-toggle-GUARDIAN-guardian.fees_pay');
+    await expect(paySwitch).toHaveAttribute('aria-checked', 'true');
+    await paySwitch.click();
+    await expect(paySwitch).toHaveAttribute('aria-checked', 'false');
+
+    await page.getByTestId('btn-lock-policy').click();
+    await expect(page.getByTestId('policy-lock-status')).toContainText('Locked');
+
+    await paySwitch.click();
+    await expect(paySwitch).toHaveAttribute('aria-checked', 'true');
+
+    await page.getByTestId('sign-out-btn').click();
+    await expect(page.getByTestId('role-landing-page')).toBeVisible();
+  });
+});
