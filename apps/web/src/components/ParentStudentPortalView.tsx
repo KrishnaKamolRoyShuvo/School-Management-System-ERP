@@ -1,0 +1,664 @@
+import { useCallback, useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import {
+  Award,
+  Bell,
+  BookOpen,
+  CalendarCheck2,
+  CheckCircle2,
+  Clock,
+  CreditCard,
+  Lock,
+  TrendingUp,
+  UserCheck,
+} from 'lucide-react';
+import {
+  type ApiClientError,
+  erpApi,
+  formatCurrencyBdt,
+  localizeDigits,
+  type ParentPortalWorkspaceDto,
+  type PayStudentFeeFromPortalResponse,
+  type PortalTermResultDto,
+} from '@sms/shared';
+import { toApiError, useApp } from '../context/AppContext';
+import { ErrorBanner } from './ErrorBanner';
+
+type PortalTab = 'routine' | 'exams' | 'results' | 'fees' | 'notices';
+
+function AcademicGrowthChart({
+  termResults,
+  isBn,
+}: {
+  termResults: PortalTermResultDto[];
+  isBn: boolean;
+}) {
+  if (termResults.length === 0) {
+    return (
+      <p className="text-sm text-slate-600 dark:text-slate-300">
+        {isBn ? 'গ্রোথ চার্ট দেখানোর মতো পর্যাপ্ত পরীক্ষার ফলাফল এখনো প্রকাশিত হয়নি।' : 'No published term results yet to plot academic growth.'}
+      </p>
+    );
+  }
+
+  const width = 560;
+  const height = 190;
+  const padX = 44;
+  const padY = 24;
+  const plotW = width - padX * 2;
+  const plotH = height - padY * 2;
+
+  const points = termResults.map((term, idx) => {
+    const x =
+      termResults.length === 1
+        ? padX + plotW / 2
+        : padX + (idx / (termResults.length - 1)) * plotW;
+    const clampedGpa = Math.max(0, Math.min(5, term.gpa));
+    const y = padY + plotH - (clampedGpa / 5) * plotH;
+    const pct = term.maxTotalMarks > 0 ? Math.round((term.totalMarks / term.maxTotalMarks) * 100) : 0;
+    return { x, y, term, pct };
+  });
+
+  const polylinePoints = points.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
+
+  return (
+    <div
+      data-testid="academic-growth-chart"
+      className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/60 p-4 space-y-3"
+    >
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2 text-sm font-semibold text-slate-900 dark:text-slate-100">
+          <TrendingUp className="h-4 w-4 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+          <span>{isBn ? 'টার্ম-ভিত্তিক জিপিএ অগ্রগতি চার্ট (৫.০০ স্কেল)' : 'Term-by-Term GPA Growth Chart (5.00 Scale)'}</span>
+        </div>
+        <span className="text-xs text-slate-600 dark:text-slate-300">
+          {isBn ? `মোট টার্ম: ${localizeDigits(termResults.length, 'bn')}` : `${termResults.length} Term(s)`}
+        </span>
+      </div>
+
+      <div className="overflow-x-auto">
+        <svg
+          viewBox={`0 0 ${width} ${height}`}
+          role="img"
+          aria-label={isBn ? 'একাডেমিক অগ্রগতি চার্ট' : 'Academic GPA growth chart'}
+          className="w-full min-w-[320px] max-w-[560px] h-auto"
+        >
+          {[0, 1, 2, 3, 4, 5].map((gpaTick) => {
+            const y = padY + plotH - (gpaTick / 5) * plotH;
+            return (
+              <g key={gpaTick}>
+                <line
+                  x1={padX}
+                  y1={y}
+                  x2={width - padX}
+                  y2={y}
+                  stroke="currentColor"
+                  className="text-slate-200 dark:text-slate-800"
+                  strokeDasharray="3 3"
+                />
+                <text
+                  x={padX - 8}
+                  y={y + 4}
+                  textAnchor="end"
+                  className="fill-slate-500 dark:fill-slate-400 text-[10px] font-mono"
+                >
+                  {gpaTick}.0
+                </text>
+              </g>
+            );
+          })}
+
+          {points.length > 1 && (
+            <polyline
+              fill="none"
+              stroke="#059669"
+              strokeWidth="3"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              points={polylinePoints}
+            />
+          )}
+
+          {points.map((p) => (
+            <g key={p.term.termId}>
+              <circle cx={p.x} cy={p.y} r="6" fill="#059669" stroke="#ffffff" strokeWidth="2" />
+              <text
+                x={p.x}
+                y={p.y - 11}
+                textAnchor="middle"
+                className="fill-slate-800 dark:fill-slate-100 text-[11px] font-bold font-mono"
+              >
+                {p.term.gpa.toFixed(2)} ({p.pct}%)
+              </text>
+              <text
+                x={p.x}
+                y={height - 4}
+                textAnchor="middle"
+                className="fill-slate-600 dark:fill-slate-300 text-[10px] font-medium"
+              >
+                {isBn ? p.term.termNameBn : p.term.termNameEn}
+              </text>
+            </g>
+          ))}
+        </svg>
+      </div>
+    </div>
+  );
+}
+
+export function ParentStudentPortalView({ role }: { role: 'GUARDIAN' | 'STUDENT' }) {
+  const { apiBase, language, hasFeature } = useApp();
+  const isBn = language === 'bn';
+  const isGuardian = role === 'GUARDIAN';
+
+  const [portal, setPortal] = useState<ParentPortalWorkspaceDto | null>(null);
+  const [selectedStudentId, setSelectedStudentId] = useState<string>('');
+  const [activeTab, setActiveTab] = useState<PortalTab>('routine');
+  const [paymentMethod, setPaymentMethod] = useState<string>('bKash');
+  const [payingId, setPayingId] = useState<string | null>(null);
+  const [receipt, setReceipt] = useState<PayStudentFeeFromPortalResponse | null>(null);
+  const [error, setError] = useState<ApiClientError | null>(null);
+
+  const loadPortal = useCallback(async () => {
+    setError(null);
+    try {
+      const data = isGuardian
+        ? await erpApi.getParentPortal(apiBase)
+        : await erpApi.getStudentPortal(apiBase);
+      setPortal(data);
+      setSelectedStudentId((prev) =>
+        prev && data.children.some((c) => c.studentId === prev)
+          ? prev
+          : (data.children[0]?.studentId ?? ''),
+      );
+    } catch (err) {
+      setError(toApiError(err));
+    }
+  }, [apiBase, isGuardian]);
+
+  useEffect(() => {
+    void loadPortal();
+  }, [loadPortal]);
+
+  const activeChild =
+    portal?.children.find((c) => c.studentId === selectedStudentId) ?? portal?.children[0] ?? null;
+
+  const canSeeResults =
+    !portal?.resultsLocked &&
+    hasFeature(isGuardian ? 'guardian.results' : 'student.results');
+  const canSeeGrowth =
+    canSeeResults &&
+    hasFeature(isGuardian ? 'guardian.growth_chart' : 'student.growth_chart');
+  const canPayFees =
+    isGuardian &&
+    !portal?.feesPayLocked &&
+    hasFeature('guardian.fees_pay');
+
+  const handlePayFee = async (scheduleId: string, remainingDue: number) => {
+    if (!canPayFees || remainingDue <= 0) return;
+    setPayingId(scheduleId);
+    setError(null);
+    try {
+      const res = await erpApi.payFeeFromParentPortal(
+        { feeScheduleId: scheduleId, amount: remainingDue, paymentMethod },
+        apiBase,
+      );
+      setReceipt(res);
+      await loadPortal();
+    } catch (err) {
+      setError(toApiError(err));
+    } finally {
+      setPayingId(null);
+    }
+  };
+
+  const totalPaid = activeChild?.feeSchedules.reduce((s, f) => s + f.paidAmount, 0) ?? 0;
+  const totalDue = activeChild?.feeSchedules.reduce((s, f) => s + f.remainingDue, 0) ?? 0;
+  const latestResult =
+    activeChild && activeChild.termResults.length > 0
+      ? activeChild.termResults[activeChild.termResults.length - 1]
+      : null;
+
+  const tabs: Array<{ id: PortalTab; labelEn: string; labelBn: string }> = [
+    { id: 'routine', labelEn: 'Class Routine', labelBn: 'ক্লাস রুটিন' },
+    { id: 'exams', labelEn: 'Exam Routine', labelBn: 'পরীক্ষার রুটিন' },
+    { id: 'results', labelEn: 'Results & Growth', labelBn: 'ফলাফল ও গ্রোথ' },
+    { id: 'fees', labelEn: isGuardian ? 'Fees & Pay' : 'Fee Status', labelBn: isGuardian ? 'ফি ও পরিশোধ' : 'ফি অবস্থা' },
+    { id: 'notices', labelEn: 'Notices', labelBn: 'নোটিশসমূহ' },
+  ];
+
+  return (
+    <div data-testid="parent-student-portal" className="space-y-5">
+      <div data-testid="role-portal-dashboard" className="space-y-5">
+        <ErrorBanner error={error} onRetry={() => void loadPortal()} />
+
+        {portal && isGuardian && portal.children.length > 1 && hasFeature('guardian.child_switcher') && (
+          <div className="flex flex-wrap items-center gap-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3">
+            <span className="text-xs font-semibold text-slate-600 dark:text-slate-300 px-1">
+              {isBn ? 'সন্তান নির্বাচন করুন:' : 'Select Child:'}
+            </span>
+            {portal.children.map((child) => (
+              <button
+                key={child.studentId}
+                type="button"
+                data-testid={`child-switcher-${child.studentCode}`}
+                onClick={() => setSelectedStudentId(child.studentId)}
+                className={`rounded-lg px-3 py-1.5 text-xs sm:text-sm font-semibold transition-colors ${
+                  activeChild?.studentId === child.studentId
+                    ? 'bg-blue-700 text-white'
+                    : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700'
+                }`}
+              >
+                {isBn ? child.nameBn : child.nameEn} ({child.classNameEn})
+              </button>
+            ))}
+          </div>
+        )}
+
+        {activeChild ? (
+          <>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 space-y-1">
+                <div className="flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-300">
+                  <UserCheck className="h-4 w-4 text-blue-600 dark:text-blue-400" aria-hidden="true" />
+                  <span>{isBn ? 'শিক্ষার্থীর তথ্য' : 'Student Profile'}</span>
+                </div>
+                <div className="text-base font-bold text-slate-900 dark:text-slate-100">
+                  {isBn ? activeChild.nameBn : activeChild.nameEn}
+                </div>
+                <div className="text-xs text-slate-600 dark:text-slate-300">
+                  {isBn ? activeChild.classNameBn : activeChild.classNameEn} · {activeChild.sectionName} ·{' '}
+                  {isBn ? `রোল ${localizeDigits(activeChild.rollNumber, 'bn')}` : `Roll ${activeChild.rollNumber}`}
+                </div>
+              </div>
+
+              <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 space-y-1">
+                <div className="flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-300">
+                  <CalendarCheck2 className="h-4 w-4 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+                  <span>{isBn ? 'উপস্থিতির হার' : 'Attendance Rate'}</span>
+                </div>
+                <div className="text-xl font-bold text-slate-900 dark:text-slate-100">
+                  {localizeDigits(activeChild.attendancePercent.toFixed(1), language)}%
+                </div>
+                <div className="text-xs text-slate-600 dark:text-slate-300">
+                  {isBn
+                    ? `উপস্থিত ${localizeDigits(activeChild.presentDays, 'bn')} · দেরি ${localizeDigits(activeChild.lateDays, 'bn')} · অনুপস্থিত ${localizeDigits(activeChild.absentDays, 'bn')}`
+                    : `${activeChild.presentDays} present · ${activeChild.lateDays} late · ${activeChild.absentDays} absent`}
+                </div>
+              </div>
+
+              <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 space-y-1">
+                <div className="flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-300">
+                  <Award className="h-4 w-4 text-amber-600 dark:text-amber-400" aria-hidden="true" />
+                  <span>{isBn ? 'সর্বশেষ ফলাফল' : 'Latest Term GPA'}</span>
+                </div>
+                {canSeeResults ? (
+                  <>
+                    <div className="text-xl font-bold text-slate-900 dark:text-slate-100">
+                      {latestResult ? `${latestResult.gpa.toFixed(2)} (${latestResult.letterGrade})` : '—'}
+                    </div>
+                    <div className="text-xs text-slate-600 dark:text-slate-300">
+                      {latestResult ? (isBn ? latestResult.termNameBn : latestResult.termNameEn) : isBn ? 'ফলাফল অপেক্ষমাণ' : 'Awaiting publication'}
+                    </div>
+                  </>
+                ) : (
+                  <div className="text-sm font-semibold text-amber-700 dark:text-amber-300 flex items-center gap-1.5 pt-1">
+                    <Lock className="h-4 w-4" aria-hidden="true" />
+                    <span>{isBn ? 'সুপার অ্যাডমিন দ্বারা সীমাবদ্ধ' : 'Restricted by Policy'}</span>
+                  </div>
+                )}
+              </div>
+
+              <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 space-y-1">
+                <div className="flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-300">
+                  <CreditCard className="h-4 w-4 text-indigo-600 dark:text-indigo-400" aria-hidden="true" />
+                  <span>{isBn ? 'বকেয়া / পরিশোধিত ফি' : 'Fee Balance'}</span>
+                </div>
+                <div className="text-xl font-bold text-slate-900 dark:text-slate-100">
+                  {formatCurrencyBdt(totalDue, language)}
+                </div>
+                <div className="text-xs text-emerald-700 dark:text-emerald-300">
+                  {isBn ? 'পরিশোধিত:' : 'Paid:'} {formatCurrencyBdt(totalPaid, language)}
+                </div>
+              </div>
+            </div>
+
+            <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden">
+              <div
+                role="tablist"
+                aria-label={isBn ? 'পোর্টাল সেকশন' : 'Portal sections'}
+                className="flex flex-wrap gap-1 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/50 p-2"
+              >
+                {tabs.map((tab) => (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={activeTab === tab.id}
+                    data-testid={`tab-portal-${tab.id}`}
+                    onClick={() => setActiveTab(tab.id)}
+                    className={`rounded-lg px-3.5 py-2 text-xs sm:text-sm font-semibold transition-colors ${
+                      activeTab === tab.id
+                        ? 'bg-blue-700 text-white'
+                        : 'text-slate-700 dark:text-slate-200 hover:bg-slate-200/70 dark:hover:bg-slate-800'
+                    }`}
+                  >
+                    {isBn ? tab.labelBn : tab.labelEn}
+                  </button>
+                ))}
+              </div>
+
+              <div className="p-5 space-y-4">
+                {activeTab === 'routine' && (
+                  <div className="space-y-3">
+                    <div className="flex items-center gap-2 text-sm font-semibold">
+                      <Clock className="h-4 w-4 text-blue-600 dark:text-blue-400" aria-hidden="true" />
+                      <span>{isBn ? 'সাপ্তাহিক ক্লাস রুটিন' : 'Weekly Class Routine'}</span>
+                    </div>
+                    {activeChild.classRoutine.length === 0 ? (
+                      <p className="text-sm text-slate-600 dark:text-slate-300">
+                        {isBn ? 'ক্লাস রুটিন এখনো প্রকাশ করা হয়নি।' : 'No class routine slots published yet.'}
+                      </p>
+                    ) : (
+                      <div className="overflow-x-auto">
+                        <table className="w-full text-left text-xs sm:text-sm border-collapse">
+                          <thead>
+                            <tr className="border-b border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300">
+                              <th className="py-2 pr-3">{isBn ? 'বার' : 'Day'}</th>
+                              <th className="py-2 pr-3">{isBn ? 'পিরিয়ড' : 'Period'}</th>
+                              <th className="py-2 pr-3">{isBn ? 'সময়' : 'Time'}</th>
+                              <th className="py-2 pr-3">{isBn ? 'বিষয়' : 'Subject'}</th>
+                              <th className="py-2 pr-3">{isBn ? 'কক্ষ' : 'Room'}</th>
+                              <th className="py-2">{isBn ? 'শিক্ষক' : 'Teacher'}</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {activeChild.classRoutine.map((slot, i) => (
+                              <tr key={`${slot.dayOfWeek}-${slot.periodNo}-${i}`} className="border-b border-slate-100 dark:border-slate-800/60">
+                                <td className="py-2 pr-3 font-medium">{slot.dayOfWeek}</td>
+                                <td className="py-2 pr-3 font-mono">{localizeDigits(slot.periodNo, language)}</td>
+                                <td className="py-2 pr-3 font-mono whitespace-nowrap">{slot.startTime} – {slot.endTime}</td>
+                                <td className="py-2 pr-3 font-semibold">{isBn ? slot.subjectNameBn : slot.subjectNameEn}</td>
+                                <td className="py-2 pr-3 font-mono">{slot.classroomCode}</td>
+                                <td className="py-2">{slot.teacherNameEn}</td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {activeTab === 'exams' && (
+                  <div className="space-y-3">
+                    <div className="flex items-center gap-2 text-sm font-semibold">
+                      <BookOpen className="h-4 w-4 text-blue-600 dark:text-blue-400" aria-hidden="true" />
+                      <span>{isBn ? 'পরীক্ষার রুটিন' : 'Upcoming Exam Routine'}</span>
+                    </div>
+                    {activeChild.examRoutine.length === 0 ? (
+                      <p className="text-sm text-slate-600 dark:text-slate-300">
+                        {isBn ? 'পরীক্ষার রুটিন এখনো প্রকাশিত হয়নি।' : 'No exam routine entries published yet.'}
+                      </p>
+                    ) : (
+                      <div className="overflow-x-auto">
+                        <table className="w-full text-left text-xs sm:text-sm border-collapse">
+                          <thead>
+                            <tr className="border-b border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300">
+                              <th className="py-2 pr-3">{isBn ? 'পরীক্ষা' : 'Term'}</th>
+                              <th className="py-2 pr-3">{isBn ? 'বিষয়' : 'Subject'}</th>
+                              <th className="py-2 pr-3">{isBn ? 'তারিখ' : 'Date'}</th>
+                              <th className="py-2 pr-3">{isBn ? 'সময়' : 'Start Time'}</th>
+                              <th className="py-2">{isBn ? 'হল / কক্ষ' : 'Room'}</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {activeChild.examRoutine.map((item, i) => (
+                              <tr key={`${item.examDate}-${item.subjectNameEn}-${i}`} className="border-b border-slate-100 dark:border-slate-800/60">
+                                <td className="py-2 pr-3 font-medium">{isBn ? item.termNameBn : item.termNameEn}</td>
+                                <td className="py-2 pr-3 font-semibold">{isBn ? item.subjectNameBn : item.subjectNameEn}</td>
+                                <td className="py-2 pr-3 font-mono">{item.examDate}</td>
+                                <td className="py-2 pr-3 font-mono">{item.startTime}</td>
+                                <td className="py-2 font-mono">{item.roomCode}</td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {activeTab === 'results' && (
+                  <div className="space-y-4">
+                    {!canSeeResults ? (
+                      <div
+                        data-testid="results-locked-notice"
+                        className="rounded-xl border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/30 p-4 flex items-start gap-3 text-sm text-amber-950 dark:text-amber-100"
+                      >
+                        <Lock className="h-5 w-5 shrink-0 mt-0.5 text-amber-700 dark:text-amber-300" aria-hidden="true" />
+                        <div>
+                          <div className="font-semibold">
+                            {isBn ? 'ফলাফল দেখা সাময়িকভাবে বন্ধ রয়েছে' : 'Exam Results Are Currently Locked'}
+                          </div>
+                          <p className="text-xs sm:text-sm mt-1">
+                            {isBn
+                              ? 'সুপার অ্যাডমিন রোল পলিসি থেকে এই রোলের ফলাফল দেখার অনুমতি সীমাবদ্ধ করেছেন।'
+                              : 'Viewing published exam results is currently disabled for your role by Super Admin Policy.'}
+                          </p>
+                        </div>
+                      </div>
+                    ) : (
+                      <>
+                        {canSeeGrowth && (
+                          <AcademicGrowthChart termResults={activeChild.termResults} isBn={isBn} />
+                        )}
+                        {activeChild.termResults.map((term) => (
+                          <div
+                            key={term.termId}
+                            className="rounded-xl border border-slate-200 dark:border-slate-800 p-4 space-y-3"
+                          >
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <h3 className="font-bold text-sm sm:text-base">
+                                {isBn ? term.termNameBn : term.termNameEn}
+                              </h3>
+                              <div className="flex items-center gap-2 text-xs sm:text-sm font-mono">
+                                <span className="rounded bg-blue-100 dark:bg-blue-950/60 px-2.5 py-1 font-semibold text-blue-800 dark:text-blue-200">
+                                  GPA {term.gpa.toFixed(2)} · {term.letterGrade}
+                                </span>
+                                <span className="text-slate-600 dark:text-slate-300">
+                                  {term.totalMarks}/{term.maxTotalMarks}
+                                </span>
+                              </div>
+                            </div>
+                            <div className="overflow-x-auto">
+                              <table className="w-full text-left text-xs sm:text-sm border-collapse">
+                                <thead>
+                                  <tr className="border-b border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300">
+                                    <th className="py-1.5 pr-3">{isBn ? 'কোড' : 'Code'}</th>
+                                    <th className="py-1.5 pr-3">{isBn ? 'বিষয়' : 'Subject'}</th>
+                                    <th className="py-1.5 pr-3">{isBn ? 'নম্বর' : 'Marks'}</th>
+                                    <th className="py-1.5 pr-3">{isBn ? 'গ্রেড' : 'Grade'}</th>
+                                    <th className="py-1.5">{isBn ? 'জিপি' : 'GP'}</th>
+                                  </tr>
+                                </thead>
+                                <tbody>
+                                  {term.subjects.map((sub) => (
+                                    <tr key={sub.subjectCode} className="border-b border-slate-100 dark:border-slate-800/60">
+                                      <td className="py-1.5 pr-3 font-mono">{sub.subjectCode}</td>
+                                      <td className="py-1.5 pr-3 font-medium">{isBn ? sub.subjectNameBn : sub.subjectNameEn}</td>
+                                      <td className="py-1.5 pr-3 font-mono">{sub.marksObtained} / {sub.maxMarks}</td>
+                                      <td className="py-1.5 pr-3 font-semibold">{sub.letterGrade}</td>
+                                      <td className="py-1.5 font-mono">{sub.gradePoint.toFixed(2)}</td>
+                                    </tr>
+                                  ))}
+                                </tbody>
+                              </table>
+                            </div>
+                          </div>
+                        ))}
+                      </>
+                    )}
+                  </div>
+                )}
+
+                {activeTab === 'fees' && (
+                  <div className="space-y-4">
+                    {receipt && (
+                      <div
+                        data-testid="parent-payment-receipt"
+                        className="rounded-xl border border-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 p-4 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm text-emerald-950 dark:text-emerald-100"
+                      >
+                        <div className="flex items-center gap-2">
+                          <CheckCircle2 className="h-5 w-5 text-emerald-700 dark:text-emerald-300" aria-hidden="true" />
+                          <span>
+                            {isBn
+                              ? `পেমেন্ট সফল! রসিদ: ${receipt.receiptNumber} · পরিমাণ: ${formatCurrencyBdt(receipt.paidAmount, 'bn')}`
+                              : `Payment recorded! Receipt ${receipt.receiptNumber} · Paid ${formatCurrencyBdt(receipt.paidAmount, 'en')} (live in Accounts ledger).`}
+                          </span>
+                        </div>
+                        <span className="font-mono font-bold">{receipt.status}</span>
+                      </div>
+                    )}
+
+                    {isGuardian && !canPayFees && (
+                      <div
+                        data-testid="fees-pay-locked-notice"
+                        className="rounded-xl border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/30 p-3 text-xs sm:text-sm text-amber-950 dark:text-amber-100 flex items-center gap-2"
+                      >
+                        <Lock className="h-4 w-4 shrink-0 text-amber-700 dark:text-amber-300" aria-hidden="true" />
+                        <span>
+                          {isBn
+                            ? 'অনলাইন ফি পরিশোধ সুপার অ্যাডমিন পলিসি দ্বারা বন্ধ আছে। রসিদ ও বকেয়া দেখতে পারবেন।'
+                            : 'Online fee payment is disabled by Super Admin policy. Pay buttons stay disabled while you can review dues.'}
+                        </span>
+                      </div>
+                    )}
+
+                    {isGuardian && (
+                      <div className="flex flex-wrap items-center gap-3 text-xs sm:text-sm">
+                        <label htmlFor="portal-pay-method" className="font-semibold">
+                          {isBn ? 'পেমেন্ট মাধ্যম:' : 'Payment Channel:'}
+                        </label>
+                        <select
+                          id="portal-pay-method"
+                          value={paymentMethod}
+                          onChange={(e) => setPaymentMethod(e.target.value)}
+                          disabled={!canPayFees}
+                          className="rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-1.5 text-xs sm:text-sm disabled:opacity-50"
+                        >
+                          <option value="bKash">bKash (Simulated)</option>
+                          <option value="Nagad">Nagad (Simulated)</option>
+                          <option value="Card">Visa / Mastercard</option>
+                          <option value="Bank">Bank Transfer</option>
+                        </select>
+                      </div>
+                    )}
+
+                    <div className="overflow-x-auto">
+                      <table className="w-full text-left text-xs sm:text-sm border-collapse">
+                        <thead>
+                          <tr className="border-b border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300">
+                            <th className="py-2 pr-3">{isBn ? 'ফি বিবরণ' : 'Fee Type'}</th>
+                            <th className="py-2 pr-3">{isBn ? 'মাস' : 'Period'}</th>
+                            <th className="py-2 pr-3">{isBn ? 'মোট' : 'Net'}</th>
+                            <th className="py-2 pr-3">{isBn ? 'বকেয়া' : 'Due'}</th>
+                            <th className="py-2 pr-3">{isBn ? 'অবস্থা' : 'Status'}</th>
+                            {isGuardian && <th className="py-2">{isBn ? 'অ্যাকশন' : 'Action'}</th>}
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {activeChild.feeSchedules.map((fee) => (
+                            <tr key={fee.scheduleId} className="border-b border-slate-100 dark:border-slate-800/60">
+                              <td className="py-2.5 pr-3 font-semibold">{fee.feeType}</td>
+                              <td className="py-2.5 pr-3 font-mono">{fee.billingYearMonth}</td>
+                              <td className="py-2.5 pr-3 font-mono">{formatCurrencyBdt(fee.netAmount, language)}</td>
+                              <td className="py-2.5 pr-3 font-mono font-semibold">{formatCurrencyBdt(fee.remainingDue, language)}</td>
+                              <td className="py-2.5 pr-3">
+                                <span
+                                  className={`rounded-md px-2 py-0.5 text-[11px] font-semibold ${
+                                    fee.remainingDue <= 0
+                                      ? 'bg-emerald-100 text-emerald-900 dark:bg-emerald-950/60 dark:text-emerald-200'
+                                      : 'bg-amber-100 text-amber-900 dark:bg-amber-950/60 dark:text-amber-200'
+                                  }`}
+                                >
+                                  {fee.status}
+                                </span>
+                              </td>
+                              {isGuardian && (
+                                <td className="py-2.5">
+                                  {fee.remainingDue > 0 ? (
+                                    <button
+                                      type="button"
+                                      data-testid={`pay-fee-btn-${fee.scheduleId}`}
+                                      disabled={!canPayFees || payingId === fee.scheduleId}
+                                      onClick={() => void handlePayFee(fee.scheduleId, fee.remainingDue)}
+                                      className="rounded-lg bg-emerald-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-800 disabled:bg-slate-300 dark:disabled:bg-slate-700 disabled:text-slate-600 dark:disabled:text-slate-300 disabled:cursor-not-allowed"
+                                    >
+                                      {payingId === fee.scheduleId
+                                        ? isBn ? 'প্রক্রিয়াকরণ...' : 'Processing...'
+                                        : isBn ? 'এখনই পরিশোধ করুন' : 'Pay Fee Now'}
+                                    </button>
+                                  ) : (
+                                    <span className="text-xs text-emerald-700 dark:text-emerald-300 font-medium">
+                                      {isBn ? 'পরিশোধিত' : 'Settled'}
+                                    </span>
+                                  )}
+                                </td>
+                              )}
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                )}
+
+                {activeTab === 'notices' && portal && (
+                  <div className="space-y-4">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2 text-sm font-semibold">
+                        <Bell className="h-4 w-4 text-blue-600 dark:text-blue-400" aria-hidden="true" />
+                        <span>{isBn ? 'প্রকাশিত নোটিশসমূহ' : 'Visible Notices'}</span>
+                      </div>
+                      <Link
+                        to="/comms"
+                        className="text-xs sm:text-sm font-semibold text-blue-700 dark:text-blue-300 hover:underline"
+                      >
+                        {isBn ? 'নোটিশ ও চ্যাটবট খুলুন' : 'Open Notices & Assistant'}
+                      </Link>
+                    </div>
+                    {portal.visibleNotices.length === 0 ? (
+                      <p className="text-sm text-slate-600 dark:text-slate-300">
+                        {isBn ? 'এই মুহূর্তে কোনো সক্রিয় নোটিশ নেই।' : 'No active notices for your role right now.'}
+                      </p>
+                    ) : (
+                      <div className="space-y-2.5">
+                        {portal.visibleNotices.map((n) => (
+                          <div key={n.id} className="rounded-xl border border-slate-200 dark:border-slate-800 p-3.5 text-sm">
+                            <div className="font-semibold">{isBn ? n.titleBn : n.titleEn}</div>
+                            <div className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 mt-1">
+                              {isBn ? n.bodyBn : n.bodyEn}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            </div>
+          </>
+        ) : (
+          portal && (
+            <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 text-sm text-slate-600 dark:text-slate-300">
+              {isBn
+                ? 'এই অ্যাকাউন্টের সাথে এখনো কোনো শিক্ষার্থী প্রোফাইল যুক্ত নেই। ডেমো তথ্য দেখতে ডেমো অভিভাবক/শিক্ষার্থী অ্যাকাউন্ট দিয়ে সাইন ইন করুন।'
+                : 'No linked student profile was found for this account yet. Sign in with the role demo credentials or ask an Admin to link a student.'}
+            </div>
+          )
+        )}
+      </div>
+    </div>
+  );
+}
