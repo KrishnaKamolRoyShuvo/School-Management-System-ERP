@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Npgsql;
 using QRCoder;
 using Sms.Application.Common.Exceptions;
@@ -19,13 +20,15 @@ public sealed partial class FoundationBootstrapService(
     INodeConfiguration nodeConfig,
     IPasswordHasher passwordHasher,
     ITotpService totpService,
-    AesGcmFieldEncryptionService encryptionService) : IBootstrapService
+    AesGcmFieldEncryptionService encryptionService,
+    IConfiguration configuration) : IBootstrapService
 {
     [GeneratedRegex("^[A-Z]{4}$")]
     private static partial Regex BranchCodeRegex();
 
     public async Task<BootstrapStatusResponse> GetStatusAsync(CancellationToken ct = default)
     {
+        var demoMode = bool.TryParse(configuration["DEMO_MODE"], out var d) && d;
         await using var conn = new NpgsqlConnection(dbContext.Database.GetConnectionString());
         await conn.OpenAsync(ct);
 
@@ -35,14 +38,15 @@ public sealed partial class FoundationBootstrapService(
 
         if (!await reader.ReadAsync(ct))
         {
-            return new BootstrapStatusResponse(false, null, null, null);
+            return new BootstrapStatusResponse(false, null, null, null, demoMode);
         }
 
         return new BootstrapStatusResponse(
             IsBootstrapped: true,
             InstitutionNameEn: reader.GetString(0),
             InstitutionNameBn: reader.GetString(1),
-            TopologyMode: reader.GetString(2));
+            TopologyMode: reader.GetString(2),
+            DemoModeEnabled: demoMode);
     }
 
     public async Task<BootstrapResponse> InitializeAsync(BootstrapRequest request, CancellationToken ct = default)
@@ -315,7 +319,34 @@ public sealed partial class FoundationBootstrapService(
         await SeedRoleAsync(conn, tx, institutionId, RoleCodes.Guardian, "Guardian", "অভিভাবক",
         [PermissionCodes.PortalAccess, PermissionCodes.ChatbotUse, PermissionCodes.HelpRead], ct);
         await SeedRoleAsync(conn, tx, institutionId, RoleCodes.Staff, "Staff", "কর্মচারী",
-        [PermissionCodes.PortalAccess, PermissionCodes.ChatbotUse, PermissionCodes.HelpRead
+        [
+            PermissionCodes.TransportManage,
+            PermissionCodes.PortalAccess,
+            PermissionCodes.ChatbotUse,
+            PermissionCodes.HelpRead
+        ], ct);
+        await SeedRoleAsync(conn, tx, institutionId, RoleCodes.Accountant, "Accountant", "হিসাবরক্ষক",
+        [
+            PermissionCodes.FinanceLedgerPost,
+            PermissionCodes.FinanceCashClose,
+            PermissionCodes.FinanceFormsManage,
+            PermissionCodes.FinanceArchiveView,
+            PermissionCodes.ReportsView,
+            PermissionCodes.ReportsExport,
+            PermissionCodes.PortalAccess,
+            PermissionCodes.ChatbotUse,
+            PermissionCodes.HelpRead
+        ], ct);
+        await SeedRoleAsync(conn, tx, institutionId, RoleCodes.HrManager, "HR Manager", "এইচআর ম্যানেজার",
+        [
+            PermissionCodes.HrManage,
+            PermissionCodes.PayrollManage,
+            PermissionCodes.HrPinReset,
+            PermissionCodes.AttendanceStaffManage,
+            PermissionCodes.ReportsView,
+            PermissionCodes.PortalAccess,
+            PermissionCodes.ChatbotUse,
+            PermissionCodes.HelpRead
         ], ct);
         await SeedRoleAsync(conn, tx, institutionId, RoleCodes.Auditor, "Auditor", "নিরীক্ষক",
         [
