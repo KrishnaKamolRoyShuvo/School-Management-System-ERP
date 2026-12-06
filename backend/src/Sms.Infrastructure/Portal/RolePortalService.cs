@@ -331,7 +331,7 @@ public sealed class RolePortalService(
                 ? await LoadExamRoutineAsync(conn, currentUser.InstitutionId, st.ClassId, ct)
                 : [];
 
-            var results = (Has("results") || Has("growth_chart"))
+            var results = Has("results")
                 ? await LoadPublishedResultsAsync(conn, currentUser.InstitutionId, st.StudentId, ct)
                 : [];
 
