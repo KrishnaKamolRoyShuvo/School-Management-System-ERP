@@ -13,9 +13,11 @@ function jsonResponse(body: unknown, status = 200): Response {
 function mockReadyAndAuth({
   bootstrapped,
   me,
+  demoModeEnabled = false,
 }: {
   bootstrapped: boolean;
   me: unknown | null;
+  demoModeEnabled?: boolean;
 }) {
   return vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
     const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
@@ -49,7 +51,34 @@ function mockReadyAndAuth({
         isBootstrapped: bootstrapped,
         tenantCode: 'DEFAULT',
         institutionName: 'Dhaka Model School',
+        demoModeEnabled,
       });
+    }
+
+    if (url.includes('/api/v1/demo/workspace/init')) {
+      return jsonResponse({
+        workspaceCode: 'WSDEMO01',
+        institutionId: 'inst-1',
+        branchId: 'br-1',
+        branchCode: 'DHKA',
+        institutionNameEn: 'Dhaka Model Academy (Live Demo)',
+        institutionNameBn: 'ঢাকা মডেল একাডেমি (লাইভ ডেমো)',
+        demoCredentials: [
+          {
+            roleCode: 'GUARDIAN',
+            labelEn: 'Parent / Guardian',
+            labelBn: 'অভিভাবক',
+            username: 'demo_guardian_wsdemo01',
+            demoPassword: 'DemoPass#2026!',
+            demoTotpBypassCode: '000000',
+            totpSecretBase32: 'JBSWY3DPEHPK3PXP',
+          },
+        ],
+      });
+    }
+
+    if (url.includes('/api/v1/help/onboarding/complete')) {
+      return new Response(null, { status: 204 });
     }
 
     if (url.includes('/api/v1/auth/me')) {
@@ -245,5 +274,92 @@ describe('Login-First App Shell', () => {
     expect(screen.queryByTestId('nav-superadmin')).not.toBeInTheDocument();
     expect(screen.getByText('Teacher Workspace')).toBeInTheDocument();
     expect(screen.getByText('Mark Class Attendance')).toBeInTheDocument();
+  });
+
+  it('renders 10-role landing page and opens 2-Minute Guide modal when demoModeEnabled is true', async () => {
+    mockReadyAndAuth({ bootstrapped: true, me: null, demoModeEnabled: true });
+    render(
+      <MemoryRouter initialEntries={['/']}>
+        <App />
+      </MemoryRouter>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId('role-landing-page')).toBeInTheDocument();
+    });
+
+    expect(screen.getByTestId('role-card-guardian')).toBeInTheDocument();
+    expect(screen.getByTestId('role-card-student')).toBeInTheDocument();
+    expect(screen.getByTestId('role-card-super-admin')).toBeInTheDocument();
+
+    const guideBtn = screen.getByTestId('two-minute-guide-btn');
+    expect(guideBtn).toBeInTheDocument();
+    fireEvent.click(guideBtn);
+
+    await waitFor(() => {
+      expect(screen.getByTestId('two-minute-guide-modal')).toBeInTheDocument();
+    });
+  });
+
+  it('renders dedicated role auth page with demo credentials card, sign-up tab, and 2-Minute Guide banner', async () => {
+    mockReadyAndAuth({ bootstrapped: true, me: null, demoModeEnabled: true });
+    render(
+      <MemoryRouter initialEntries={['/portal/guardian']}>
+        <App />
+      </MemoryRouter>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId('role-auth-page')).toBeInTheDocument();
+      expect(screen.getByTestId('demo-credentials-card')).toBeInTheDocument();
+    });
+
+    expect(screen.getByTestId('tab-role-signup')).toBeInTheDocument();
+    expect(screen.getByTestId('two-minute-guide-btn')).toBeInTheDocument();
+  });
+
+  it('shows first-login guided tour and finishes on the 2-Minute Guide step', async () => {
+    mockReadyAndAuth({
+      bootstrapped: true,
+      demoModeEnabled: true,
+      me: {
+        userId: 'user-parent-1',
+        username: 'demo_guardian_wsdemo01',
+        fullName: 'Parent Demo User',
+        institutionId: 'inst-1',
+        branchId: 'br-1',
+        branchCode: 'DHKA',
+        roles: ['GUARDIAN'],
+        permissions: ['*'],
+        mustChangePassword: false,
+        hasCompletedOnboardingTour: false,
+      },
+    });
+    render(
+      <MemoryRouter initialEntries={['/dashboard']}>
+        <App />
+      </MemoryRouter>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId('guided-tour-overlay')).toBeInTheDocument();
+    });
+
+    for (let i = 0; i < 4; i++) {
+      const nextBtn = screen.queryByTestId('guided-tour-next');
+      if (!nextBtn) break;
+      fireEvent.click(nextBtn);
+      await waitFor(() => expect(screen.getByTestId('guided-tour-overlay')).toBeInTheDocument());
+    }
+
+    await waitFor(() => {
+      expect(screen.getByTestId('guided-tour-open-guide')).toBeInTheDocument();
+      expect(screen.getByTestId('guided-tour-finish')).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByTestId('guided-tour-finish'));
+    await waitFor(() => {
+      expect(screen.queryByTestId('guided-tour-overlay')).not.toBeInTheDocument();
+    });
   });
 });
