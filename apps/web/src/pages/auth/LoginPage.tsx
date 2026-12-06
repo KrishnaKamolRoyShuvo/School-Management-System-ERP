@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Eye, EyeOff, Globe, GraduationCap, Lock, Moon, Sun } from 'lucide-react';
+import { BookOpen, Eye, EyeOff, Globe, GraduationCap, Lock, Moon, Sun } from 'lucide-react';
 import { ApiClientError, erpApi } from '@sms/shared';
 import { useApp } from '../../context/AppContext';
 import { ErrorBanner } from '../../components/ErrorBanner';
+import { TwoMinuteGuideBanner } from '../../components/TwoMinuteGuideModal';
 
 export function LoginPage() {
   const navigate = useNavigate();
@@ -19,6 +20,7 @@ export function LoginPage() {
     prefilledUsername,
     setCurrentUser,
     refreshAll,
+    openGuide,
   } = useApp();
 
   const [username, setUsername] = useState(prefilledUsername);
@@ -120,7 +122,16 @@ export function LoginPage() {
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            data-testid="two-minute-guide-btn"
+            onClick={() => openGuide('GUARDIAN')}
+            className="inline-flex items-center gap-1.5 rounded-lg bg-blue-700 px-3 py-1.5 text-sm font-semibold text-white hover:bg-blue-800"
+          >
+            <BookOpen className="h-4 w-4" aria-hidden="true" />
+            <span>{language === 'bn' ? '২ মিনিটের গাইড' : '2-Minute Guide'}</span>
+          </button>
           <button
             type="button"
             data-testid="lang-toggle"
@@ -159,6 +170,8 @@ export function LoginPage() {
               onRetry={() => void refreshAll()}
             />
           )}
+
+          <TwoMinuteGuideBanner compact />
 
           <section
             data-testid="login-panel"
@@ -363,10 +376,13 @@ export function LoginPage() {
             )}
 
             <div className="pt-3 border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2 text-xs">
-              <Link to="/public/admissions" className="font-medium text-blue-700 dark:text-blue-300 hover:underline">
+              <Link to="/roles" className="font-medium text-blue-700 dark:text-blue-300 hover:underline py-1">
+                {language === 'bn' ? '১০-রোল পোর্টাল' : '10-Role Portal'}
+              </Link>
+              <Link to="/public/admissions" className="font-medium text-blue-700 dark:text-blue-300 hover:underline py-1">
                 {language === 'bn' ? 'অনলাইন ভর্তি পোর্টাল' : 'Public Admissions'}
               </Link>
-              <Link to="/public/help" className="font-medium text-blue-700 dark:text-blue-300 hover:underline">
+              <Link to="/public/help" className="font-medium text-blue-700 dark:text-blue-300 hover:underline py-1">
                 {language === 'bn' ? 'ব্যবহার নির্দেশিকা' : 'Help Guide'}
               </Link>
             </div>
