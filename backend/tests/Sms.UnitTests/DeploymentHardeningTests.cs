@@ -1,5 +1,6 @@
 using System.Text;
 using Microsoft.Extensions.Configuration;
+using Sms.Domain.Security;
 using Sms.Infrastructure.Persistence;
 using Sms.Infrastructure.Security;
 
@@ -20,7 +21,7 @@ public sealed class DeploymentHardeningTests
         var diskFiles = Directory.GetFiles(Path.Combine(dir!.FullName, "database", "schema"), "*.sql")
             .OrderBy(f => f, StringComparer.Ordinal)
             .ToArray();
-        Assert.Equal(16, diskFiles.Length);
+        Assert.Equal(17, diskFiles.Length);
 
         var assembly = typeof(SmsDbContext).Assembly;
         var embeddedNames = assembly.GetManifestResourceNames()
@@ -28,7 +29,7 @@ public sealed class DeploymentHardeningTests
                            name.EndsWith(".sql", StringComparison.OrdinalIgnoreCase))
             .OrderBy(name => name, StringComparer.Ordinal)
             .ToArray();
-        Assert.Equal(16, embeddedNames.Length);
+        Assert.Equal(17, embeddedNames.Length);
 
         for (var i = 0; i < diskFiles.Length; i++)
         {
@@ -79,5 +80,26 @@ public sealed class DeploymentHardeningTests
         var cipher = svcPadded.Encrypt("hello-render-neon");
         Assert.Equal("hello-render-neon", svcUnpadded.Decrypt(cipher));
         Assert.Equal("hello-render-neon", svcQuotedUrlSafe.Decrypt(cipher));
+    }
+
+    [Fact]
+    public void RoleFeatureCatalog_DefinesAll10RolesAndUniqueFeatureCodes()
+    {
+        Assert.Equal(10, RoleFeatureCatalog.Roles.Count);
+        Assert.True(RoleFeatureCatalog.Features.Count >= 110);
+
+        var distinctFeatureCodes = RoleFeatureCatalog.Features
+            .Select(f => f.FeatureCode)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .Count();
+        Assert.Equal(RoleFeatureCatalog.Features.Count, distinctFeatureCodes);
+
+        foreach (var role in RoleFeatureCatalog.Roles)
+        {
+            Assert.Contains(RoleFeatureCatalog.Features,
+                f => f.RoleCode == role.RoleCode && f.FeatureCode.EndsWith(".self_signup", StringComparison.Ordinal));
+            Assert.Contains(RoleFeatureCatalog.Features,
+                f => f.RoleCode == role.RoleCode && f.FeatureCode.EndsWith(".require_2fa", StringComparison.Ordinal));
+        }
     }
 }
