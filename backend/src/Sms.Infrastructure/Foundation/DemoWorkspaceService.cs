@@ -796,10 +796,10 @@ public sealed class DemoWorkspaceService(
         var routeId = Guid.CreateVersion7();
 
         await using (var miscCmd = new NpgsqlCommand("""
-            INSERT INTO finance.journal_entries (id, institution_id, branch_id, reference_code, reference_serial, source_type, source_id, business_date, status, origin_node_id)
+            INSERT INTO finance.journal_entries (id, institution_id, branch_id, reference_code, reference_serial, source_type, source_id, business_date, status)
             VALUES
-                (@je1, @inst, @branch, @bcode, 1, 'FEE_COLLECTION', @je1, CURRENT_DATE, 'POSTED', @node),
-                (@je2, @inst, @branch, @bcode, 2, 'EXPENSE_VOUCHER', @je2, CURRENT_DATE, 'POSTED', @node);
+                (@je1, @inst, @branch, @bcode, 1, 'FEE_COLLECTION', @je1, CURRENT_DATE, 'POSTED'),
+                (@je2, @inst, @branch, @bcode, 2, 'EXPENSE_VOUCHER', @je2, CURRENT_DATE, 'POSTED');
 
             INSERT INTO finance.journal_lines (id, journal_entry_id, institution_id, branch_id, account_id, debit, credit)
             SELECT gen_random_uuid(), @je1, @inst, @branch, id,
