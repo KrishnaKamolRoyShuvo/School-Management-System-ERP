@@ -294,7 +294,7 @@ public sealed class DemoWorkspaceService(
             VALUES (@wsId, @wsCode, @inst, @branch, @bcode);
 
             INSERT INTO finance.number_counters (branch_code, last_serial)
-            VALUES (@bcode, 0), ('ONLN', 0)
+            VALUES (@bcode, 2), ('ONLN', 0)
             ON CONFLICT (branch_code) DO NOTHING;
 
             INSERT INTO finance.accounts (id, institution_id, code, name_en, name_bn, account_type)
