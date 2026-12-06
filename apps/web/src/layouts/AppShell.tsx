@@ -28,6 +28,7 @@ import {
   X,
 } from 'lucide-react';
 import { isModuleCompiled, useApp } from '../context/AppContext';
+import { GuidedTourOverlay } from '../components/GuidedTourOverlay';
 
 interface NavItem {
   to: string;
@@ -115,6 +116,8 @@ export function AppShell({ children }: { children: ReactNode }) {
     setActiveBranchId,
     signOut,
     hasPermission,
+    demoModeEnabled,
+    openGuide,
   } = useApp();
 
   const visibleGroups = NAV_GROUPS.map((g) => ({
@@ -251,6 +254,16 @@ export function AppShell({ children }: { children: ReactNode }) {
 
               <button
                 type="button"
+                data-testid="two-minute-guide-btn"
+                onClick={() => openGuide(currentUser?.roles[0])}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-blue-700 px-3 py-1.5 text-xs sm:text-sm font-semibold text-white hover:bg-blue-800"
+              >
+                <BookOpen className="h-4 w-4" aria-hidden="true" />
+                <span>{language === 'bn' ? '২ মিনিটের গাইড' : '2-Minute Guide'}</span>
+              </button>
+
+              <button
+                type="button"
                 data-testid="lang-toggle"
                 onClick={toggleLanguage}
                 className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 px-3 py-1.5 text-xs sm:text-sm font-medium text-slate-900 dark:text-slate-100"
@@ -281,7 +294,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               <button
                 type="button"
                 data-testid="sign-out-btn"
-                onClick={() => void signOut().then(() => navigate('/login'))}
+                onClick={() => void signOut().then(() => navigate(demoModeEnabled ? '/' : '/login'))}
                 className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 dark:border-slate-700 px-3 py-1.5 text-xs sm:text-sm font-medium text-slate-900 dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800"
               >
                 <LogOut className="h-4 w-4" aria-hidden="true" />
@@ -295,6 +308,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           {children}
         </main>
       </div>
+      <GuidedTourOverlay />
     </div>
   );
 }
