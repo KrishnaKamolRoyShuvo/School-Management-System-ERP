@@ -6,6 +6,7 @@ import {
   translations,
   type BootstrapSetupResponse,
   type BootstrapStatusResponse,
+  type DemoWorkspaceInfoDto,
   type Language,
   type ReadinessResponse,
   type SuperAdminControlPlaneDto,
@@ -40,12 +41,17 @@ interface AppContextValue {
   serverUnreachable: boolean;
   loadingReadiness: boolean;
   bootstrapStatus: BootstrapStatusResponse | null;
+  demoModeEnabled: boolean;
+  demoWorkspace: DemoWorkspaceInfoDto | null;
+  initDemoWorkspace: (forceNew?: boolean) => Promise<DemoWorkspaceInfoDto | null>;
+  resetDemoWorkspace: () => Promise<DemoWorkspaceInfoDto | null>;
   lastBootstrapResult: BootstrapSetupResponse | null;
   setLastBootstrapResult: (res: BootstrapSetupResponse | null) => void;
   prefilledUsername: string;
   setPrefilledUsername: (u: string) => void;
   currentUser: UserProfileDto | null;
   setCurrentUser: (u: UserProfileDto | null) => void;
+  markOnboardingComplete: () => void;
   authChecked: boolean;
   controlPlane: SuperAdminControlPlaneDto | null;
   activeBranchId: string | undefined;
@@ -54,6 +60,11 @@ interface AppContextValue {
   refreshControlPlane: () => Promise<SuperAdminControlPlaneDto | null>;
   signOut: () => Promise<void>;
   hasPermission: (code?: string) => boolean;
+  hasFeature: (code?: string) => boolean;
+  guideOpen: boolean;
+  guideRoleCode: string | undefined;
+  openGuide: (roleCode?: string) => void;
+  closeGuide: () => void;
 }
 
 const AppContext = createContext<AppContextValue | null>(null);
@@ -69,15 +80,19 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [serverUnreachable, setServerUnreachable] = useState(false);
   const [loadingReadiness, setLoadingReadiness] = useState(true);
   const [bootstrapStatus, setBootstrapStatus] = useState<BootstrapStatusResponse | null>(null);
+  const [demoWorkspace, setDemoWorkspace] = useState<DemoWorkspaceInfoDto | null>(null);
   const [lastBootstrapResult, setLastBootstrapResult] = useState<BootstrapSetupResponse | null>(null);
   const [prefilledUsername, setPrefilledUsername] = useState('');
   const [currentUser, setCurrentUser] = useState<UserProfileDto | null>(null);
   const [authChecked, setAuthChecked] = useState(false);
   const [controlPlane, setControlPlane] = useState<SuperAdminControlPlaneDto | null>(null);
   const [activeBranchId, setActiveBranchId] = useState<string | undefined>(undefined);
+  const [guideOpen, setGuideOpen] = useState(false);
+  const [guideRoleCode, setGuideRoleCode] = useState<string | undefined>(undefined);
 
   const apiBase = import.meta.env.VITE_API_BASE_URL as string | undefined;
   const t = translations[language];
+  const demoModeEnabled = Boolean(bootstrapStatus?.demoModeEnabled);
 
   useEffect(() => {
     localStorage.setItem('sms_lang', language);
@@ -89,6 +104,32 @@ export function AppProvider({ children }: { children: ReactNode }) {
     document.documentElement.classList.toggle('dark', theme === 'dark');
   }, [theme]);
 
+  const initDemoWorkspace = useCallback(
+    async (forceNew = false): Promise<DemoWorkspaceInfoDto | null> => {
+      try {
+        const storedCode = forceNew ? null : localStorage.getItem('sms_demo_workspace_code');
+        const ws = await erpApi.initDemoWorkspace(storedCode, apiBase);
+        localStorage.setItem('sms_demo_workspace_code', ws.workspaceCode);
+        setDemoWorkspace(ws);
+        return ws;
+      } catch {
+        return null;
+      }
+    },
+    [apiBase],
+  );
+
+  const resetDemoWorkspace = useCallback(async (): Promise<DemoWorkspaceInfoDto | null> => {
+    try {
+      const ws = await erpApi.resetDemoWorkspace(demoWorkspace?.workspaceCode ?? null, apiBase);
+      localStorage.setItem('sms_demo_workspace_code', ws.workspaceCode);
+      setDemoWorkspace(ws);
+      return ws;
+    } catch {
+      return null;
+    }
+  }, [apiBase, demoWorkspace?.workspaceCode]);
+
   const refreshAll = useCallback(async () => {
     setLoadingReadiness(true);
     setServerUnreachable(false);
@@ -99,6 +140,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
       ]);
       setReadiness(ready);
       setBootstrapStatus(boot);
+      if (boot.demoModeEnabled) {
+        void initDemoWorkspace(false);
+      }
     } catch {
       setServerUnreachable(true);
       setReadiness(null);
@@ -114,7 +158,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     } finally {
       setAuthChecked(true);
     }
-  }, [apiBase]);
+  }, [apiBase, initDemoWorkspace]);
 
   useEffect(() => {
     void refreshAll();
@@ -156,6 +200,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }
   }, [apiBase]);
 
+  const markOnboardingComplete = useCallback(() => {
+    setCurrentUser((prev) => (prev ? { ...prev, hasCompletedOnboardingTour: true } : prev));
+  }, []);
+
   const hasPermission = useCallback(
     (code?: string) => {
       if (!code) return true;
@@ -164,6 +212,25 @@ export function AppProvider({ children }: { children: ReactNode }) {
     },
     [currentUser],
   );
+
+  const hasFeature = useCallback(
+    (code?: string) => {
+      if (!code) return true;
+      if (!currentUser) return false;
+      if (!currentUser.enabledFeatures || currentUser.enabledFeatures.length === 0) return true;
+      return currentUser.enabledFeatures.includes(code);
+    },
+    [currentUser],
+  );
+
+  const openGuide = useCallback((roleCode?: string) => {
+    setGuideRoleCode(roleCode);
+    setGuideOpen(true);
+  }, []);
+
+  const closeGuide = useCallback(() => {
+    setGuideOpen(false);
+  }, []);
 
   return (
     <AppContext.Provider
@@ -179,12 +246,17 @@ export function AppProvider({ children }: { children: ReactNode }) {
         serverUnreachable,
         loadingReadiness,
         bootstrapStatus,
+        demoModeEnabled,
+        demoWorkspace,
+        initDemoWorkspace,
+        resetDemoWorkspace,
         lastBootstrapResult,
         setLastBootstrapResult,
         prefilledUsername,
         setPrefilledUsername,
         currentUser,
         setCurrentUser,
+        markOnboardingComplete,
         authChecked,
         controlPlane,
         activeBranchId,
@@ -193,6 +265,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
         refreshControlPlane,
         signOut,
         hasPermission,
+        hasFeature,
+        guideOpen,
+        guideRoleCode,
+        openGuide,
+        closeGuide,
       }}
     >
       {children}
