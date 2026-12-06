@@ -4,6 +4,7 @@ using Sms.Application.Common.Exceptions;
 using Sms.Application.Security;
 using Sms.Contracts.Admin;
 using Sms.Contracts.Foundation;
+using Sms.Contracts.Portal;
 
 namespace Sms.Api.Controllers;
 
@@ -11,7 +12,8 @@ namespace Sms.Api.Controllers;
 [Route("api/v1/superadmin")]
 public sealed class SuperAdminController(
     ISuperAdminService superAdminService,
-    IBasicAdminService basicAdminService) : ControllerBase
+    IBasicAdminService basicAdminService,
+    IRolePolicyService rolePolicyService) : ControllerBase
 {
     [HttpGet("control-plane")]
     public async Task<ActionResult<SuperAdminControlPlaneDto>> GetControlPlane(CancellationToken ct)
@@ -68,6 +70,30 @@ public sealed class SuperAdminController(
         [FromBody] InstallLicenseRequest request,
         CancellationToken ct)
         => Ok(await basicAdminService.InstallLicenseAsync(request, ct));
+
+    [HttpGet("role-policy")]
+    public async Task<ActionResult<RolePolicyMatrixDto>> GetRolePolicyMatrix(CancellationToken ct)
+        => Ok(await rolePolicyService.GetRolePolicyMatrixAsync(ct));
+
+    [HttpPut("role-policy/feature")]
+    public async Task<ActionResult<RolePolicyMatrixDto>> ToggleRoleFeature(
+        [FromBody] UpdateRoleFeatureToggleRequest request,
+        CancellationToken ct)
+        => Ok(await rolePolicyService.ToggleFeatureAsync(request, ct));
+
+    [HttpPut("role-policy/batch")]
+    public async Task<ActionResult<RolePolicyMatrixDto>> BatchUpdateRolePolicy(
+        [FromBody] BatchUpdateRolePolicyRequest request,
+        CancellationToken ct)
+        => Ok(await rolePolicyService.BatchUpdatePolicyAsync(request, ct));
+
+    [HttpPost("role-policy/lock")]
+    public async Task<ActionResult<SignedPolicyLockDto>> LockRolePolicy(CancellationToken ct)
+        => Ok(await rolePolicyService.LockAndSignPolicyAsync(ct));
+
+    [HttpPost("role-policy/unlock")]
+    public async Task<ActionResult<SignedPolicyLockDto>> UnlockRolePolicy(CancellationToken ct)
+        => Ok(await rolePolicyService.UnlockPolicyAsync(ct));
 }
 
 [ApiController]
