@@ -66,6 +66,8 @@ public static class RoleCodes
     public const string InstitutionAdmin = "INSTITUTION_ADMIN";
     public const string BranchAdmin = "BRANCH_ADMIN";
     public const string Teacher = "TEACHER";
+    public const string Accountant = "ACCOUNTANT";
+    public const string HrManager = "HR_MANAGER";
     public const string Student = "STUDENT";
     public const string Guardian = "GUARDIAN";
     public const string Staff = "STAFF";
