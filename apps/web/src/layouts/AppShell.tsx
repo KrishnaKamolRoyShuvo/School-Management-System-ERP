@@ -37,6 +37,7 @@ interface NavItem {
   icon: typeof LayoutDashboard;
   permission?: string;
   moduleCode?: string;
+  featureCodes?: Partial<Record<string, string>>;
   testId: string;
 }
 
@@ -60,43 +61,43 @@ const NAV_GROUPS: NavGroup[] = [
     groupEn: 'Academics',
     groupBn: 'একাডেমিক্স',
     items: [
-      { to: '/academics', labelEn: 'Academics & Structure', labelBn: 'একাডেমিক কাঠামো', icon: BookOpen, permission: 'academics.structure.manage', testId: 'nav-academics' },
-      { to: '/students', labelEn: 'Students & People', labelBn: 'শিক্ষার্থী ও অভিভাবক', icon: Users, permission: 'academics.structure.manage', testId: 'nav-students' },
-      { to: '/admissions', labelEn: 'Admissions', labelBn: 'ভর্তি পোর্টাল', icon: GraduationCap, permission: 'admission.manage', moduleCode: 'ADMISSIONS', testId: 'nav-admissions' },
-      { to: '/lifecycle', labelEn: 'Lifecycle & Import', labelBn: 'প্রমোশন ও ইমপোর্ট', icon: Upload, permission: 'students.lifecycle.manage', moduleCode: 'LIFECYCLE', testId: 'nav-lifecycle' },
-      { to: '/attendance', labelEn: 'Attendance', labelBn: 'উপস্থিতি', icon: CalendarCheck2, permission: 'attendance.mark', moduleCode: 'ATTENDANCE', testId: 'nav-attendance' },
-      { to: '/exams', labelEn: 'Exams & Results', labelBn: 'পরীক্ষা ও ফলাফল', icon: Award, permission: 'exams.manage', moduleCode: 'EXAMS', testId: 'nav-exams' },
-      { to: '/timetable', labelEn: 'Timetable', labelBn: 'ক্লাস রুটিন', icon: Clock, permission: 'timetable.manage', moduleCode: 'TIMETABLE', testId: 'nav-timetable' },
+      { to: '/academics', labelEn: 'Academics & Structure', labelBn: 'একাডেমিক কাঠামো', icon: BookOpen, permission: 'academics.structure.manage', featureCodes: { BRANCH_ADMIN: 'branch_admin.academics', INSTITUTION_ADMIN: 'inst_admin.academics', OWNER: 'owner.academics' }, testId: 'nav-academics' },
+      { to: '/students', labelEn: 'Students & People', labelBn: 'শিক্ষার্থী ও অভিভাবক', icon: Users, permission: 'academics.structure.manage', featureCodes: { BRANCH_ADMIN: 'branch_admin.students' }, testId: 'nav-students' },
+      { to: '/admissions', labelEn: 'Admissions', labelBn: 'ভর্তি পোর্টাল', icon: GraduationCap, permission: 'admission.manage', moduleCode: 'ADMISSIONS', featureCodes: { BRANCH_ADMIN: 'branch_admin.admissions', INSTITUTION_ADMIN: 'inst_admin.admissions' }, testId: 'nav-admissions' },
+      { to: '/lifecycle', labelEn: 'Lifecycle & Import', labelBn: 'প্রমোশন ও ইমপোর্ট', icon: Upload, permission: 'students.lifecycle.manage', moduleCode: 'LIFECYCLE', featureCodes: { BRANCH_ADMIN: 'branch_admin.lifecycle', INSTITUTION_ADMIN: 'inst_admin.lifecycle' }, testId: 'nav-lifecycle' },
+      { to: '/attendance', labelEn: 'Attendance', labelBn: 'উপস্থিতি', icon: CalendarCheck2, permission: 'attendance.mark', moduleCode: 'ATTENDANCE', featureCodes: { TEACHER: 'teacher.attendance_mark', HR_MANAGER: 'hr.staff_attendance', BRANCH_ADMIN: 'branch_admin.attendance_approve' }, testId: 'nav-attendance' },
+      { to: '/exams', labelEn: 'Exams & Results', labelBn: 'পরীক্ষা ও ফলাফল', icon: Award, permission: 'exams.manage', moduleCode: 'EXAMS', featureCodes: { TEACHER: 'teacher.exams_marks', BRANCH_ADMIN: 'branch_admin.exams_verify', INSTITUTION_ADMIN: 'inst_admin.exams_publish' }, testId: 'nav-exams' },
+      { to: '/timetable', labelEn: 'Timetable', labelBn: 'ক্লাস রুটিন', icon: Clock, permission: 'timetable.manage', moduleCode: 'TIMETABLE', featureCodes: { TEACHER: 'teacher.timetable_view', BRANCH_ADMIN: 'branch_admin.timetable' }, testId: 'nav-timetable' },
     ],
   },
   {
     groupEn: 'Finance & HR',
     groupBn: 'অর্থ ও এইচআর',
     items: [
-      { to: '/accounting', labelEn: 'Accounting', labelBn: 'হিসাব ও লেজার', icon: Landmark, permission: 'finance.ledger.post', moduleCode: 'ACCOUNTING', testId: 'nav-accounting' },
-      { to: '/fees', labelEn: 'Fees & Billing', labelBn: 'ফি ও বিলিং', icon: CreditCard, permission: 'finance.ledger.post', moduleCode: 'FEES', testId: 'nav-fees' },
-      { to: '/hr', labelEn: 'HR & Payroll', labelBn: 'এইচআর ও বেতন', icon: ClipboardCheck, permission: 'hr.manage', moduleCode: 'HR_PAYROLL', testId: 'nav-hr' },
-      { to: '/reports', labelEn: 'Reports & Charts', labelBn: 'রিপোর্ট ও চার্ট', icon: BarChart3, permission: 'reports.view', testId: 'nav-reports' },
+      { to: '/accounting', labelEn: 'Accounting', labelBn: 'হিসাব ও লেজার', icon: Landmark, permission: 'finance.ledger.post', moduleCode: 'ACCOUNTING', featureCodes: { ACCOUNTANT: 'accountant.coa_journals', INSTITUTION_ADMIN: 'inst_admin.finance', BRANCH_ADMIN: 'branch_admin.finance' }, testId: 'nav-accounting' },
+      { to: '/fees', labelEn: 'Fees & Billing', labelBn: 'ফি ও বিলিং', icon: CreditCard, permission: 'finance.ledger.post', moduleCode: 'FEES', featureCodes: { ACCOUNTANT: 'accountant.fees_collect', BRANCH_ADMIN: 'branch_admin.finance', INSTITUTION_ADMIN: 'inst_admin.finance' }, testId: 'nav-fees' },
+      { to: '/hr', labelEn: 'HR & Payroll', labelBn: 'এইচআর ও বেতন', icon: ClipboardCheck, permission: 'hr.manage', moduleCode: 'HR_PAYROLL', featureCodes: { HR_MANAGER: 'hr.contracts', BRANCH_ADMIN: 'branch_admin.hr', INSTITUTION_ADMIN: 'inst_admin.hr_payroll', OWNER: 'owner.hr_payroll' }, testId: 'nav-hr' },
+      { to: '/reports', labelEn: 'Reports & Charts', labelBn: 'রিপোর্ট ও চার্ট', icon: BarChart3, permission: 'reports.view', featureCodes: { ACCOUNTANT: 'accountant.trial_balance', HR_MANAGER: 'hr.reports', INSTITUTION_ADMIN: 'inst_admin.reports', OWNER: 'owner.finance_reports' }, testId: 'nav-reports' },
     ],
   },
   {
     groupEn: 'Operations',
     groupBn: 'অপারেশনস',
     items: [
-      { to: '/transport', labelEn: 'Transport', labelBn: 'পরিবহন', icon: Bus, permission: 'transport.manage', moduleCode: 'TRANSPORT', testId: 'nav-transport' },
-      { to: '/sync', labelEn: 'Sync & Failover', labelBn: 'সিঙ্ক ও ফেইলওভার', icon: RefreshCw, permission: 'sync.manage', testId: 'nav-sync' },
-      { to: '/ops', labelEn: 'Ops & DR', labelBn: 'ব্যাকআপ ও অপস', icon: HardDrive, permission: 'ops.view', testId: 'nav-ops' },
+      { to: '/transport', labelEn: 'Transport', labelBn: 'পরিবহন', icon: Bus, permission: 'transport.manage', moduleCode: 'TRANSPORT', featureCodes: { STAFF: 'staff.transport_vehicles', BRANCH_ADMIN: 'branch_admin.transport' }, testId: 'nav-transport' },
+      { to: '/sync', labelEn: 'Sync & Failover', labelBn: 'সিঙ্ক ও ফেইলওভার', icon: RefreshCw, permission: 'sync.manage', featureCodes: { SUPER_ADMIN: 'superadmin.ops_sync' }, testId: 'nav-sync' },
+      { to: '/ops', labelEn: 'Ops & DR', labelBn: 'ব্যাকআপ ও অপস', icon: HardDrive, permission: 'ops.view', featureCodes: { OWNER: 'owner.ops', SUPER_ADMIN: 'superadmin.ops_sync' }, testId: 'nav-ops' },
     ],
   },
   {
     groupEn: 'Administration',
     groupBn: 'প্রশাসন',
     items: [
-      { to: '/admin', labelEn: 'Admin Settings', labelBn: 'অ্যাডমিন সেটিংস', icon: Sliders, permission: 'admin.settings.manage', testId: 'nav-admin' },
-      { to: '/superadmin', labelEn: 'Super Admin', labelBn: 'সুপার অ্যাডমিন', icon: Sliders, permission: 'superadmin.features.manage', testId: 'nav-superadmin' },
-      { to: '/branches', labelEn: 'Branches', labelBn: 'শাখা ডিরেক্টরি', icon: Building2, permission: 'branches.create_and_code', testId: 'nav-branches' },
-      { to: '/vault', labelEn: 'Security Vault', labelBn: 'সিকিউরিটি ভল্ট', icon: ShieldCheck, permission: 'security.vault.unlock', testId: 'nav-vault' },
-      { to: '/diagnostics', labelEn: 'System Diagnostics', labelBn: 'সার্ভার স্ট্যাটাস', icon: Server, permission: 'superadmin.features.manage', testId: 'nav-diagnostics' },
+      { to: '/admin', labelEn: 'Admin Settings', labelBn: 'অ্যাডমিন সেটিংস', icon: Sliders, permission: 'admin.settings.manage', featureCodes: { BRANCH_ADMIN: 'branch_admin.users', INSTITUTION_ADMIN: 'inst_admin.users_admin' }, testId: 'nav-admin' },
+      { to: '/superadmin', labelEn: 'Super Admin', labelBn: 'সুপার অ্যাডমিন', icon: Sliders, permission: 'superadmin.features.manage', featureCodes: { SUPER_ADMIN: 'superadmin.control_plane' }, testId: 'nav-superadmin' },
+      { to: '/branches', labelEn: 'Branches', labelBn: 'শাখা ডিরেক্টরি', icon: Building2, permission: 'branches.create_and_code', featureCodes: { OWNER: 'owner.branches', SUPER_ADMIN: 'superadmin.branches' }, testId: 'nav-branches' },
+      { to: '/vault', labelEn: 'Security Vault', labelBn: 'সিকিউরিটি ভল্ট', icon: ShieldCheck, permission: 'security.vault.unlock', featureCodes: { OWNER: 'owner.vault', SUPER_ADMIN: 'superadmin.vault' }, testId: 'nav-vault' },
+      { to: '/diagnostics', labelEn: 'System Diagnostics', labelBn: 'সার্ভার স্ট্যাটাস', icon: Server, permission: 'superadmin.features.manage', featureCodes: { SUPER_ADMIN: 'superadmin.diagnostics' }, testId: 'nav-diagnostics' },
     ],
   },
 ];
@@ -116,17 +117,22 @@ export function AppShell({ children }: { children: ReactNode }) {
     setActiveBranchId,
     signOut,
     hasPermission,
+    hasFeature,
     demoModeEnabled,
     openGuide,
   } = useApp();
 
+  const primaryRole = (currentUser?.roles?.[0] ?? '').toUpperCase();
   const visibleGroups = NAV_GROUPS.map((g) => ({
     ...g,
-    items: g.items.filter(
-      (item) =>
+    items: g.items.filter((item) => {
+      const roleFeature = item.featureCodes?.[primaryRole];
+      return (
         hasPermission(item.permission) &&
-        (!item.moduleCode || isModuleCompiled(item.moduleCode)),
-    ),
+        (!item.moduleCode || isModuleCompiled(item.moduleCode)) &&
+        (!roleFeature || hasFeature(roleFeature))
+      );
+    }),
   })).filter((g) => g.items.length > 0);
 
   const sidebarContent = (
