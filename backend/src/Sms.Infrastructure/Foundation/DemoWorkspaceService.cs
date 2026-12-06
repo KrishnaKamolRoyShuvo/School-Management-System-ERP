@@ -754,8 +754,8 @@ public sealed class DemoWorkspaceService(
                 await using var extraCmd = new NpgsqlCommand("""
                     INSERT INTO finance.student_fee_schedules (id, institution_id, branch_id, enrollment_id, cohort_code, fee_type, billing_year_month, net_amount, paid_amount, status)
                     VALUES
-                        (gen_random_uuid(), @inst, @branch, @eid, 'COH-2026', 'MONTHLY_TUITION', '2026-04', 4500.00, 0.00, 'UNPAID'),
-                        (gen_random_uuid(), @inst, @branch, @eid, 'COH-2026', 'EXAM_FEE', '2026-04', 1500.00, 0.00, 'UNPAID');
+                        (gen_random_uuid(), @inst, @branch, @eid, 'COH-2026', 'MONTHLY_TUITION', '2026-04', 4500.00, 0.00, 'BILLED'),
+                        (gen_random_uuid(), @inst, @branch, @eid, 'COH-2026', 'BOARD_EXAM', '2026-04', 1500.00, 0.00, 'BILLED');
 
                     INSERT INTO exams.student_marks (id, exam_term_id, institution_id, branch_id, student_id, subject_id, is_absent, cq_obtained, mcq_obtained, practical_obtained, entered_by_user_id)
                     VALUES
