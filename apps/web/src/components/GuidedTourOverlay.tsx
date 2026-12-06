@@ -36,12 +36,10 @@ export function GuidedTourOverlay() {
   };
 
   return (
-    <div
+    <section
       data-testid="guided-tour-overlay"
-      role="dialog"
-      aria-modal="true"
       aria-labelledby="guided-tour-title"
-      className="fixed bottom-4 right-4 z-40 w-[calc(100vw-2rem)] max-w-md rounded-2xl border border-blue-300 dark:border-blue-700 bg-white dark:bg-slate-900 shadow-2xl p-5 space-y-3.5"
+      className="rounded-2xl border-2 border-blue-400 dark:border-blue-600 bg-blue-50/70 dark:bg-slate-900 shadow-sm p-4 sm:p-5 space-y-3"
     >
       <div className="flex items-start justify-between gap-3">
         <div className="flex items-center gap-2">
@@ -124,6 +122,6 @@ export function GuidedTourOverlay() {
           </button>
         )}
       </div>
-    </div>
+    </section>
   );
 }
