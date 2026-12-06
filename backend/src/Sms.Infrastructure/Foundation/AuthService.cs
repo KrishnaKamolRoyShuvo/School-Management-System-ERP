@@ -266,7 +266,7 @@ public sealed class AuthService(
             isDemoBypass = Convert.ToBoolean(await wsChk.ExecuteScalarAsync(ct));
         }
 
-        if (!isDemoBypass && !totpService.VerifyCode(secretBase32, request.TotpCode))
+        if (!isDemoBypass && !totpService.VerifyCode(secretBase32, request.TotpCode ?? string.Empty))
         {
             await RecordVaultEventAsync(conn, institutionId, userId, "LOGIN_2FA_FAILED", userId.ToString(), clientIp, ct);
             throw new UnauthorizedDomainException("INVALID_TOTP_CODE", "The 6-digit authenticator code is invalid.");
@@ -649,7 +649,7 @@ public sealed class AuthService(
         return await cmd.ExecuteScalarAsync(ct) as Guid?;
     }
 
-    private static async Task<UserProfileDto?> LoadProfileByUserIdAsync(NpgsqlConnection conn, Guid userId, CancellationToken ct)
+    private async Task<UserProfileDto?> LoadProfileByUserIdAsync(NpgsqlConnection conn, Guid userId, CancellationToken ct)
     {
         Guid instId;
         string uname;
