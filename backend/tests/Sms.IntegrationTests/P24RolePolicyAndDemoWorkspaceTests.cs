@@ -4,6 +4,7 @@ using System.Net.Http.Json;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Sms.Contracts.Foundation;
@@ -52,7 +53,13 @@ public sealed class P24RolePolicyAndDemoWorkspaceTests(P24IsolatedPostgresFixtur
         return new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
         {
             builder.UseEnvironment("Development");
-            builder.UseSetting("DEMO_MODE", "true");
+            builder.ConfigureAppConfiguration((_, cfg) =>
+            {
+                cfg.AddInMemoryCollection(new Dictionary<string, string?>
+                {
+                    ["DEMO_MODE"] = "true"
+                });
+            });
             builder.ConfigureServices(services =>
             {
                 services.RemoveAll<DbContextOptions<SmsDbContext>>();
@@ -91,10 +98,13 @@ public sealed class P24RolePolicyAndDemoWorkspaceTests(P24IsolatedPostgresFixtur
         using var client = factory.CreateClient();
 
         // 1. Initialize two separate visitor workspaces: Workspace A and Workspace B
-        var wsA = await (await client.PostAsJsonAsync("/api/v1/demo/workspace/init", new InitDemoWorkspaceRequest()))
-            .Content.ReadFromJsonAsync<DemoWorkspaceInfoDto>();
-        var wsB = await (await client.PostAsJsonAsync("/api/v1/demo/workspace/init", new InitDemoWorkspaceRequest()))
-            .Content.ReadFromJsonAsync<DemoWorkspaceInfoDto>();
+        var wsAResp = await client.PostAsJsonAsync("/api/v1/demo/workspace/init", new InitDemoWorkspaceRequest());
+        wsAResp.EnsureSuccessStatusCode();
+        var wsA = await wsAResp.Content.ReadFromJsonAsync<DemoWorkspaceInfoDto>();
+
+        var wsBResp = await client.PostAsJsonAsync("/api/v1/demo/workspace/init", new InitDemoWorkspaceRequest());
+        wsBResp.EnsureSuccessStatusCode();
+        var wsB = await wsBResp.Content.ReadFromJsonAsync<DemoWorkspaceInfoDto>();
         Assert.NotNull(wsA);
         Assert.NotNull(wsB);
         Assert.NotEqual(wsA!.WorkspaceCode, wsB!.WorkspaceCode);
