@@ -269,8 +269,8 @@ export function RoleAuthPage() {
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
           {/* Primary Login / Sign-Up Card */}
-          <section className="lg:col-span-7 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 shadow-sm space-y-5">
-            <div className="space-y-1">
+          <section className="lg:col-span-7 erp-card p-6 sm:p-7 space-y-5">
+            <div className="space-y-1.5">
               <div className="inline-flex items-center gap-2">
                 <span className="rounded-md bg-blue-100 dark:bg-blue-950/60 border border-blue-300 dark:border-blue-800 px-2.5 py-0.5 text-xs font-mono font-semibold text-blue-800 dark:text-blue-200">
                   {roleMeta.roleCode}
@@ -348,8 +348,11 @@ export function RoleAuthPage() {
 
             {activeTab === 'login' && !pending2FaSession && !recoveryMode && (
               <form data-testid="role-login-form" onSubmit={(e) => void handleLogin(e)} className="space-y-4">
+                <div className="flex items-center gap-2 text-xs font-semibold text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800 rounded-xl px-3 py-2">
+                  <span>{isBn ? 'ধাপ ১/২: আপনার ইউজারনেম ও পাসওয়ার্ড দিন' : 'Step 1 of 2: Enter your Username & Password'}</span>
+                </div>
                 <div>
-                  <label htmlFor="role-login-user" className="block text-sm font-medium mb-1">
+                  <label htmlFor="role-login-user" className="block text-sm font-semibold mb-1.5">
                     {isBn ? 'ইউজারনেম বা ইমেইল' : 'Username or Email'}
                   </label>
                   <input
@@ -358,11 +361,11 @@ export function RoleAuthPage() {
                     value={username}
                     onChange={(e) => setUsername(e.target.value)}
                     placeholder={demoCred?.username ?? 'username'}
-                    className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-sm"
+                    className="erp-input"
                   />
                 </div>
                 <div>
-                  <label htmlFor="role-login-pass" className="block text-sm font-medium mb-1">
+                  <label htmlFor="role-login-pass" className="block text-sm font-semibold mb-1.5">
                     {isBn ? 'পাসওয়ার্ড' : 'Password'}
                   </label>
                   <div className="relative">
@@ -372,13 +375,13 @@ export function RoleAuthPage() {
                       required
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
-                      className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 pl-3 pr-10 py-2 text-sm"
+                      className="erp-input pr-11"
                     />
                     <button
                       type="button"
                       aria-label={showPassword ? 'Hide password' : 'Show password'}
                       onClick={() => setShowPassword((v) => !v)}
-                      className="absolute inset-y-0 right-0 flex items-center px-3 text-slate-500"
+                      className="absolute inset-y-0 right-0 flex items-center px-3 text-slate-500 hover:text-slate-700 dark:text-slate-400"
                     >
                       {showPassword ? <EyeOff className="h-4 w-4" aria-hidden="true" /> : <Eye className="h-4 w-4" aria-hidden="true" />}
                     </button>
@@ -388,9 +391,9 @@ export function RoleAuthPage() {
                   type="submit"
                   data-testid="role-login-submit"
                   disabled={busy}
-                  className="w-full rounded-lg bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-800 disabled:opacity-50"
+                  className="erp-btn-primary w-full"
                 >
-                  {busy ? (isBn ? 'যাচাই হচ্ছে...' : 'Checking...') : isBn ? 'চালিয়ে যান (Continue)' : 'Continue'}
+                  {busy ? (isBn ? 'যাচাই হচ্ছে...' : 'Checking...') : isBn ? 'চালিয়ে যান (ধাপ ২)' : 'Continue to Security Code'}
                 </button>
                 <div className="text-right">
                   <button
@@ -406,10 +409,10 @@ export function RoleAuthPage() {
 
             {activeTab === 'login' && pending2FaSession && (
               <form data-testid="role-2fa-form" onSubmit={(e) => void handleVerify2fa(e)} className="space-y-4">
-                <div className="rounded-xl border border-blue-200 dark:border-blue-800 bg-blue-50/70 dark:bg-blue-950/30 p-3.5 text-sm space-y-1">
-                  <div className="font-semibold flex items-center gap-1.5">
+                <div className="rounded-xl border border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/40 p-4 text-sm space-y-1">
+                  <div className="font-bold flex items-center gap-1.5 text-blue-950 dark:text-blue-100">
                     <Lock className="h-4 w-4 text-blue-700 dark:text-blue-300" aria-hidden="true" />
-                    <span>{isBn ? '২-স্তর যাচাইকরণ (2FA)' : 'Two-Factor Authentication (2FA)'}</span>
+                    <span>{isBn ? 'ধাপ ২/২: ৬ সংখ্যার নিরাপত্তা কোড (2FA)' : 'Step 2 of 2: 6-Digit Security Code (2FA)'}</span>
                   </div>
                   <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-200">
                     {demoModeEnabled
@@ -686,7 +689,7 @@ export function RoleAuthPage() {
             {demoModeEnabled && demoCred && (
               <div
                 data-testid="demo-credentials-card"
-                className="rounded-2xl border border-amber-300 dark:border-amber-700 bg-amber-50/70 dark:bg-amber-950/30 p-5 space-y-3"
+                className="rounded-2xl border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/40 p-5 shadow-card space-y-3"
               >
                 <div className="flex items-center justify-between gap-2">
                   <h2 className="text-sm sm:text-base font-bold text-amber-950 dark:text-amber-100">
