@@ -189,24 +189,24 @@ export function RoleLandingPage() {
                 key={role.roleCode}
                 to={`/portal/${role.slug}`}
                 data-testid={`role-card-${role.slug}`}
-                className={`group rounded-2xl border p-5 transition-shadow hover:shadow-md flex flex-col justify-between gap-4 bg-white dark:bg-slate-900 ${role.accentClass}`}
+                className={`group erp-card-interactive border-t-4 p-5 flex flex-col justify-between gap-4 ${role.accentClass}`}
               >
-                <div className="space-y-1.5">
+                <div className="space-y-2">
                   <div className="flex items-center justify-between gap-2">
                     <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-slate-100">
                       {isBn ? role.labelBn : role.labelEn}
                     </h2>
-                    <span className="rounded-md bg-white/80 dark:bg-slate-900/80 border border-slate-300/70 dark:border-slate-700 px-2 py-0.5 text-[11px] font-mono text-slate-700 dark:text-slate-200">
+                    <span className="rounded-md bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-2 py-0.5 text-[11px] font-mono text-slate-600 dark:text-slate-300">
                       {role.roleCode}
                     </span>
                   </div>
-                  <p className="text-sm text-slate-700 dark:text-slate-200 leading-relaxed">
+                  <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
                     {isBn ? role.taglineBn : role.taglineEn}
                   </p>
                 </div>
 
-                <div className="inline-flex items-center gap-1.5 text-sm font-semibold text-blue-800 dark:text-blue-300 group-hover:translate-x-0.5 transition-transform">
-                  <span>{isBn ? 'সাইন ইন / সাইন আপ করুন' : 'Login / Sign Up'}</span>
+                <div className="inline-flex items-center gap-1.5 text-sm font-semibold text-blue-700 dark:text-blue-300 group-hover:translate-x-0.5 transition-transform">
+                  <span>{isBn ? 'পোর্টালে প্রবেশ করুন' : 'Open Portal'}</span>
                   <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </div>
               </Link>
