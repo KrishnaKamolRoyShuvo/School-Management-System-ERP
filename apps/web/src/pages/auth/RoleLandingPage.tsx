@@ -153,7 +153,7 @@ export function RoleLandingPage() {
                 key={role.roleCode}
                 to={`/portal/${role.slug}`}
                 data-testid={`role-card-${role.slug}`}
-                className={`group rounded-2xl border p-5 transition-all hover:shadow-md flex flex-col justify-between gap-4 ${role.accentClass}`}
+                className={`group rounded-2xl border p-5 transition-shadow hover:shadow-md flex flex-col justify-between gap-4 bg-white dark:bg-slate-900 ${role.accentClass}`}
               >
                 <div className="space-y-1.5">
                   <div className="flex items-center justify-between gap-2">
