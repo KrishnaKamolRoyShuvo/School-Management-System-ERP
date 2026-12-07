@@ -113,6 +113,42 @@ export function RoleLandingPage() {
 
         <TwoMinuteGuideBanner roleCode="GUARDIAN" />
 
+        <section
+          aria-label={isBn ? 'সহজ ৩ ধাপ' : 'How it works in 3 simple steps'}
+          className="grid grid-cols-1 sm:grid-cols-3 gap-3"
+        >
+          {[
+            {
+              num: isBn ? '১' : '1',
+              title: isBn ? 'আপনার রোল বেছে নিন' : 'Pick Your Role',
+              desc: isBn ? 'অভিভাবক, শিক্ষার্থী, শিক্ষক বা অ্যাডমিন' : 'Parent, Student, Teacher, Accounts, or Admin',
+            },
+            {
+              num: isBn ? '২' : '2',
+              title: isBn ? '১ ক্লিকে ডেমো তথ্য বসান' : 'Sign In with 1 Click',
+              desc: isBn ? 'অথবা নিজের ডেমো প্রোফাইল তৈরি করুন' : 'Use Demo Fill + 000000 or create your own login',
+            },
+            {
+              num: isBn ? '৩' : '3',
+              title: isBn ? 'ড্যাশবোর্ড ব্যবহার করুন' : 'Use Your Workspace',
+              desc: isBn ? 'প্রতিটি রোল থেকে অন্য রোলে কাজ সংরক্ষিত থাকে' : 'Your actions stay synced inside your private sandbox',
+            },
+          ].map((step) => (
+            <div
+              key={step.num}
+              className="erp-card px-4 py-3 flex items-start gap-3"
+            >
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-blue-700 text-white text-xs font-bold">
+                {step.num}
+              </span>
+              <div className="min-w-0">
+                <div className="text-sm font-bold text-slate-900 dark:text-slate-100">{step.title}</div>
+                <p className="text-xs text-slate-600 dark:text-slate-300">{step.desc}</p>
+              </div>
+            </div>
+          ))}
+        </section>
+
         {demoModeEnabled && (
           <section
             data-testid="demo-workspace-banner"
