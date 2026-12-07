@@ -50,7 +50,7 @@ export function TeacherPortalView() {
   return (
     <section
       data-testid="role-portal-dashboard"
-      className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 space-y-6"
+      className="erp-card p-6 space-y-6"
     >
       <ErrorBanner error={error} onRetry={() => void load()} />
 
@@ -64,7 +64,7 @@ export function TeacherPortalView() {
             {localizeDigits(notices.length, language)}
           </p>
         </div>
-        <span className="rounded-lg bg-blue-50 dark:bg-blue-950/50 border border-blue-200 dark:border-blue-800 px-3 py-1 text-xs font-mono font-semibold text-blue-800 dark:text-blue-200">
+        <span className="erp-badge bg-blue-50 dark:bg-blue-950/50 border border-blue-200 dark:border-blue-800 font-mono text-blue-800 dark:text-blue-200">
           TEACHER
         </span>
       </div>
@@ -73,36 +73,44 @@ export function TeacherPortalView() {
         {hasFeature('teacher.attendance_mark') && (
           <Link
             to="/attendance"
-            className="rounded-xl border border-slate-200 dark:border-slate-800 p-3.5 font-semibold hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-2"
+            className="erp-card-interactive min-h-[46px] p-3.5 font-semibold flex items-center gap-2.5"
           >
-            <CalendarCheck2 className="h-4 w-4 text-emerald-600 dark:text-emerald-400 shrink-0" aria-hidden="true" />
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 shrink-0">
+              <CalendarCheck2 className="h-4 w-4" aria-hidden="true" />
+            </span>
             <span>{isBn ? 'দৈনিক উপস্থিতি নিন' : 'Mark Class Attendance'}</span>
           </Link>
         )}
         {hasFeature('teacher.exams_marks') && (
           <Link
             to="/exams"
-            className="rounded-xl border border-slate-200 dark:border-slate-800 p-3.5 font-semibold hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-2"
+            className="erp-card-interactive min-h-[46px] p-3.5 font-semibold flex items-center gap-2.5"
           >
-            <Award className="h-4 w-4 text-amber-600 dark:text-amber-400 shrink-0" aria-hidden="true" />
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 shrink-0">
+              <Award className="h-4 w-4" aria-hidden="true" />
+            </span>
             <span>{isBn ? 'পরীক্ষা ও নম্বর এন্ট্রি' : 'Exams & Marks Entry'}</span>
           </Link>
         )}
         {hasFeature('teacher.timetable_view') && (
           <Link
             to="/timetable"
-            className="rounded-xl border border-slate-200 dark:border-slate-800 p-3.5 font-semibold hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-2"
+            className="erp-card-interactive min-h-[46px] p-3.5 font-semibold flex items-center gap-2.5"
           >
-            <Clock className="h-4 w-4 text-blue-600 dark:text-blue-400 shrink-0" aria-hidden="true" />
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 shrink-0">
+              <Clock className="h-4 w-4" aria-hidden="true" />
+            </span>
             <span>{isBn ? 'ক্লাস রুটিন দেখুন' : 'Class Timetable'}</span>
           </Link>
         )}
         {hasFeature('teacher.notices') && (
           <Link
             to="/comms"
-            className="rounded-xl border border-slate-200 dark:border-slate-800 p-3.5 font-semibold hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-2"
+            className="erp-card-interactive min-h-[46px] p-3.5 font-semibold flex items-center gap-2.5"
           >
-            <Bell className="h-4 w-4 text-indigo-600 dark:text-indigo-400 shrink-0" aria-hidden="true" />
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 shrink-0">
+              <Bell className="h-4 w-4" aria-hidden="true" />
+            </span>
             <span>{isBn ? 'নোটিশ ও জিরো-লিক অ্যাসিস্ট্যান্ট' : 'Notices & Assistant'}</span>
           </Link>
         )}
