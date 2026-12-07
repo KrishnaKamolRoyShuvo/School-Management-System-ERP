@@ -17,22 +17,22 @@ export function ErrorBanner({
       <div
         role="alert"
         data-testid="offline-notice"
-        className="rounded-xl border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/40 p-4 text-sm text-amber-900 dark:text-amber-200 flex flex-wrap items-center justify-between gap-3"
+        className="rounded-2xl border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/50 p-4 sm:p-5 text-sm text-amber-950 dark:text-amber-100 shadow-card flex flex-wrap items-center justify-between gap-3"
       >
-        <div className="flex items-start gap-2.5">
-          <AlertCircle className="h-5 w-5 shrink-0 mt-0.5" aria-hidden="true" />
+        <div className="flex items-start gap-3">
+          <AlertCircle className="h-5 w-5 shrink-0 mt-0.5 text-amber-700 dark:text-amber-300" aria-hidden="true" />
           <div>
-            <div className="font-semibold">{t.statusUnreachableTitle}</div>
-            <p className="text-xs mt-0.5">{t.statusUnreachableBody}</p>
+            <div className="font-bold">{t.statusUnreachableTitle}</div>
+            <p className="text-xs sm:text-sm mt-0.5 text-amber-900 dark:text-amber-200">{t.statusUnreachableBody}</p>
           </div>
         </div>
         {onRetry && (
           <button
             type="button"
             onClick={onRetry}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-blue-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-800"
+            className="erp-btn-primary px-3.5 text-xs sm:text-sm"
           >
-            <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+            <RefreshCw className="h-4 w-4" aria-hidden="true" />
             <span>{t.retryButton}</span>
           </button>
         )}
@@ -43,14 +43,17 @@ export function ErrorBanner({
   return (
     <div
       role="alert"
-      className="rounded-xl border border-rose-300 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/40 p-4 text-sm text-rose-900 dark:text-rose-200 flex flex-wrap items-center justify-between gap-2"
+      className="rounded-2xl border border-rose-300 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/50 p-4 text-sm text-rose-950 dark:text-rose-100 shadow-card flex flex-wrap items-center justify-between gap-3"
     >
-      <span>{error.message}</span>
+      <div className="flex items-start gap-2.5">
+        <AlertCircle className="h-5 w-5 shrink-0 mt-0.5 text-rose-700 dark:text-rose-300" aria-hidden="true" />
+        <span className="leading-relaxed">{error.message}</span>
+      </div>
       {onRetry && (
         <button
           type="button"
           onClick={onRetry}
-          className="rounded-md border border-rose-400 px-3 py-1 text-xs font-semibold"
+          className="rounded-xl border border-rose-300 dark:border-rose-700 bg-white dark:bg-slate-900 px-3.5 py-2 text-xs font-semibold text-rose-900 dark:text-rose-200 hover:bg-rose-100 dark:hover:bg-rose-900/40"
         >
           {language === 'bn' ? 'আবার চেষ্টা করুন' : 'Retry'}
         </button>
