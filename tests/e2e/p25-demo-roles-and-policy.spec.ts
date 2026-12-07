@@ -26,6 +26,18 @@ test.describe('P25 Client-First 10-Role Demo, 2-Minute Guide & Policy Configurat
 
     await page.getByTestId('two-minute-guide-btn').click();
     await expect(page.getByTestId('two-minute-guide-modal')).toBeVisible();
+    const previewImg = page.getByTestId('guide-screenshot-preview');
+    await expect(previewImg).toBeVisible();
+    const loadedWidth = await previewImg.evaluate((el) => (el as HTMLImageElement).naturalWidth);
+    expect(loadedWidth).toBeGreaterThan(0);
+
+    await assertLayoutAndAccessibilityClean(page, 'p25-two-minute-guide-modal');
+
+    await page.getByTestId('guide-screenshot-zoom-btn').click();
+    await expect(page.getByTestId('guide-screenshot-lightbox')).toBeVisible();
+    await page.getByTestId('guide-screenshot-zoom-close').click();
+    await expect(page.getByTestId('guide-screenshot-lightbox')).toBeHidden();
+
     await page.keyboard.press('Escape');
     await expect(page.getByTestId('two-minute-guide-modal')).toBeHidden();
 
