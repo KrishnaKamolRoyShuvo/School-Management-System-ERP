@@ -176,7 +176,7 @@ export function LoginPage() {
           <section
             data-testid="login-panel"
             aria-labelledby="login-heading"
-            className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 shadow-sm space-y-4"
+            className="erp-card p-6 sm:p-7 space-y-4"
           >
             <div className="flex items-center gap-2">
               <Lock className="h-5 w-5 text-blue-700 dark:text-blue-400" aria-hidden="true" />
@@ -292,7 +292,7 @@ export function LoginPage() {
             ) : !pending2FaSession ? (
               <form onSubmit={(e) => void handleLogin(e)} className="space-y-3">
                 <div>
-                  <label htmlFor="login-user" className="block text-sm font-medium mb-1">
+                  <label htmlFor="login-user" className="block text-sm font-semibold mb-1.5">
                     {language === 'bn' ? 'ইউজারনেম বা ইমেইল' : 'Username or Email'}
                   </label>
                   <input
@@ -301,11 +301,11 @@ export function LoginPage() {
                     value={username}
                     onChange={(e) => setUsername(e.target.value)}
                     required
-                    className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-sm"
+                    className="erp-input"
                   />
                 </div>
                 <div>
-                  <label htmlFor="login-pass" className="block text-sm font-medium mb-1">
+                  <label htmlFor="login-pass" className="block text-sm font-semibold mb-1.5">
                     {language === 'bn' ? 'পাসওয়ার্ড' : 'Password'}
                   </label>
                   <div className="relative">
@@ -315,7 +315,7 @@ export function LoginPage() {
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       required
-                      className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 pr-10 text-sm"
+                      className="erp-input pr-11"
                     />
                     <button
                       type="button"
@@ -330,7 +330,7 @@ export function LoginPage() {
                 </div>
                 <button
                   type="submit"
-                  className="w-full rounded-lg bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-800"
+                  className="erp-btn-primary w-full"
                 >
                   {language === 'bn' ? 'পরবর্তী ধাপ' : 'Continue'}
                 </button>
