@@ -41,12 +41,15 @@ function AcademicGrowthChart({
     );
   }
 
-  const width = 560;
-  const height = 190;
-  const padX = 44;
-  const padY = 24;
+  const width = 620;
+  const height = 210;
+  const gridLeft = 48;
+  const gridRight = width - 28;
+  const padX = 112;
+  const padYTop = 28;
+  const padYBottom = 30;
   const plotW = width - padX * 2;
-  const plotH = height - padY * 2;
+  const plotH = height - padYTop - padYBottom;
 
   const points = termResults.map((term, idx) => {
     const x =
@@ -54,7 +57,7 @@ function AcademicGrowthChart({
         ? padX + plotW / 2
         : padX + (idx / (termResults.length - 1)) * plotW;
     const clampedGpa = Math.max(0, Math.min(5, term.gpa));
-    const y = padY + plotH - (clampedGpa / 5) * plotH;
+    const y = padYTop + plotH - (clampedGpa / 5) * plotH;
     const pct = term.maxTotalMarks > 0 ? Math.round((term.totalMarks / term.maxTotalMarks) * 100) : 0;
     return { x, y, term, pct };
   });
@@ -81,23 +84,23 @@ function AcademicGrowthChart({
           viewBox={`0 0 ${width} ${height}`}
           role="img"
           aria-label={isBn ? 'একাডেমিক অগ্রগতি চার্ট' : 'Academic GPA growth chart'}
-          className="w-full min-w-[320px] max-w-[560px] h-auto"
+          className="w-full min-w-[340px] max-w-[620px] h-auto"
         >
           {[0, 1, 2, 3, 4, 5].map((gpaTick) => {
-            const y = padY + plotH - (gpaTick / 5) * plotH;
+            const y = padYTop + plotH - (gpaTick / 5) * plotH;
             return (
               <g key={gpaTick}>
                 <line
-                  x1={padX}
+                  x1={gridLeft}
                   y1={y}
-                  x2={width - padX}
+                  x2={gridRight}
                   y2={y}
                   stroke="currentColor"
                   className="text-slate-200 dark:text-slate-800"
                   strokeDasharray="3 3"
                 />
                 <text
-                  x={padX - 8}
+                  x={gridLeft - 8}
                   y={y + 4}
                   textAnchor="end"
                   className="fill-slate-500 dark:fill-slate-400 text-[10px] font-mono"
@@ -578,7 +581,19 @@ export function ParentStudentPortalView({ role }: { role: 'GUARDIAN' | 'STUDENT'
                         <tbody>
                           {activeChild.feeSchedules.map((fee) => (
                             <tr key={fee.scheduleId} className="border-b border-slate-100 dark:border-slate-800/60">
-                              <td className="py-2.5 pr-3 font-semibold">{fee.feeType}</td>
+                              <td className="py-2.5 pr-3 font-semibold">
+                                {(() => {
+                                  const map: Record<string, [string, string]> = {
+                                    MONTHLY_TUITION: ['Monthly Tuition', 'মাসিক বেতন'],
+                                    BOARD_EXAM: ['Board Exam Fee', 'বোর্ড পরীক্ষার ফি'],
+                                    EXAM_FEE: ['Exam Fee', 'পরীক্ষার ফি'],
+                                    ADMISSION: ['Admission Fee', 'ভর্তি ফি'],
+                                    TRANSPORT: ['Transport Fee', 'পরিবহন ফি'],
+                                  };
+                                  const entry = map[fee.feeType.toUpperCase()];
+                                  return entry ? (isBn ? entry[1] : entry[0]) : fee.feeType.replace(/_/g, ' ');
+                                })()}
+                              </td>
                               <td className="py-2.5 pr-3 font-mono">{fee.billingYearMonth}</td>
                               <td className="py-2.5 pr-3 font-mono">{formatCurrencyBdt(fee.netAmount, language)}</td>
                               <td className="py-2.5 pr-3 font-mono font-semibold">{formatCurrencyBdt(fee.remainingDue, language)}</td>
