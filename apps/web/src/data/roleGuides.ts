@@ -27,7 +27,7 @@ export const ROLE_PORTALS: RolePortalMeta[] = [
     labelBn: 'অভিভাবক / পিতামাতা',
     taglineEn: 'Class & exam routines, results, growth chart, attendance & online fee payment.',
     taglineBn: 'সন্তানের রুটিন, ফলাফল, গ্রোথ চার্ট, উপস্থিতি ও অনলাইন ফি পরিশোধ।',
-    accentClass: 'border-emerald-300 dark:border-emerald-800 bg-emerald-50/70 dark:bg-emerald-950/30',
+    accentClass: 'border-emerald-300 dark:border-emerald-700',
     guideStepsEn: [
       'Choose Parent / Guardian on the Role Page, then Sign In (or Sign Up a new demo profile) using the demo password or your own password.',
       'Enter the 6-digit 2FA code from your Authenticator app — or type 000000 in Demo Mode.',
@@ -71,7 +71,7 @@ export const ROLE_PORTALS: RolePortalMeta[] = [
     labelBn: 'শিক্ষার্থী',
     taglineEn: 'My class timetable, exam schedule, marks, GPA growth & school notices.',
     taglineBn: 'নিজের ক্লাস রুটিন, পরীক্ষার সূচি, নম্বর, জিপিএ গ্রোথ ও স্কুল নোটিশ।',
-    accentClass: 'border-sky-300 dark:border-sky-800 bg-sky-50/70 dark:bg-sky-950/30',
+    accentClass: 'border-sky-300 dark:border-sky-700',
     guideStepsEn: [
       'Select Student on the Role Page and Sign In or create a new demo student account.',
       'Complete 2FA with your Authenticator code (or 000000 in Demo Mode).',
@@ -109,7 +109,7 @@ export const ROLE_PORTALS: RolePortalMeta[] = [
     labelBn: 'শিক্ষক',
     taglineEn: 'Daily attendance marking, exam mark entry, timetable & assigned sections.',
     taglineBn: 'দৈনিক উপস্থিতি গ্রহণ, পরীক্ষার নম্বর এন্ট্রি, রুটিন ও নির্ধারিত শাখা।',
-    accentClass: 'border-indigo-300 dark:border-indigo-800 bg-indigo-50/70 dark:bg-indigo-950/30',
+    accentClass: 'border-indigo-300 dark:border-indigo-700',
     guideStepsEn: [
       'Select Teacher on the Role Page, Sign In with demo credentials (or Sign Up), and verify 2FA (000000 in Demo Mode).',
       'Review your teaching timetable, assigned sections, and today’s attendance count on your Teacher Workspace.',
@@ -147,7 +147,7 @@ export const ROLE_PORTALS: RolePortalMeta[] = [
     labelBn: 'হিসাব ও অর্থ',
     taglineEn: 'Fee collection, live parent payments, expense vouchers, cash close & Trial Balance.',
     taglineBn: 'ফি আদায়, অভিভাবকদের পেমেন্ট যাচাই, ব্যয় ভাউচার ও ট্রায়াল ব্যালেন্স।',
-    accentClass: 'border-amber-300 dark:border-amber-800 bg-amber-50/70 dark:bg-amber-950/30',
+    accentClass: 'border-amber-300 dark:border-amber-700',
     guideStepsEn: [
       'Select Accounts and Sign In (or Sign Up), then verify 2FA (000000 in Demo Mode).',
       'Check Dashboard KPIs — any fee paid by the Parent role in your workspace appears immediately in Fee Collected and Net Surplus.',
@@ -185,7 +185,7 @@ export const ROLE_PORTALS: RolePortalMeta[] = [
     labelBn: 'এইচআর ও বেতন',
     taglineEn: 'Employee contracts, leave approvals, payroll runs, incentives & payout PINs.',
     taglineBn: 'কর্মচারী চুক্তি, ছুটি অনুমোদন, মাসিক বেতন, ভাতা ও পে-আউট পিন।',
-    accentClass: 'border-rose-300 dark:border-rose-800 bg-rose-50/70 dark:bg-rose-950/30',
+    accentClass: 'border-rose-300 dark:border-rose-700',
     guideStepsEn: [
       'Choose HR & Payroll, Sign In or Sign Up, and complete 2FA (000000 in Demo Mode).',
       'Open HR & Payroll from the sidebar to create employment contracts and configure leave types.',
@@ -223,7 +223,7 @@ export const ROLE_PORTALS: RolePortalMeta[] = [
     labelBn: 'শাখা অ্যাডমিন',
     taglineEn: 'Branch admissions, student lifecycle, academics, attendance & user accounts.',
     taglineBn: 'শাখার ভর্তি, শিক্ষার্থী প্রমোশন/টিসি, একাডেমিক্স ও ইউজার অ্যাকাউন্ট।',
-    accentClass: 'border-cyan-300 dark:border-cyan-800 bg-cyan-50/70 dark:bg-cyan-950/30',
+    accentClass: 'border-cyan-300 dark:border-cyan-700',
     guideStepsEn: [
       'Sign In under Branch Admin and verify 2FA (000000 in Demo Mode).',
       'Manage Classes, Shifts, Sections, and Subjects in Academics & Structure.',
@@ -261,7 +261,7 @@ export const ROLE_PORTALS: RolePortalMeta[] = [
     labelBn: 'প্রতিষ্ঠান অ্যাডমিন',
     taglineEn: 'Multi-branch academics, result publishing, finance approvals & consolidated reports.',
     taglineBn: 'বহু-শাখার একাডেমিক্স, ফলাফল প্রকাশ, আর্থিক অনুমোদন ও সমন্বিত রিপোর্ট।',
-    accentClass: 'border-violet-300 dark:border-violet-800 bg-violet-50/70 dark:bg-violet-950/30',
+    accentClass: 'border-violet-300 dark:border-violet-700',
     guideStepsEn: [
       'Sign In under Organization Admin with 2FA (000000 in Demo Mode).',
       'Switch branches in the top header to oversee multiple campuses from one dashboard.',
@@ -298,7 +298,7 @@ export const ROLE_PORTALS: RolePortalMeta[] = [
     labelBn: 'প্রতিষ্ঠাতা / মালিক',
     taglineEn: 'Executive KPIs, financial surplus, branch creation, Security Vault & dual approvals.',
     taglineBn: 'নির্বাহী কেপিআই, নিট উদ্বৃত্ত, শাখা তৈরি, সিকিউরিটি ভল্ট ও চূড়ান্ত অনুমোদন।',
-    accentClass: 'border-teal-300 dark:border-teal-800 bg-teal-50/70 dark:bg-teal-950/30',
+    accentClass: 'border-teal-300 dark:border-teal-700',
     guideStepsEn: [
       'Sign In under Owner / Founder and complete 2FA (000000 in Demo Mode).',
       'Inspect live Student Occupancy, Attendance Rate, Fee Collection, and Net Surplus on Dashboard.',
@@ -335,7 +335,7 @@ export const ROLE_PORTALS: RolePortalMeta[] = [
     labelBn: 'স্টাফ ও পরিবহন',
     taglineEn: 'Bus fleet, drivers, route stops, student assignments & fuel expense vouchers.',
     taglineBn: 'বাস, চালক, রুট ও স্টপেজ, শিক্ষার্থী আসন বরাদ্দ ও জ্বালানি খরচ।',
-    accentClass: 'border-orange-300 dark:border-orange-800 bg-orange-50/70 dark:bg-orange-950/30',
+    accentClass: 'border-orange-300 dark:border-orange-700',
     guideStepsEn: [
       'Select Staff & Transport, Sign In or Sign Up, and complete 2FA (000000 in Demo Mode).',
       'Open Transport from the sidebar to manage buses, drivers, and route stops.',
@@ -371,7 +371,7 @@ export const ROLE_PORTALS: RolePortalMeta[] = [
     labelBn: 'সুপার অ্যাডমিন (নির্মাতা)',
     taglineEn: 'No-code 10-role × 115-feature matrix, ECDSA Policy Lock, branches & diagnostics.',
     taglineBn: '১০টি রোলের ১১৫টি ফিচার সুইচ, ইসিডিএসএ পলিসি লক, শাখা ও ডায়াগনস্টিকস।',
-    accentClass: 'border-blue-400 dark:border-blue-700 bg-blue-50/80 dark:bg-blue-950/40',
+    accentClass: 'border-blue-400 dark:border-blue-600',
     guideStepsEn: [
       'Select Super Admin (Creator) and Sign In with 2FA (000000 in Demo Mode).',
       'Open Super Admin from the sidebar to access the No-Code Configurator across all 10 roles.',
