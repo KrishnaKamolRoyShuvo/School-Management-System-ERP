@@ -175,10 +175,10 @@ export function SuperAdminRolePolicyPanel() {
         <>
           <div
             data-testid="policy-lock-status"
-            className={`rounded-xl border p-4 flex flex-wrap items-center justify-between gap-4 ${
+            className={`rounded-2xl border p-4 sm:p-5 shadow-card flex flex-wrap items-center justify-between gap-4 ${
               matrix.policyLock.isLocked
-                ? 'border-blue-300 dark:border-blue-700 bg-blue-50/70 dark:bg-blue-950/30'
-                : 'border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/50'
+                ? 'border-blue-300 dark:border-blue-700 bg-blue-50 dark:bg-blue-950/40'
+                : 'border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/70'
             }`}
           >
             <div className="space-y-1">
@@ -258,10 +258,10 @@ export function SuperAdminRolePolicyPanel() {
                     setSelectedRoleCode(role.roleCode);
                     setCategoryFilter('ALL');
                   }}
-                  className={`rounded-lg border px-3 py-2 text-xs sm:text-sm font-semibold transition-colors flex items-center gap-2 ${
+                  className={`min-h-[40px] rounded-xl border px-3 py-2 text-xs sm:text-sm font-semibold transition-colors flex items-center gap-2 ${
                     selected
-                      ? 'border-blue-700 bg-blue-700 text-white'
-                      : 'border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/60 text-slate-800 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'
+                      ? 'border-blue-700 bg-blue-700 text-white shadow-card'
+                      : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'
                   }`}
                 >
                   <span>{isBn ? role.labelBn : role.labelEn}</span>
@@ -316,14 +316,14 @@ export function SuperAdminRolePolicyPanel() {
 
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="relative flex-1 min-w-[200px] max-w-sm">
-                  <Search className="h-4 w-4 text-slate-400 absolute left-3 top-2.5" aria-hidden="true" />
+                  <Search className="h-4 w-4 text-slate-400 absolute left-3.5 top-3" aria-hidden="true" />
                   <input
                     type="search"
                     aria-label={isBn ? 'ফিচার খুঁজুন' : 'Filter features'}
                     placeholder={isBn ? 'ফিচার বা কোড খুঁজুন...' : 'Search feature name or code...'}
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
-                    className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 pl-9 pr-3 py-1.5 text-xs sm:text-sm"
+                    className="erp-input pl-10"
                   />
                 </div>
 
