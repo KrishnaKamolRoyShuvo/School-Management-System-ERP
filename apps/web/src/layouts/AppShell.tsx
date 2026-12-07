@@ -215,7 +215,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
       {/* Main Content Column */}
       <div className="flex-1 flex flex-col min-w-0">
-        <header className="sticky top-0 z-20 border-b border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 backdrop-blur-sm">
+        <header className="border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
           <div className="px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0">
               <button
