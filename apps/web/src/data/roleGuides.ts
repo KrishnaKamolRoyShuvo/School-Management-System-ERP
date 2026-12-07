@@ -14,6 +14,9 @@ export interface RolePortalMeta {
   taglineEn: string;
   taglineBn: string;
   accentClass: string;
+  previewImage: string;
+  previewCaptionEn: string;
+  previewCaptionBn: string;
   guideStepsEn: string[];
   guideStepsBn: string[];
   tourSteps: TourStep[];
@@ -28,19 +31,20 @@ export const ROLE_PORTALS: RolePortalMeta[] = [
     taglineEn: 'Class & exam routines, results, growth chart, attendance & online fee payment.',
     taglineBn: 'সন্তানের রুটিন, ফলাফল, গ্রোথ চার্ট, উপস্থিতি ও অনলাইন ফি পরিশোধ।',
     accentClass: 'border-emerald-300 dark:border-emerald-700',
+    previewImage: '/guide/guide-parent.png',
+    previewCaptionEn: 'Parent Dashboard: switch children, view Growth Chart & pay fees in 1 click.',
+    previewCaptionBn: 'অভিভাবক ড্যাশবোর্ড: সন্তান পরিবর্তন, গ্রোথ চার্ট ও ১ ক্লিকে ফি পরিশোধ।',
     guideStepsEn: [
-      'Choose Parent / Guardian on the Role Page, then Sign In (or Sign Up a new demo profile) using the demo password or your own password.',
-      'Enter the 6-digit 2FA code from your Authenticator app — or type 000000 in Demo Mode.',
-      'On your Parent Dashboard, switch between children, inspect Class Routine, Exam Routine, Attendance %, and Published Results with Growth Chart.',
-      'Click Pay Fee Now on any due tuition/exam fee to pay instantly and generate a receipt (visible immediately in the Accounts role!).',
-      'Click Sign Out when finished to return to the Role Page and try another role.'
+      'Pick Parent / Guardian and click Fill Demo Credentials (or Sign Up a new profile).',
+      'Enter 000000 for the 2FA security code in Demo Mode.',
+      'Check Routines, Attendance, Results + Growth Chart, or click Pay Fee Now.',
+      'Click Sign Out when done to try another role.'
     ],
     guideStepsBn: [
-      'রোল পেজ থেকে অভিভাবক / পিতামাতা বেছে নিন এবং ডেমো বা নিজের পাসওয়ার্ড দিয়ে সাইন ইন (অথবা নতুন ডেমো সাইন আপ) করুন।',
-      'অথেনটিকেটর অ্যাপ থেকে ৬ সংখ্যার 2FA কোড দিন — অথবা ডেমো মোডে 000000 ব্যবহার করুন।',
-      'ড্যাশবোর্ডে সন্তানের ক্লাস রুটিন, পরীক্ষার রুটিন, উপস্থিতি (%) এবং প্রকাশিত ফলাফল ও গ্রোথ চার্ট দেখুন।',
-      'বকেয়া টিউশন বা পরীক্ষার ফিতে Pay Fee Now ক্লিক করে তাৎক্ষণিক ফি পরিশোধ করুন (হিসাবরক্ষক রোলে সাথে সাথেই জমা দেখতে পাবেন)।',
-      'অন্য রোল দেখতে অবশ্যই Sign Out করে মূল রোল পেজে ফিরে যান।'
+      'অভিভাবক রোল বেছে ডেমো তথ্য বসান (অথবা নতুন সাইন আপ করুন)।',
+      'ডেমো মোডে 2FA কোড হিসেবে 000000 দিন।',
+      'রুটিন, উপস্থিতি, ফলাফল + গ্রোথ চার্ট দেখুন এবং Pay Fee Now দিয়ে ফি দিন।',
+      'অন্য রোল দেখতে Sign Out করুন।'
     ],
     tourSteps: [
       {
@@ -72,19 +76,20 @@ export const ROLE_PORTALS: RolePortalMeta[] = [
     taglineEn: 'My class timetable, exam schedule, marks, GPA growth & school notices.',
     taglineBn: 'নিজের ক্লাস রুটিন, পরীক্ষার সূচি, নম্বর, জিপিএ গ্রোথ ও স্কুল নোটিশ।',
     accentClass: 'border-sky-300 dark:border-sky-700',
+    previewImage: '/guide/guide-parent.png',
+    previewCaptionEn: 'Student Portal: weekly class routine, exam dates & academic progress chart.',
+    previewCaptionBn: 'শিক্ষার্থী পোর্টাল: সাপ্তাহিক ক্লাস রুটিন, পরীক্ষার তারিখ ও অগ্রগতি চার্ট।',
     guideStepsEn: [
-      'Select Student on the Role Page and Sign In or create a new demo student account.',
-      'Complete 2FA with your Authenticator code (or 000000 in Demo Mode).',
-      'View your Class Routine, Upcoming Exam Schedule, Attendance rate, and Term-by-Term GPA Growth.',
-      'Open Notices & Zero-Leak Assistant to read student announcements or ask safe campus questions.',
-      'Sign Out to return to the Role Selector.'
+      'Select Student on the Role Page and Sign In (or Sign Up).',
+      'Enter your 2FA code (or 000000 in Demo Mode).',
+      'Browse Class Routine, Exam Routine, Attendance %, and Results & Growth.',
+      'Read School Notices and Sign Out when finished.'
     ],
     guideStepsBn: [
-      'রোল পেজ থেকে শিক্ষার্থী বেছে সাইন ইন অথবা নতুন ডেমো সাইন আপ করুন।',
-      'অথেনটিকেটর কোড (অথবা ডেমো মোডে 000000) দিয়ে 2FA সম্পন্ন করুন।',
-      'আপনার ক্লাস রুটিন, পরীক্ষার সূচি, উপস্থিতির হার এবং টার্ম-ভিত্তিক জিপিএ গ্রোথ দেখুন।',
-      'শিক্ষার্থী নোটিশ পড়তে এবং নিরাপদ প্রশ্ন করতে Notices & Assistant ব্যবহার করুন।',
-      'অন্য রোলে যেতে Sign Out করুন।'
+      'শিক্ষার্থী রোল বেছে সাইন ইন (অথবা সাইন আপ) করুন।',
+      '2FA কোড দিন (ডেমো মোডে 000000)।',
+      'ক্লাস রুটিন, পরীক্ষার রুটিন, উপস্থিতি ও ফলাফল দেখুন।',
+      'নোটিশ পড়ে কাজ শেষে Sign Out করুন।'
     ],
     tourSteps: [
       {
@@ -110,19 +115,20 @@ export const ROLE_PORTALS: RolePortalMeta[] = [
     taglineEn: 'Daily attendance marking, exam mark entry, timetable & assigned sections.',
     taglineBn: 'দৈনিক উপস্থিতি গ্রহণ, পরীক্ষার নম্বর এন্ট্রি, রুটিন ও নির্ধারিত শাখা।',
     accentClass: 'border-indigo-300 dark:border-indigo-700',
+    previewImage: '/guide/guide-teacher.png',
+    previewCaptionEn: 'Teacher Workspace: today’s attendance summary, assigned sections & timetable.',
+    previewCaptionBn: 'শিক্ষক ওয়ার্কস্পেস: আজকের উপস্থিতি, নির্ধারিত শাখা ও ক্লাস রুটিন।',
     guideStepsEn: [
-      'Select Teacher on the Role Page, Sign In with demo credentials (or Sign Up), and verify 2FA (000000 in Demo Mode).',
-      'Review your teaching timetable, assigned sections, and today’s attendance count on your Teacher Workspace.',
-      'Open Attendance from the sidebar to mark Present/Late/Absent or submit correction requests.',
-      'Open Exams & Results to enter student marks, and Timetable to inspect period schedules.',
-      'Sign Out when done to switch safely to another role.'
+      'Select Teacher, Sign In with demo credentials, and enter 000000 for 2FA.',
+      'Check assigned sections, timetable, and today’s attendance summary.',
+      'Open Attendance to mark daily roll or Exams & Results to enter marks.',
+      'Click Sign Out when done.'
     ],
     guideStepsBn: [
-      'রোল পেজ থেকে শিক্ষক বেছে সাইন ইন বা সাইন আপ করুন এবং 000000 দিয়ে 2FA যাচাই করুন।',
-      'শিক্ষক ওয়ার্কস্পেসে আপনার ক্লাস রুটিন, নির্ধারিত শাখা ও আজকের উপস্থিতি দেখুন।',
-      'সাইডবার থেকে Attendance-এ গিয়ে উপস্থিতি নিন এবং Exams-এ গিয়ে নম্বর এন্ট্রি করুন।',
-      'ক্লাস সূচি দেখতে Timetable এবং নোটিশ দেখতে Notices ব্যবহার করুন।',
-      'কাজ শেষে Sign Out করে রোল পেজে ফিরে যান।'
+      'শিক্ষক রোলে সাইন ইন করে 000000 দিয়ে 2FA সম্পন্ন করুন।',
+      'নির্ধারিত শাখা, ক্লাস রুটিন ও আজকের উপস্থিতি দেখুন।',
+      'Attendance-এ হাজিরা নিন এবং Exams-এ নম্বর এন্ট্রি করুন।',
+      'কাজ শেষে Sign Out করুন।'
     ],
     tourSteps: [
       {
@@ -148,19 +154,20 @@ export const ROLE_PORTALS: RolePortalMeta[] = [
     taglineEn: 'Fee collection, live parent payments, expense vouchers, cash close & Trial Balance.',
     taglineBn: 'ফি আদায়, অভিভাবকদের পেমেন্ট যাচাই, ব্যয় ভাউচার ও ট্রায়াল ব্যালেন্স।',
     accentClass: 'border-amber-300 dark:border-amber-700',
+    previewImage: '/guide/guide-login.png',
+    previewCaptionEn: 'One-click Demo Login leads straight to live fee collection and balanced ledgers.',
+    previewCaptionBn: '১-ক্লিক ডেমো লগইন থেকে সরাসরি ফি আদায় ও ব্যালেন্সড লেজার।',
     guideStepsEn: [
-      'Select Accounts and Sign In (or Sign Up), then verify 2FA (000000 in Demo Mode).',
-      'Check Dashboard KPIs — any fee paid by the Parent role in your workspace appears immediately in Fee Collected and Net Surplus.',
-      'Open Fees & Billing to collect counter fees, view payment history, or print QR receipts.',
-      'Open Accounting to post double-entry expense vouchers, close the daily cash box, and audit the balanced Trial Balance.',
-      'Open Reports & Charts to export formula-safe CSV or PDF ledgers, then Sign Out.'
+      'Select Accounts and Sign In with Demo Fill + 000000.',
+      'Check Dashboard KPIs — Parent portal payments appear live in Fee Collected.',
+      'Use Fees & Billing for counter receipts and Accounting for vouchers & Trial Balance.',
+      'Export CSV/PDF from Reports & Charts, then Sign Out.'
     ],
     guideStepsBn: [
-      'হিসাব ও অর্থ রোলে সাইন ইন করুন এবং 000000 দিয়ে 2FA সম্পন্ন করুন।',
-      'ড্যাশবোর্ডেই অভিভাবক রোলে পরিশোধ করা ফি এবং নিট উদ্বৃত্তের লাইভ হিসাব দেখুন।',
-      'Fees & Billing থেকে কাউন্টার ফি আদায় এবং কিউআর রশিদ প্রিন্ট করুন।',
-      'Accounting থেকে ব্যয় ভাউচার, ক্যাশ ক্লোজ এবং ট্রায়াল ব্যালেন্স যাচাই করুন।',
-      'Reports থেকে CSV/PDF এক্সপোর্ট করুন এবং শেষে Sign Out করুন।'
+      'হিসাব ও অর্থ রোলে ডেমো তথ্য ও 000000 দিয়ে সাইন ইন করুন।',
+      'অভিভাবক পোর্টালে পরিশোধ করা ফি সাথে সাথেই ড্যাশবোর্ডে দেখুন।',
+      'Fees-এ রশিদ ও Accounting-এ ভাউচার ও ট্রায়াল ব্যালেন্স পরিচালনা করুন।',
+      'Reports থেকে এক্সপোর্ট করুন এবং শেষে Sign Out করুন।'
     ],
     tourSteps: [
       {
@@ -186,19 +193,20 @@ export const ROLE_PORTALS: RolePortalMeta[] = [
     taglineEn: 'Employee contracts, leave approvals, payroll runs, incentives & payout PINs.',
     taglineBn: 'কর্মচারী চুক্তি, ছুটি অনুমোদন, মাসিক বেতন, ভাতা ও পে-আউট পিন।',
     accentClass: 'border-rose-300 dark:border-rose-700',
+    previewImage: '/guide/guide-roles.png',
+    previewCaptionEn: 'Pick HR & Payroll from the 10-Role Selector to manage staff contracts & pay.',
+    previewCaptionBn: 'রোল পেজ থেকে এইচআর ও বেতন বেছে নিয়ে কর্মচারী ও বেতন পরিচালনা করুন।',
     guideStepsEn: [
-      'Choose HR & Payroll, Sign In or Sign Up, and complete 2FA (000000 in Demo Mode).',
-      'Open HR & Payroll from the sidebar to create employment contracts and configure leave types.',
-      'Review and approve pending staff leave requests and manage one-time incentives.',
-      'Generate monthly payroll runs, verify net payables, and reset locked employee payout PINs.',
-      'Sign Out when finished.'
+      'Choose HR & Payroll and Sign In with Demo Fill + 000000.',
+      'Open HR & Payroll to set employee contracts and leave types.',
+      'Approve staff leave requests and run monthly payroll.',
+      'Reset locked payout PINs if needed, then Sign Out.'
     ],
     guideStepsBn: [
-      'এইচআর ও বেতন রোলে সাইন ইন করে 000000 দিয়ে 2FA সম্পন্ন করুন।',
-      'সাইডবার থেকে HR & Payroll খুলে কর্মচারীদের চুক্তি ও ছুটির ধরন সেট করুন।',
-      'স্টাফদের ছুটির আবেদন অনুমোদন করুন এবং উৎসাহ ভাতা যুক্ত করুন।',
-      'মাসিক বেতন (Payroll Run) তৈরি করুন এবং প্রয়োজনে কর্মচারীদের পিন রিসেট করুন।',
-      'কাজ শেষে Sign Out করুন।'
+      'এইচআর ও বেতন রোলে ডেমো তথ্য ও 000000 দিয়ে সাইন ইন করুন।',
+      'HR & Payroll খুলে কর্মচারীর চুক্তি ও ছুটির ধরন সেট করুন।',
+      'ছুটির আবেদন অনুমোদন করুন এবং মাসিক বেতন প্রস্তুত করুন।',
+      'প্রয়োজনে পে-আউট পিন রিসেট করুন এবং শেষে Sign Out করুন।'
     ],
     tourSteps: [
       {
@@ -224,19 +232,20 @@ export const ROLE_PORTALS: RolePortalMeta[] = [
     taglineEn: 'Branch admissions, student lifecycle, academics, attendance & user accounts.',
     taglineBn: 'শাখার ভর্তি, শিক্ষার্থী প্রমোশন/টিসি, একাডেমিক্স ও ইউজার অ্যাকাউন্ট।',
     accentClass: 'border-cyan-300 dark:border-cyan-700',
+    previewImage: '/guide/guide-roles.png',
+    previewCaptionEn: 'Branch Admins oversee classes, admissions, attendance approvals, and staff.',
+    previewCaptionBn: 'শাখা অ্যাডমিন শ্রেণি, ভর্তি, উপস্থিতি অনুমোদন ও স্টাফ পরিচালনা করেন।',
     guideStepsEn: [
-      'Sign In under Branch Admin and verify 2FA (000000 in Demo Mode).',
-      'Manage Classes, Shifts, Sections, and Subjects in Academics & Structure.',
-      'Process applications in Admissions, bulk CSV imports in Lifecycle & Import, and attendance corrections.',
-      'Create branch Teacher, Student, Guardian, or Staff accounts with 2FA QR codes in Admin Settings.',
-      'Sign Out to return to the Role Selector.'
+      'Sign In under Branch Admin with 000000 2FA.',
+      'Manage Classes, Shifts & Sections in Academics & Structure.',
+      'Approve admissions, CSV imports, and attendance corrections.',
+      'Create branch user accounts in Admin Settings, then Sign Out.'
     ],
     guideStepsBn: [
-      'শাখা অ্যাডমিন হিসেবে সাইন ইন ও 2FA যাচাই করুন।',
-      'Academics-এ শ্রেণি, শিফট ও শাখা এবং Admissions-এ ভর্তি কার্যক্রম পরিচালনা করুন।',
-      'Lifecycle-এ প্রমোশন/টিসি ও CSV ইমপোর্ট এবং Admin Settings-এ নতুন ইউজার তৈরি করুন।',
-      'শাখার ফলাফল যাচাই ও রুটিন পরিচালনা করুন।',
-      'কাজ শেষে Sign Out করুন।'
+      'শাখা অ্যাডমিন রোলে 000000 দিয়ে সাইন ইন করুন।',
+      'Academics-এ শ্রেণি ও শাখা এবং Admissions-এ ভর্তি পরিচালনা করুন।',
+      'CSV ইমপোর্ট ও উপস্থিতি সংশোধন অনুমোদন করুন।',
+      'Admin Settings-এ নতুন ইউজার তৈরি করুন এবং শেষে Sign Out করুন।'
     ],
     tourSteps: [
       {
@@ -262,18 +271,20 @@ export const ROLE_PORTALS: RolePortalMeta[] = [
     taglineEn: 'Multi-branch academics, result publishing, finance approvals & consolidated reports.',
     taglineBn: 'বহু-শাখার একাডেমিক্স, ফলাফল প্রকাশ, আর্থিক অনুমোদন ও সমন্বিত রিপোর্ট।',
     accentClass: 'border-violet-300 dark:border-violet-700',
+    previewImage: '/guide/guide-roles.png',
+    previewCaptionEn: 'Organization Admins coordinate multi-branch results, finances, and reports.',
+    previewCaptionBn: 'প্রতিষ্ঠান অ্যাডমিন সব শাখার ফলাফল, হিসাব ও রিপোর্ট পরিচালনা করেন।',
     guideStepsEn: [
-      'Sign In under Organization Admin with 2FA (000000 in Demo Mode).',
-      'Switch branches in the top header to oversee multiple campuses from one dashboard.',
-      'Approve and publish verified exam results, manage institution-wide notices, and audit finances.',
-      'Create role accounts and configure licensed modules in Admin Settings.',
-      'Sign Out when done.'
+      'Sign In under Organization Admin with 000000 2FA.',
+      'Switch branches from the top header bar anytime.',
+      'Publish verified exam results, notices, and consolidated reports.',
+      'Manage users in Admin Settings, then Sign Out.'
     ],
     guideStepsBn: [
-      'প্রতিষ্ঠান অ্যাডমিন হিসেবে সাইন ইন ও 2FA সম্পন্ন করুন।',
-      'উপরের ব্রাঞ্চ সিলেক্টর দিয়ে একাধিক শাখার অবস্থা একসাথে দেখুন।',
-      'যাচাইকৃত পরীক্ষার ফলাফল প্রকাশ করুন, নোটিশ পাঠান এবং আর্থিক রিপোর্ট দেখুন।',
-      'Admin Settings থেকে ইউজার ও মডিউল পরিচালনা করুন এবং শেষে Sign Out করুন।'
+      'প্রতিষ্ঠান অ্যাডমিন রোলে 000000 দিয়ে সাইন ইন করুন।',
+      'হেডারের ব্রাঞ্চ সিলেক্টর দিয়ে শাখা পরিবর্তন করুন।',
+      'ফলাফল প্রকাশ করুন, নোটিশ পাঠান এবং সমন্বিত রিপোর্ট দেখুন।',
+      'Admin Settings থেকে ইউজার পরিচালনা করে শেষে Sign Out করুন।'
     ],
     tourSteps: [
       {
@@ -299,18 +310,20 @@ export const ROLE_PORTALS: RolePortalMeta[] = [
     taglineEn: 'Executive KPIs, financial surplus, branch creation, Security Vault & dual approvals.',
     taglineBn: 'নির্বাহী কেপিআই, নিট উদ্বৃত্ত, শাখা তৈরি, সিকিউরিটি ভল্ট ও চূড়ান্ত অনুমোদন।',
     accentClass: 'border-teal-300 dark:border-teal-700',
+    previewImage: '/guide/guide-roles.png',
+    previewCaptionEn: 'Owner / Founder views live financial surplus, branches, and Security Vault.',
+    previewCaptionBn: 'প্রতিষ্ঠাতা / মালিক আর্থিক উদ্বৃত্ত, শাখা ও সিকিউরিটি ভল্ট পর্যবেক্ষণ করেন।',
     guideStepsEn: [
-      'Sign In under Owner / Founder and complete 2FA (000000 in Demo Mode).',
-      'Inspect live Student Occupancy, Attendance Rate, Fee Collection, and Net Surplus on Dashboard.',
-      'Open Branches to add new 4-letter campuses and Reports & Charts for financial exports.',
-      'Open Security Vault to verify the tamper-evident audit hash chain and review sensitive logs.',
-      'Sign Out to return to the Role Selector.'
+      'Sign In under Owner / Founder with 000000 2FA.',
+      'Review live Occupancy, Attendance, Collection, and Net Surplus KPIs.',
+      'Add new campuses in Branches or export ledgers in Reports & Charts.',
+      'Verify audit chain integrity in Security Vault, then Sign Out.'
     ],
     guideStepsBn: [
-      'প্রতিষ্ঠাতা / মালিক রোলে সাইন ইন ও 2FA যাচাই করুন।',
-      'ড্যাশবোর্ডে আসন সংখ্যা, উপস্থিতি, ফি আদায় ও নিট উদ্বৃত্ত দেখুন।',
-      'Branches থেকে নতুন শাখা তৈরি এবং Security Vault থেকে অডিট লগের নিরাপত্তা যাচাই করুন।',
-      'Reports থেকে আর্থিক বিবরণী দেখুন এবং শেষে Sign Out করুন।'
+      'প্রতিষ্ঠাতা / মালিক রোলে 000000 দিয়ে সাইন ইন করুন।',
+      'ড্যাশবোর্ডে শিক্ষার্থী সংখ্যা, উপস্থিতি ও নিট উদ্বৃত্ত দেখুন।',
+      'Branches-এ নতুন শাখা এবং Reports-এ আর্থিক এক্সপোর্ট করুন।',
+      'Security Vault-এ অডিট লগ যাচাই করে শেষে Sign Out করুন।'
     ],
     tourSteps: [
       {
@@ -336,17 +349,20 @@ export const ROLE_PORTALS: RolePortalMeta[] = [
     taglineEn: 'Bus fleet, drivers, route stops, student assignments & fuel expense vouchers.',
     taglineBn: 'বাস, চালক, রুট ও স্টপেজ, শিক্ষার্থী আসন বরাদ্দ ও জ্বালানি খরচ।',
     accentClass: 'border-orange-300 dark:border-orange-700',
+    previewImage: '/guide/guide-login.png',
+    previewCaptionEn: 'Staff & Transport manages school buses, drivers, stops, and fuel expenses.',
+    previewCaptionBn: 'স্টাফ ও পরিবহন রোলে বাস, চালক, স্টপেজ ও জ্বালানি খরচ পরিচালনা করুন।',
     guideStepsEn: [
-      'Select Staff & Transport, Sign In or Sign Up, and complete 2FA (000000 in Demo Mode).',
-      'Open Transport from the sidebar to manage buses, drivers, and route stops.',
-      'Assign students to routes (seat capacity is automatically enforced) and record fuel/maintenance expenses.',
-      'Check Employee & General Notices on Notices & Portal, then Sign Out.'
+      'Select Staff & Transport and Sign In with 000000 2FA.',
+      'Open Transport from the sidebar to add buses, drivers, and stops.',
+      'Assign students to seats and record fuel or repair expenses.',
+      'Check Staff Notices and Sign Out when finished.'
     ],
     guideStepsBn: [
-      'স্টাফ ও পরিবহন রোলে সাইন ইন করে 000000 দিয়ে 2FA সম্পন্ন করুন।',
-      'সাইডবার থেকে Transport খুলে বাস, চালক ও রুট পরিচালনা করুন।',
-      'শিক্ষার্থীদের বাসের আসন বরাদ্দ দিন এবং জ্বালানি/মেরামত খরচ এন্ট্রি করুন।',
-      'অফিস নোটিশ পড়ুন এবং কাজ শেষে Sign Out করুন।'
+      'স্টাফ ও পরিবহন রোলে 000000 দিয়ে সাইন ইন করুন।',
+      'Transport খুলে বাস, চালক ও রুট স্টপেজ যোগ করুন।',
+      'শিক্ষার্থীদের আসন বরাদ্দ ও জ্বালানি খরচ এন্ট্রি করুন।',
+      'নোটিশ পড়ুন এবং কাজ শেষে Sign Out করুন।'
     ],
     tourSteps: [
       {
@@ -372,19 +388,20 @@ export const ROLE_PORTALS: RolePortalMeta[] = [
     taglineEn: 'No-code 10-role × 115-feature matrix, ECDSA Policy Lock, branches & diagnostics.',
     taglineBn: '১০টি রোলের ১১৫টি ফিচার সুইচ, ইসিডিএসএ পলিসি লক, শাখা ও ডায়াগনস্টিকস।',
     accentClass: 'border-blue-400 dark:border-blue-600',
+    previewImage: '/guide/guide-superadmin.png',
+    previewCaptionEn: 'Super Admin Configurator: toggle 115 features across 10 roles + ECDSA Lock.',
+    previewCaptionBn: 'সুপার অ্যাডমিন কনফিগারেটর: ১০ রোলের ১১৫টি ফিচার সুইচ ও ECDSA লক।',
     guideStepsEn: [
-      'Select Super Admin (Creator) and Sign In with 2FA (000000 in Demo Mode).',
-      'Open Super Admin from the sidebar to access the No-Code Configurator across all 10 roles.',
-      'Toggle any feature ON/OFF per role (for example, turn off Parent Results or Pay Fees, or toggle Self Sign-Up & 2FA).',
-      'Click Lock & Sign Policy (ECDSA) to cryptographically lock disabled features at both UI and API — and flip any switch back ON in 1 click whenever needed.',
-      'Monitor System Diagnostics, Branches, Sync, and Security Vault, then Sign Out.'
+      'Sign In under Super Admin (Creator) with 000000 2FA.',
+      'Open Super Admin to view all 10 roles × 115 feature switches.',
+      'Flip any feature ON/OFF with zero code (e.g. Parent Results or Pay Fees).',
+      'Click Lock & Sign Policy (ECDSA) to lock rules, then Sign Out.'
     ],
     guideStepsBn: [
-      'সুপার অ্যাডমিন (নির্মাতা) রোলে সাইন ইন ও 2FA যাচাই করুন।',
-      'সাইডবার থেকে Super Admin খুলে ১০টি রোলের ১১৫টি ফিচার সুইচ নিয়ন্ত্রণ করুন।',
-      'যেকোনো রোলের ফিচার (যেমন অভিভাবকের ফলাফল, ফি পেমেন্ট, সাইন-আপ বা 2FA) কোড ছাড়াই চালু বা বন্ধ করুন।',
-      'Lock & Sign Policy ক্লিক করে বন্ধ ফিচারগুলো নিরাপদে লক করুন — প্রয়োজনে ১ ক্লিকেই আবার চালু করতে পারবেন।',
-      'System Diagnostics ও Security Vault পর্যবেক্ষণ করে শেষে Sign Out করুন।'
+      'সুপার অ্যাডমিন রোলে 000000 দিয়ে সাইন ইন করুন।',
+      'Super Admin খুলে ১০টি রোলের ১১৫টি ফিচার সুইচ দেখুন।',
+      'কোড ছাড়াই যেকোনো ফিচার (যেমন ফলাফল বা ফি পেমেন্ট) চালু/বন্ধ করুন।',
+      'Lock & Sign Policy (ECDSA) ক্লিক করে লক করুন এবং শেষে Sign Out করুন।'
     ],
     tourSteps: [
       {
