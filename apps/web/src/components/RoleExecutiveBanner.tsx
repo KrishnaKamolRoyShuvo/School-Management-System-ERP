@@ -144,31 +144,31 @@ export function RoleExecutiveBanner({ primaryRole }: { primaryRole: string }) {
   return (
     <section
       data-testid="role-executive-banner"
-      className={`rounded-2xl border p-5 space-y-3 ${cfg.accentClass}`}
+      className={`rounded-2xl border p-5 sm:p-6 shadow-card space-y-3.5 ${cfg.accentClass}`}
     >
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="space-y-1">
           <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-slate-100">
             {isBn ? cfg.titleBn : cfg.titleEn}
           </h2>
-          <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-200 max-w-3xl">
+          <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-200 max-w-3xl leading-relaxed">
             {isBn ? cfg.subtitleBn : cfg.subtitleEn}
           </p>
         </div>
-        <span className="rounded-md bg-white/80 dark:bg-slate-900/80 border border-slate-300 dark:border-slate-700 px-2.5 py-1 text-xs font-mono font-semibold text-slate-800 dark:text-slate-200">
+        <span className="erp-badge bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 font-mono text-slate-800 dark:text-slate-200">
           {primaryRole}
         </span>
       </div>
 
       {visibleLinks.length > 0 && (
-        <div className="flex flex-wrap gap-2 pt-1">
+        <div className="flex flex-wrap gap-2.5 pt-1">
           {visibleLinks.map((link) => {
             const Icon = link.icon;
             return (
               <Link
                 key={link.to}
                 to={link.to}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 px-3 py-1.5 text-xs sm:text-sm font-semibold text-slate-900 dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800"
+                className="erp-btn-secondary min-h-[40px] px-3.5 text-xs sm:text-sm font-semibold"
               >
                 <Icon className="h-4 w-4 text-blue-700 dark:text-blue-300" aria-hidden="true" />
                 <span>{isBn ? link.labelBn : link.labelEn}</span>
