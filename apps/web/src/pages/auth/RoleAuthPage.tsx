@@ -701,8 +701,8 @@ export function RoleAuthPage() {
                 </div>
                 <p className="text-xs sm:text-sm text-amber-900 dark:text-amber-200 leading-relaxed">
                   {isBn
-                    ? 'বারবার সাইন-আপ না করে সরাসরি টেস্ট করতে নিচের তথ্য ব্যবহার করতে পারেন, অথবা বাম পাশ থেকে নিজের প্রোফাইলও তৈরি করতে পারেন।'
-                    : 'Use these ready-made workspace credentials to test immediately without signing up 10 times, or create your own profile on the left.'}
+                    ? 'বারবার সাইন-আপ না করে সরাসরি টেস্ট করতে নিচের তথ্য ব্যবহার করতে পারেন, অথবা নতুন প্রোফাইল তৈরি করতে পারেন।'
+                    : 'Use these ready-made workspace credentials to test immediately without signing up 10 times, or create your own profile in the Create Account tab.'}
                 </p>
                 <div className="rounded-xl bg-white dark:bg-slate-900 border border-amber-200 dark:border-amber-800 p-3 space-y-1.5 text-xs font-mono">
                   <div><span className="text-slate-500">Username:</span> <strong>{demoCred.username}</strong></div>
