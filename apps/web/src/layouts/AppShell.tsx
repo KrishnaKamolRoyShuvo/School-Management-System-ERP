@@ -164,9 +164,9 @@ export function AppShell({ children }: { children: ReactNode }) {
                   data-testid={item.testId}
                   onClick={() => setMobileNavOpen(false)}
                   className={({ isActive }) =>
-                    `flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm font-medium transition-colors ${
+                    `flex items-center gap-2.5 min-h-[40px] rounded-xl px-3 py-2 text-sm font-medium transition-colors ${
                       isActive
-                        ? 'bg-blue-700 text-white'
+                        ? 'bg-blue-700 text-white shadow-card'
                         : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'
                     }`
                   }
@@ -215,8 +215,8 @@ export function AppShell({ children }: { children: ReactNode }) {
 
       {/* Main Content Column */}
       <div className="flex-1 flex flex-col min-w-0">
-        <header className="border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
-          <div className="px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+        <header className="sticky top-0 z-20 border-b border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 backdrop-blur-sm">
+          <div className="px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0">
               <button
                 type="button"
