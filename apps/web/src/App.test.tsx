@@ -467,6 +467,16 @@ describe('Login-First App Shell', () => {
 
     await waitFor(() => {
       expect(screen.getByTestId('two-minute-guide-modal')).toBeInTheDocument();
+      expect(screen.getByTestId('guide-screenshot-preview')).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByTestId('guide-screenshot-zoom-btn'));
+    await waitFor(() => {
+      expect(screen.getByTestId('guide-screenshot-lightbox')).toBeInTheDocument();
+    });
+    fireEvent.click(screen.getByTestId('guide-screenshot-zoom-close'));
+    await waitFor(() => {
+      expect(screen.queryByTestId('guide-screenshot-lightbox')).not.toBeInTheDocument();
     });
   });
 
