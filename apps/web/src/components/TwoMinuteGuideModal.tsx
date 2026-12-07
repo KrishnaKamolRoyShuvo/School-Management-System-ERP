@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { BookOpen, CheckCircle2, X } from 'lucide-react';
+import { BookOpen, CheckCircle2, Maximize2, X } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { findRolePortalByCode, ROLE_PORTALS } from '../data/roleGuides';
 
@@ -47,11 +47,13 @@ export function TwoMinuteGuideBanner({
 export function TwoMinuteGuideModal() {
   const { language, guideOpen, guideRoleCode, closeGuide } = useApp();
   const [selectedRoleCode, setSelectedRoleCode] = useState<string>(guideRoleCode ?? 'GUARDIAN');
+  const [zoomOpen, setZoomOpen] = useState(false);
   const isBn = language === 'bn';
 
   useEffect(() => {
     if (guideOpen && guideRoleCode) {
       setSelectedRoleCode(guideRoleCode);
+      setZoomOpen(false);
     }
   }, [guideOpen, guideRoleCode]);
 
@@ -59,12 +61,16 @@ export function TwoMinuteGuideModal() {
     if (!guideOpen) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        closeGuide();
+        if (zoomOpen) {
+          setZoomOpen(false);
+        } else {
+          closeGuide();
+        }
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [guideOpen, closeGuide]);
+  }, [guideOpen, zoomOpen, closeGuide]);
 
   if (!guideOpen) return null;
 
@@ -86,13 +92,18 @@ export function TwoMinuteGuideModal() {
               <BookOpen className="h-5 w-5" aria-hidden="true" />
             </div>
             <div>
-              <h2 id="two-minute-guide-title" className="text-base sm:text-lg font-bold text-slate-900 dark:text-slate-100">
-                {isBn ? '২ মিনিটের ব্যবহার নির্দেশিকা (সকল রোল)' : '2-Minute System Guide (All 10 Roles)'}
-              </h2>
-              <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300">
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 id="two-minute-guide-title" className="text-base sm:text-lg font-bold text-slate-900 dark:text-slate-100">
+                  {isBn ? '২ মিনিটের ব্যবহার নির্দেশিকা' : '2-Minute System Guide'}
+                </h2>
+                <span className="erp-badge bg-blue-50 dark:bg-blue-950/60 text-blue-800 dark:text-blue-200 border border-blue-200 dark:border-blue-800">
+                  {isBn ? 'সব ১০টি রোল · ~২ মিনিট' : 'All 10 Roles · ~2 min read'}
+                </span>
+              </div>
+              <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 mt-0.5">
                 {isBn
-                  ? 'লগইন থেকে শুরু করে সম্পূর্ণ কাজের সহজ ধাপসমূহ'
-                  : 'Simple, short steps from Login & 2FA to completing each role’s workflow'}
+                  ? 'সহজ ৪টি ধাপে লগইন থেকে সম্পূর্ণ কাজ শিখুন'
+                  : 'Quick 4-step walkthrough with real screen previews'}
               </p>
             </div>
           </div>
@@ -132,37 +143,65 @@ export function TwoMinuteGuideModal() {
         </div>
 
         <div className="p-5 overflow-y-auto space-y-4">
-          <div className={`rounded-xl border p-4 ${activeMeta.accentClass}`}>
-            <div className="text-base font-bold text-slate-900 dark:text-slate-100">
+          <div className={`rounded-xl border border-t-4 bg-white dark:bg-slate-900 p-3.5 ${activeMeta.accentClass}`}>
+            <div className="text-sm sm:text-base font-bold text-slate-900 dark:text-slate-100">
               {isBn ? activeMeta.labelBn : activeMeta.labelEn}
             </div>
-            <p className="text-sm text-slate-700 dark:text-slate-200 mt-1">
+            <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 mt-0.5">
               {isBn ? activeMeta.taglineBn : activeMeta.taglineEn}
             </p>
           </div>
 
-          <ol className="space-y-3">
-            {steps.map((step, idx) => (
-              <li
-                key={idx}
-                className="flex items-start gap-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/40 p-3.5"
-              >
-                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-blue-700 text-white text-xs font-bold mt-0.5">
-                  {idx + 1}
-                </span>
-                <span className="text-sm sm:text-base text-slate-800 dark:text-slate-100 leading-relaxed">
-                  {step}
-                </span>
-              </li>
-            ))}
-          </ol>
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-start">
+            <ol className="md:col-span-7 space-y-2.5">
+              {steps.map((step, idx) => (
+                <li
+                  key={idx}
+                  className="flex items-start gap-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/60 p-3"
+                >
+                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-blue-700 text-white text-xs font-bold mt-0.5">
+                    {idx + 1}
+                  </span>
+                  <span className="text-xs sm:text-sm text-slate-800 dark:text-slate-100 leading-relaxed">
+                    {step}
+                  </span>
+                </li>
+              ))}
+            </ol>
 
-          <div className="rounded-xl border border-emerald-300 dark:border-emerald-800 bg-emerald-50/70 dark:bg-emerald-950/30 p-3.5 flex items-start gap-2.5 text-sm text-emerald-900 dark:text-emerald-200">
-            <CheckCircle2 className="h-5 w-5 shrink-0 mt-0.5" aria-hidden="true" />
+            <div className="md:col-span-5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/60 p-3 space-y-2.5">
+              <div className="text-xs font-semibold text-slate-700 dark:text-slate-200">
+                {isBn ? 'স্ক্রিন প্রিভিউ' : 'Screen Preview'}
+              </div>
+              <div className="overflow-hidden rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+                <img
+                  src={activeMeta.previewImage}
+                  alt={isBn ? activeMeta.previewCaptionBn : activeMeta.previewCaptionEn}
+                  data-testid="guide-screenshot-preview"
+                  className="w-full h-auto object-cover aspect-video"
+                />
+              </div>
+              <p className="text-xs text-slate-600 dark:text-slate-300 leading-snug">
+                {isBn ? activeMeta.previewCaptionBn : activeMeta.previewCaptionEn}
+              </p>
+              <button
+                type="button"
+                data-testid="guide-screenshot-zoom-btn"
+                onClick={() => setZoomOpen(true)}
+                className="w-full inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-1.5 text-xs font-semibold text-slate-800 dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800"
+              >
+                <Maximize2 className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>{isBn ? 'বড় করে দেখুন' : 'Zoom Preview'}</span>
+              </button>
+            </div>
+          </div>
+
+          <div className="rounded-xl border border-emerald-300 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/40 p-3 flex items-start gap-2.5 text-xs sm:text-sm text-emerald-950 dark:text-emerald-100">
+            <CheckCircle2 className="h-4 w-4 shrink-0 mt-0.5 text-emerald-700 dark:text-emerald-300" aria-hidden="true" />
             <div>
               {isBn
-                ? 'টিপস: ডেমো মোডে যেকোনো রোলে সাইন ইন করার সময় 2FA কোড হিসেবে আপনার অথেনটিকেটর কোড অথবা 000000 ব্যবহার করতে পারবেন। অন্য রোল দেখতে অবশ্যই Sign Out করুন।'
-                : 'Tip: In Demo Mode, enter your Authenticator code OR 000000 for 2FA. Always click Sign Out to switch safely to another role.'}
+                ? 'টিপস: ডেমো মোডে 2FA কোড হিসেবে 000000 ব্যবহার করতে পারবেন। অন্য রোল দেখতে Sign Out করুন।'
+                : 'Quick Tip: In Demo Mode, enter 000000 for 2FA. Click Sign Out anytime to try another role.'}
             </div>
           </div>
         </div>
@@ -171,12 +210,48 @@ export function TwoMinuteGuideModal() {
           <button
             type="button"
             onClick={closeGuide}
-            className="rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800"
+            className="erp-btn-primary px-4 text-xs sm:text-sm"
           >
             {isBn ? 'বুঝেছি, বন্ধ করুন' : 'Got It, Close'}
           </button>
         </div>
       </div>
+
+      {zoomOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={isBn ? 'বড় স্ক্রিন প্রিভিউ' : 'Enlarged screen preview'}
+          data-testid="guide-screenshot-lightbox"
+          className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-slate-950/85"
+          onClick={() => setZoomOpen(false)}
+        >
+          <div
+            className="relative w-full max-w-5xl rounded-2xl border border-slate-700 bg-slate-900 p-3 space-y-2"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between gap-2 px-1">
+              <span className="text-xs sm:text-sm font-medium text-slate-200">
+                {isBn ? activeMeta.previewCaptionBn : activeMeta.previewCaptionEn}
+              </span>
+              <button
+                type="button"
+                data-testid="guide-screenshot-zoom-close"
+                aria-label={isBn ? 'প্রিভিউ বন্ধ করুন' : 'Close zoom preview'}
+                onClick={() => setZoomOpen(false)}
+                className="rounded-lg border border-slate-700 bg-slate-800 p-1.5 text-slate-200 hover:bg-slate-700"
+              >
+                <X className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
+            <img
+              src={activeMeta.previewImage}
+              alt={isBn ? activeMeta.previewCaptionBn : activeMeta.previewCaptionEn}
+              className="w-full h-auto rounded-xl border border-slate-700"
+            />
+          </div>
+        </div>
+      )}
     </div>
   );
 }
