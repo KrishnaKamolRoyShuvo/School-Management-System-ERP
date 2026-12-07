@@ -224,12 +224,8 @@ export function TwoMinuteGuideModal() {
           aria-label={isBn ? 'বড় স্ক্রিন প্রিভিউ' : 'Enlarged screen preview'}
           data-testid="guide-screenshot-lightbox"
           className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-slate-950/85"
-          onClick={() => setZoomOpen(false)}
         >
-          <div
-            className="relative w-full max-w-5xl rounded-2xl border border-slate-700 bg-slate-900 p-3 space-y-2"
-            onClick={(e) => e.stopPropagation()}
-          >
+          <div className="relative w-full max-w-5xl rounded-2xl border border-slate-700 bg-slate-900 p-3 space-y-2">
             <div className="flex items-center justify-between gap-2 px-1">
               <span className="text-xs sm:text-sm font-medium text-slate-200">
                 {isBn ? activeMeta.previewCaptionBn : activeMeta.previewCaptionEn}
