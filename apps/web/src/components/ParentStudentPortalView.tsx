@@ -258,9 +258,11 @@ export function ParentStudentPortalView({ role }: { role: 'GUARDIAN' | 'STUDENT'
         {activeChild ? (
           <>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-              <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 space-y-1">
-                <div className="flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-300">
-                  <UserCheck className="h-4 w-4 text-blue-600 dark:text-blue-400" aria-hidden="true" />
+              <div className="erp-card p-5 space-y-1.5">
+                <div className="flex items-center gap-2 text-xs font-medium text-slate-600 dark:text-slate-300">
+                  <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300">
+                    <UserCheck className="h-4 w-4" aria-hidden="true" />
+                  </span>
                   <span>{isBn ? 'শিক্ষার্থীর তথ্য' : 'Student Profile'}</span>
                 </div>
                 <div className="text-base font-bold text-slate-900 dark:text-slate-100">
@@ -272,9 +274,11 @@ export function ParentStudentPortalView({ role }: { role: 'GUARDIAN' | 'STUDENT'
                 </div>
               </div>
 
-              <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 space-y-1">
-                <div className="flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-300">
-                  <CalendarCheck2 className="h-4 w-4 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+              <div className="erp-card p-5 space-y-1.5">
+                <div className="flex items-center gap-2 text-xs font-medium text-slate-600 dark:text-slate-300">
+                  <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300">
+                    <CalendarCheck2 className="h-4 w-4" aria-hidden="true" />
+                  </span>
                   <span>{isBn ? 'উপস্থিতির হার' : 'Attendance Rate'}</span>
                 </div>
                 <div className="text-xl font-bold text-slate-900 dark:text-slate-100">
@@ -287,9 +291,11 @@ export function ParentStudentPortalView({ role }: { role: 'GUARDIAN' | 'STUDENT'
                 </div>
               </div>
 
-              <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 space-y-1">
-                <div className="flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-300">
-                  <Award className="h-4 w-4 text-amber-600 dark:text-amber-400" aria-hidden="true" />
+              <div className="erp-card p-5 space-y-1.5">
+                <div className="flex items-center gap-2 text-xs font-medium text-slate-600 dark:text-slate-300">
+                  <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300">
+                    <Award className="h-4 w-4" aria-hidden="true" />
+                  </span>
                   <span>{isBn ? 'সর্বশেষ ফলাফল' : 'Latest Term GPA'}</span>
                 </div>
                 {canSeeResults ? (
@@ -309,25 +315,27 @@ export function ParentStudentPortalView({ role }: { role: 'GUARDIAN' | 'STUDENT'
                 )}
               </div>
 
-              <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 space-y-1">
-                <div className="flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-300">
-                  <CreditCard className="h-4 w-4 text-indigo-600 dark:text-indigo-400" aria-hidden="true" />
+              <div className="erp-card p-5 space-y-1.5">
+                <div className="flex items-center gap-2 text-xs font-medium text-slate-600 dark:text-slate-300">
+                  <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300">
+                    <CreditCard className="h-4 w-4" aria-hidden="true" />
+                  </span>
                   <span>{isBn ? 'বকেয়া / পরিশোধিত ফি' : 'Fee Balance'}</span>
                 </div>
-                <div className="text-xl font-bold text-slate-900 dark:text-slate-100">
+                <div className="text-xl font-bold font-mono text-slate-900 dark:text-slate-100">
                   {formatCurrencyBdt(totalDue, language)}
                 </div>
-                <div className="text-xs text-emerald-700 dark:text-emerald-300">
+                <div className="text-xs text-emerald-700 dark:text-emerald-300 font-medium">
                   {isBn ? 'পরিশোধিত:' : 'Paid:'} {formatCurrencyBdt(totalPaid, language)}
                 </div>
               </div>
             </div>
 
-            <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden">
+            <div className="erp-card overflow-hidden">
               <div
                 role="tablist"
                 aria-label={isBn ? 'পোর্টাল সেকশন' : 'Portal sections'}
-                className="flex flex-wrap gap-1 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/50 p-2"
+                className="flex flex-wrap gap-1.5 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/60 p-2.5"
               >
                 {tabs.map((tab) => (
                   <button
@@ -337,9 +345,9 @@ export function ParentStudentPortalView({ role }: { role: 'GUARDIAN' | 'STUDENT'
                     aria-selected={activeTab === tab.id}
                     data-testid={`tab-portal-${tab.id}`}
                     onClick={() => setActiveTab(tab.id)}
-                    className={`rounded-lg px-3.5 py-2 text-xs sm:text-sm font-semibold transition-colors ${
+                    className={`min-h-[40px] rounded-xl px-3.5 py-2 text-xs sm:text-sm font-semibold transition-colors ${
                       activeTab === tab.id
-                        ? 'bg-blue-700 text-white'
+                        ? 'bg-blue-700 text-white shadow-card'
                         : 'text-slate-700 dark:text-slate-200 hover:bg-slate-200/70 dark:hover:bg-slate-800'
                     }`}
                   >
