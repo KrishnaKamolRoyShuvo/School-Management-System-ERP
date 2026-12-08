@@ -43,6 +43,8 @@ interface AppContextValue {
   bootstrapStatus: BootstrapStatusResponse | null;
   demoModeEnabled: boolean;
   demoWorkspace: DemoWorkspaceInfoDto | null;
+  demoWorkspaceLoading: boolean;
+  demoWorkspaceError: string | null;
   initDemoWorkspace: (forceNew?: boolean) => Promise<DemoWorkspaceInfoDto | null>;
   resetDemoWorkspace: () => Promise<DemoWorkspaceInfoDto | null>;
   lastBootstrapResult: BootstrapSetupResponse | null;
@@ -65,6 +67,8 @@ interface AppContextValue {
   guideRoleCode: string | undefined;
   openGuide: (roleCode?: string) => void;
   closeGuide: () => void;
+  showGuideBanner: boolean;
+  dismissGuideBanner: () => void;
 }
 
 const AppContext = createContext<AppContextValue | null>(null);
@@ -81,6 +85,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [loadingReadiness, setLoadingReadiness] = useState(true);
   const [bootstrapStatus, setBootstrapStatus] = useState<BootstrapStatusResponse | null>(null);
   const [demoWorkspace, setDemoWorkspace] = useState<DemoWorkspaceInfoDto | null>(null);
+  const [demoWorkspaceLoading, setDemoWorkspaceLoading] = useState(false);
+  const [demoWorkspaceError, setDemoWorkspaceError] = useState<string | null>(null);
   const [lastBootstrapResult, setLastBootstrapResult] = useState<BootstrapSetupResponse | null>(null);
   const [prefilledUsername, setPrefilledUsername] = useState('');
   const [currentUser, setCurrentUser] = useState<UserProfileDto | null>(null);
@@ -89,6 +95,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [activeBranchId, setActiveBranchId] = useState<string | undefined>(undefined);
   const [guideOpen, setGuideOpen] = useState(false);
   const [guideRoleCode, setGuideRoleCode] = useState<string | undefined>(undefined);
+  const [showGuideBanner, setShowGuideBanner] = useState<boolean>(
+    () => localStorage.getItem('sms_guide_banner_dismissed') !== '1',
+  );
+
+  const dismissGuideBanner = useCallback(() => {
+    localStorage.setItem('sms_guide_banner_dismissed', '1');
+    setShowGuideBanner(false);
+  }, []);
 
   const apiBase = import.meta.env.VITE_API_BASE_URL as string | undefined;
   const t = translations[language];
@@ -106,27 +120,45 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const initDemoWorkspace = useCallback(
     async (forceNew = false): Promise<DemoWorkspaceInfoDto | null> => {
+      setDemoWorkspaceLoading(true);
+      setDemoWorkspaceError(null);
       try {
         const storedCode = forceNew ? null : localStorage.getItem('sms_demo_workspace_code');
         const ws = await erpApi.initDemoWorkspace(storedCode, apiBase);
         localStorage.setItem('sms_demo_workspace_code', ws.workspaceCode);
         setDemoWorkspace(ws);
         return ws;
-      } catch {
+      } catch (err) {
+        const msg =
+          err instanceof Error && err.message
+            ? err.message
+            : 'Unable to initialize your private demo sandbox right now.';
+        setDemoWorkspaceError(msg);
         return null;
+      } finally {
+        setDemoWorkspaceLoading(false);
       }
     },
     [apiBase],
   );
 
   const resetDemoWorkspace = useCallback(async (): Promise<DemoWorkspaceInfoDto | null> => {
+    setDemoWorkspaceLoading(true);
+    setDemoWorkspaceError(null);
     try {
       const ws = await erpApi.resetDemoWorkspace(demoWorkspace?.workspaceCode ?? null, apiBase);
       localStorage.setItem('sms_demo_workspace_code', ws.workspaceCode);
       setDemoWorkspace(ws);
       return ws;
-    } catch {
+    } catch (err) {
+      const msg =
+        err instanceof Error && err.message
+          ? err.message
+          : 'Unable to reset your private demo sandbox right now.';
+      setDemoWorkspaceError(msg);
       return null;
+    } finally {
+      setDemoWorkspaceLoading(false);
     }
   }, [apiBase, demoWorkspace?.workspaceCode]);
 
@@ -184,12 +216,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (currentUser) {
+      dismissGuideBanner();
       void refreshControlPlane();
     } else {
       setControlPlane(null);
       setActiveBranchId(undefined);
     }
-  }, [currentUser, refreshControlPlane]);
+  }, [currentUser, dismissGuideBanner, refreshControlPlane]);
 
   const signOut = useCallback(async () => {
     try {
@@ -248,6 +281,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
         bootstrapStatus,
         demoModeEnabled,
         demoWorkspace,
+        demoWorkspaceLoading,
+        demoWorkspaceError,
         initDemoWorkspace,
         resetDemoWorkspace,
         lastBootstrapResult,
@@ -270,6 +305,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
         guideRoleCode,
         openGuide,
         closeGuide,
+        showGuideBanner,
+        dismissGuideBanner,
       }}
     >
       {children}
