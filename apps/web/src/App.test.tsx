@@ -583,7 +583,7 @@ describe('Login-First App Shell', () => {
     });
   });
 
-  it('keeps Parent Pay Fee button visible but disabled when Super Admin locks guardian.fees_pay', async () => {
+  it('hides Parent payment controls and policy notices with zero trace when guardian.fees_pay is disabled', async () => {
     mockReadyAndAuth({
       bootstrapped: true,
       demoModeEnabled: true,
@@ -608,11 +608,53 @@ describe('Login-First App Shell', () => {
       expect(screen.getByTestId('parent-student-portal')).toBeInTheDocument();
     });
 
+    expect(screen.getByTestId('tab-portal-fees')).toHaveTextContent('Fees');
+    expect(screen.getByTestId('tab-portal-fees')).not.toHaveTextContent('& Pay');
+
     fireEvent.click(screen.getByTestId('tab-portal-fees'));
     await waitFor(() => {
-      expect(screen.getByTestId('fees-pay-locked-notice')).toBeInTheDocument();
-      expect(screen.getByTestId('pay-fee-btn-sched-1')).toBeDisabled();
+      expect(screen.queryByTestId('fees-pay-locked-notice')).not.toBeInTheDocument();
+      expect(screen.queryByTestId('pay-fee-btn-sched-1')).not.toBeInTheDocument();
+      expect(screen.queryByTestId('portal-pay-method')).not.toBeInTheDocument();
     });
+  });
+
+  it('removes disabled Parent portal tabs, KPI cards, and sidebar links with zero trace', async () => {
+    mockReadyAndAuth({
+      bootstrapped: true,
+      demoModeEnabled: true,
+      me: {
+        userId: 'user-parent-1',
+        username: 'demo_guardian_wsdemo01',
+        fullName: 'Parent Demo User',
+        roles: ['GUARDIAN'],
+        permissions: ['*'],
+        enabledFeatures: ['guardian.dashboard', 'guardian.fees_view'],
+        mustChangePassword: false,
+        hasCompletedOnboardingTour: true,
+      },
+    });
+    render(
+      <MemoryRouter initialEntries={['/dashboard']}>
+        <App />
+      </MemoryRouter>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId('parent-student-portal')).toBeInTheDocument();
+    });
+
+    expect(screen.getByTestId('tab-portal-fees')).toBeInTheDocument();
+    expect(screen.getByTestId('kpi-portal-fees')).toBeInTheDocument();
+    expect(screen.queryByTestId('tab-portal-routine')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('tab-portal-exams')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('tab-portal-results')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('tab-portal-notices')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('kpi-portal-attendance')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('kpi-portal-gpa')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('results-locked-notice')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('nav-comms')).not.toBeInTheDocument();
+    expect(screen.queryByText(/Restricted by Policy/i)).not.toBeInTheDocument();
   });
 
   it('renders Super Admin 10-role policy configurator and ECDSA policy lock button on /superadmin', async () => {
