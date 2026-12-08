@@ -16,8 +16,12 @@ export function RoleLandingPage() {
     refreshAll,
     demoModeEnabled,
     demoWorkspace,
+    demoWorkspaceLoading,
+    demoWorkspaceError,
+    initDemoWorkspace,
     resetDemoWorkspace,
     openGuide,
+    showGuideBanner,
   } = useApp();
   const [resetting, setResetting] = useState(false);
   const isBn = language === 'bn';
@@ -55,15 +59,17 @@ export function RoleLandingPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            data-testid="two-minute-guide-btn"
-            onClick={() => openGuide('GUARDIAN')}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-blue-700 px-3.5 py-2 text-xs sm:text-sm font-semibold text-white hover:bg-blue-800"
-          >
-            <BookOpen className="h-4 w-4" aria-hidden="true" />
-            <span>{isBn ? '২ মিনিটের গাইড' : '2-Minute Guide'}</span>
-          </button>
+          {!showGuideBanner && (
+            <button
+              type="button"
+              data-testid="two-minute-guide-btn"
+              onClick={() => openGuide('GUARDIAN')}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-blue-700 px-3.5 py-2 text-xs sm:text-sm font-semibold text-white hover:bg-blue-800"
+            >
+              <BookOpen className="h-4 w-4" aria-hidden="true" />
+              <span>{isBn ? '২ মিনিটের গাইড' : '2-Minute Guide'}</span>
+            </button>
+          )}
           <button
             type="button"
             data-testid="lang-toggle"
@@ -158,27 +164,47 @@ export function RoleLandingPage() {
               <ShieldCheck className="h-5 w-5 shrink-0 text-emerald-700 dark:text-emerald-300 mt-0.5" aria-hidden="true" />
               <div className="space-y-0.5">
                 <div className="font-semibold text-emerald-950 dark:text-emerald-100">
-                  {isBn
-                    ? `আপনার ব্যক্তিগত ডেমো ওয়ার্কস্পেস: ${demoWorkspace?.workspaceCode ?? 'প্রস্তুত হচ্ছে...'}`
-                    : `Your Private Demo Sandbox: ${demoWorkspace?.workspaceCode ?? 'Initializing...'}`}
+                  {demoWorkspaceLoading
+                    ? isBn ? 'আপনার ব্যক্তিগত ডেমো স্যান্ডবক্স প্রস্তুত হচ্ছে...' : 'Preparing your private demo sandbox...'
+                    : demoWorkspace
+                      ? isBn
+                        ? `আপনার ব্যক্তিগত ডেমো স্যান্ডবক্স: ${demoWorkspace.workspaceCode}`
+                        : `Your Private Demo Sandbox: ${demoWorkspace.workspaceCode}`
+                      : isBn
+                        ? 'ডেমো স্যান্ডবক্স প্রস্তুত করা যায়নি'
+                        : 'Demo Sandbox Needs Attention'}
                 </div>
                 <p className="text-xs sm:text-sm text-emerald-900 dark:text-emerald-200">
-                  {isBn
-                    ? 'এক রোলে (যেমন অভিভাবক হিসেবে ফি পরিশোধ) কোনো কাজ করলে তা আপনার একই ওয়ার্কস্পেসের অন্য রোলে (যেমন হিসাবরক্ষক) সংরক্ষিত থাকবে, কিন্তু অন্য ভিজিটরদের ডেটা থেকে সম্পূর্ণ আলাদা থাকবে।'
-                    : 'Actions you take in one role (like paying a fee as Parent) persist in your private workspace when you Sign Out and log into another role (like Accounts), completely isolated from other visitors.'}
+                  {demoWorkspaceError
+                    ? demoWorkspaceError
+                    : isBn
+                      ? 'এক রোলে (যেমন অভিভাবক হিসেবে ফি পরিশোধ) কোনো কাজ করলে তা আপনার একই ওয়ার্কস্পেসের অন্য রোলে (যেমন হিসাবরক্ষক) সংরক্ষিত থাকবে, কিন্তু অন্য ভিজিটরদের ডেটা থেকে সম্পূর্ণ আলাদা থাকবে।'
+                      : 'Actions you take in one role (like paying a fee as Parent) persist in your private workspace when you Sign Out and log into another role (like Accounts), completely isolated from other visitors.'}
                 </p>
               </div>
             </div>
-            <button
-              type="button"
-              data-testid="reset-demo-workspace-btn"
-              disabled={resetting}
-              onClick={() => void handleResetDemo()}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-400 dark:border-emerald-700 bg-white dark:bg-slate-900 px-3.5 py-2 text-xs sm:text-sm font-semibold text-emerald-900 dark:text-emerald-200 hover:bg-emerald-100 dark:hover:bg-slate-800 disabled:opacity-50"
-            >
-              <RefreshCw className={`h-4 w-4 ${resetting ? 'animate-spin' : ''}`} aria-hidden="true" />
-              <span>{isBn ? 'নতুন ডেমো শুরু করুন' : 'Start Fresh Demo'}</span>
-            </button>
+            {demoWorkspaceError && !demoWorkspace ? (
+              <button
+                type="button"
+                data-testid="retry-demo-workspace-btn"
+                onClick={() => void initDemoWorkspace(false)}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-700 px-3.5 py-2 text-xs sm:text-sm font-semibold text-white hover:bg-emerald-800"
+              >
+                <RefreshCw className="h-4 w-4" aria-hidden="true" />
+                <span>{isBn ? 'স্যান্ডবক্স চালু করুন' : 'Retry Sandbox'}</span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                data-testid="reset-demo-workspace-btn"
+                disabled={resetting || demoWorkspaceLoading}
+                onClick={() => void handleResetDemo()}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-400 dark:border-emerald-700 bg-white dark:bg-slate-900 px-3.5 py-2 text-xs sm:text-sm font-semibold text-emerald-900 dark:text-emerald-200 hover:bg-emerald-100 dark:hover:bg-slate-800 disabled:opacity-50"
+              >
+                <RefreshCw className={`h-4 w-4 ${resetting ? 'animate-spin' : ''}`} aria-hidden="true" />
+                <span>{isBn ? 'নতুন ডেমো শুরু করুন' : 'Start Fresh Demo'}</span>
+              </button>
+            )}
           </section>
         )}
 
