@@ -15,10 +15,10 @@ COPY src/ src/
 RUN dotnet publish src/Sms.Api/Sms.Api.csproj -c Release -o /app/publish /p:UseAppHost=false
 
 FROM mcr.microsoft.com/dotnet/aspnet:10.0-alpine AS runtime
-RUN apk add --no-cache icu-libs tzdata wget
+RUN apk add --no-cache icu-libs tzdata wget krb5-libs
 ENV DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=false
 ENV TZ=Asia/Dhaka
-ENV ASPNETCORE_URLS=http://+:8080
+ENV ASPNETCORE_HTTP_PORTS=8080
 
 WORKDIR /app
 COPY --from=build /app/publish .
