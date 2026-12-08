@@ -125,8 +125,7 @@ public sealed class DemoWorkspaceService(
         // Enforce Super Admin per-role self_signup policy switch
         if (!await rolePolicyService.IsSelfSignupEnabledForRoleAsync(institutionId, roleCode, ct))
         {
-            throw new ForbiddenDomainException("SELF_SIGNUP_DISABLED",
-                $"Self sign-up for {roleCode} has been disabled by the Super Admin.");
+            throw new DomainRuleException("NOT_FOUND", "The requested resource was not found.", 404);
         }
 
         Guid roleId;

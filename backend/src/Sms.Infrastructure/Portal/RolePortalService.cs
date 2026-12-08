@@ -32,8 +32,7 @@ public sealed class RolePortalService(
             currentUser.InstitutionId, currentUser.Roles.ToList(), "guardian.fees_pay", ct);
         if (!isAllowed)
         {
-            throw new ForbiddenDomainException("FEATURE_LOCKED_BY_SUPERADMIN",
-                "Online fee payment for Parent / Guardian is currently disabled by Super Admin.");
+            throw new DomainRuleException("NOT_FOUND", "The requested resource was not found.", 404);
         }
 
         if (request.Amount <= 0)
@@ -222,14 +221,15 @@ public sealed class RolePortalService(
         }
 
         int present = 0, late = 0, total = 0;
-        await using (var attCmd = new NpgsqlCommand("""
-            SELECT COUNT(*) FILTER (WHERE status = 'Present')::int,
-                   COUNT(*) FILTER (WHERE status = 'Late')::int,
-                   COUNT(*)::int
-              FROM attendance.student_attendance_records
-             WHERE institution_id = @inst;
-            """, conn))
+        if (enabled.Contains("teacher.attendance_mark", StringComparer.OrdinalIgnoreCase))
         {
+            await using var attCmd = new NpgsqlCommand("""
+                SELECT COUNT(*) FILTER (WHERE status = 'Present')::int,
+                       COUNT(*) FILTER (WHERE status = 'Late')::int,
+                       COUNT(*)::int
+                  FROM attendance.student_attendance_records
+                 WHERE institution_id = @inst;
+                """, conn);
             attCmd.Parameters.AddWithValue("inst", currentUser.InstitutionId);
             await using var ar = await attCmd.ExecuteReaderAsync(ct);
             if (await ar.ReadAsync(ct))
@@ -251,7 +251,7 @@ public sealed class RolePortalService(
             present,
             late,
             total,
-            portal.VisibleNotices);
+            enabled.Contains("teacher.notices", StringComparer.OrdinalIgnoreCase) ? portal.VisibleNotices : []);
     }
 
     private async Task<ParentPortalWorkspaceDto> BuildStudentOrGuardianPortalAsync(string rolePrefix, CancellationToken ct)
