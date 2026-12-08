@@ -188,7 +188,7 @@ public sealed class P24RolePolicyAndDemoWorkspaceTests(P24IsolatedPostgresFixtur
         Assert.True(lockState!.IsLocked);
         Assert.True(lockState.IsSignatureValid);
 
-        // Parent A now sees ResultsLocked == true & gets 403 FEATURE_LOCKED_BY_SUPERADMIN on pay-fee
+        // Parent A now sees ResultsLocked == true & gets 404 Not Found (zero leak) on pay-fee
         var lockedPortal = await parentClientA.GetFromJsonAsync<ParentPortalWorkspaceDto>("/api/v1/portal/parent");
         Assert.True(lockedPortal!.ResultsLocked);
         Assert.True(lockedPortal.FeesPayLocked);
@@ -197,7 +197,10 @@ public sealed class P24RolePolicyAndDemoWorkspaceTests(P24IsolatedPostgresFixtur
         var nextUnpaid = lockedPortal.Children[0].FeeSchedules.First(f => f.RemainingDue > 0);
         var blockedPay = await parentClientA.PostAsJsonAsync("/api/v1/portal/parent/pay-fee",
             new PayStudentFeeFromPortalRequest(nextUnpaid.ScheduleId, nextUnpaid.RemainingDue));
-        Assert.Equal(HttpStatusCode.Forbidden, blockedPay.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, blockedPay.StatusCode);
+        var blockedBody = await blockedPay.Content.ReadAsStringAsync();
+        Assert.DoesNotContain("Super Admin", blockedBody, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("guardian.fees_pay", blockedBody, StringComparison.OrdinalIgnoreCase);
 
         // 7. Super Admin re-enables guardian.fees_pay with 1 click -> Parent immediately regains access
         await saClientA.PutAsJsonAsync("/api/v1/superadmin/role-policy/feature",

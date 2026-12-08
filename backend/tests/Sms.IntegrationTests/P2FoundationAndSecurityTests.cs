@@ -157,13 +157,13 @@ public sealed class P2FoundationAndSecurityTests(P2IsolatedPostgresFixture fixtu
         Assert.Contains(directory!, b => b.BranchCode == "DHKU");
         Assert.Contains(directory!, b => b.BranchCode == "DHKD");
 
-        // FND_005: Disabling a sub-feature blocks its backend endpoint (403 FEATURE_DISABLED)
+        // FND_005: Disabling a sub-feature blocks its backend endpoint with 404 Not Found (zero trace)
         var toggleRes = await client.PutAsJsonAsync("/api/v1/superadmin/features",
             new UpdateFeatureFlagRequest("finance.dynamic_form_builder", "FINANCE", false, "{}"));
         Assert.Equal(HttpStatusCode.NoContent, toggleRes.StatusCode);
 
         var probeDisabled = await client.GetAsync("/api/v1/help/feature-probe/finance.dynamic_form_builder");
-        Assert.Equal(HttpStatusCode.Forbidden, probeDisabled.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, probeDisabled.StatusCode);
 
         // D-043: Security Vault logs stay masked until Step-Up Vault Passphrase + TOTP + Reason
         var maskedLogs = await client.GetFromJsonAsync<List<VaultAuditEntryDto>>("/api/v1/superadmin/vault/logs");
