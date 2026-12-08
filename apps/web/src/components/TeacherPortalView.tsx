@@ -46,6 +46,11 @@ export function TeacherPortalView() {
 
   const notices = teacherPortal?.visibleNotices ?? fallbackPortal?.visibleNotices ?? [];
   const username = teacherPortal?.username ?? fallbackPortal?.username ?? currentUser?.username ?? '';
+  const canAttendance = hasFeature('teacher.attendance_mark');
+  const canExams = hasFeature('teacher.exams_marks');
+  const canTimetable = hasFeature('teacher.timetable_view');
+  const canNotices = hasFeature('teacher.notices');
+  const canChatbot = hasFeature('teacher.chatbot');
 
   return (
     <section
@@ -60,8 +65,14 @@ export function TeacherPortalView() {
             {isBn ? 'শিক্ষক ওয়ার্কস্পেস' : 'Teacher Workspace'}
           </h2>
           <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300">
-            {username} · {isBn ? 'দৃশ্যমান নোটিশ:' : 'Visible Notices:'}{' '}
-            {localizeDigits(notices.length, language)}
+            {username}
+            {canNotices && (
+              <>
+                {' '}
+                · {isBn ? 'দৃশ্যমান নোটিশ:' : 'Visible Notices:'}{' '}
+                {localizeDigits(notices.length, language)}
+              </>
+            )}
           </p>
         </div>
         <span className="erp-badge bg-blue-50 dark:bg-blue-950/50 border border-blue-200 dark:border-blue-800 font-mono text-blue-800 dark:text-blue-200">
@@ -69,81 +80,89 @@ export function TeacherPortalView() {
         </span>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs sm:text-sm">
-        {hasFeature('teacher.attendance_mark') && (
-          <Link
-            to="/attendance"
-            className="erp-card-interactive min-h-[46px] p-3.5 font-semibold flex items-center gap-2.5"
-          >
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 shrink-0">
-              <CalendarCheck2 className="h-4 w-4" aria-hidden="true" />
-            </span>
-            <span>{isBn ? 'দৈনিক উপস্থিতি নিন' : 'Mark Class Attendance'}</span>
-          </Link>
-        )}
-        {hasFeature('teacher.exams_marks') && (
-          <Link
-            to="/exams"
-            className="erp-card-interactive min-h-[46px] p-3.5 font-semibold flex items-center gap-2.5"
-          >
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 shrink-0">
-              <Award className="h-4 w-4" aria-hidden="true" />
-            </span>
-            <span>{isBn ? 'পরীক্ষা ও নম্বর এন্ট্রি' : 'Exams & Marks Entry'}</span>
-          </Link>
-        )}
-        {hasFeature('teacher.timetable_view') && (
-          <Link
-            to="/timetable"
-            className="erp-card-interactive min-h-[46px] p-3.5 font-semibold flex items-center gap-2.5"
-          >
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 shrink-0">
-              <Clock className="h-4 w-4" aria-hidden="true" />
-            </span>
-            <span>{isBn ? 'ক্লাস রুটিন দেখুন' : 'Class Timetable'}</span>
-          </Link>
-        )}
-        {hasFeature('teacher.notices') && (
-          <Link
-            to="/comms"
-            className="erp-card-interactive min-h-[46px] p-3.5 font-semibold flex items-center gap-2.5"
-          >
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 shrink-0">
-              <Bell className="h-4 w-4" aria-hidden="true" />
-            </span>
-            <span>{isBn ? 'নোটিশ ও জিরো-লিক অ্যাসিস্ট্যান্ট' : 'Notices & Assistant'}</span>
-          </Link>
-        )}
-      </div>
+      {(canAttendance || canExams || canTimetable || canNotices) && (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs sm:text-sm">
+          {canAttendance && (
+            <Link
+              to="/attendance"
+              className="erp-card-interactive min-h-[46px] p-3.5 font-semibold flex items-center gap-2.5"
+            >
+              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 shrink-0">
+                <CalendarCheck2 className="h-4 w-4" aria-hidden="true" />
+              </span>
+              <span>{isBn ? 'দৈনিক উপস্থিতি নিন' : 'Mark Class Attendance'}</span>
+            </Link>
+          )}
+          {canExams && (
+            <Link
+              to="/exams"
+              className="erp-card-interactive min-h-[46px] p-3.5 font-semibold flex items-center gap-2.5"
+            >
+              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 shrink-0">
+                <Award className="h-4 w-4" aria-hidden="true" />
+              </span>
+              <span>{isBn ? 'পরীক্ষা ও নম্বর এন্ট্রি' : 'Exams & Marks Entry'}</span>
+            </Link>
+          )}
+          {canTimetable && (
+            <Link
+              to="/timetable"
+              className="erp-card-interactive min-h-[46px] p-3.5 font-semibold flex items-center gap-2.5"
+            >
+              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 shrink-0">
+                <Clock className="h-4 w-4" aria-hidden="true" />
+              </span>
+              <span>{isBn ? 'ক্লাস রুটিন দেখুন' : 'Class Timetable'}</span>
+            </Link>
+          )}
+          {canNotices && (
+            <Link
+              to="/comms"
+              className="erp-card-interactive min-h-[46px] p-3.5 font-semibold flex items-center gap-2.5"
+            >
+              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 shrink-0">
+                <Bell className="h-4 w-4" aria-hidden="true" />
+              </span>
+              <span>
+                {canChatbot
+                  ? (isBn ? 'নোটিশ ও জিরো-লিক অ্যাসিস্ট্যান্ট' : 'Notices & Assistant')
+                  : (isBn ? 'নোটিশ' : 'Notices')}
+              </span>
+            </Link>
+          )}
+        </div>
+      )}
 
       {teacherPortal && (
         <>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/60 p-4">
-              <div className="text-xs text-slate-600 dark:text-slate-300">
-                {isBn ? 'আজকের উপস্থিত শিক্ষার্থী' : "Today's Present"}
+          {canAttendance && (
+            <div data-testid="teacher-attendance-kpis" className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/60 p-4">
+                <div className="text-xs text-slate-600 dark:text-slate-300">
+                  {isBn ? 'আজকের উপস্থিত শিক্ষার্থী' : "Today's Present"}
+                </div>
+                <div className="text-xl font-bold mt-1" data-testid="teacher-today-present">
+                  {localizeDigits(teacherPortal.todayPresentCount, language)}
+                </div>
               </div>
-              <div className="text-xl font-bold mt-1" data-testid="teacher-today-present">
-                {localizeDigits(teacherPortal.todayPresentCount, language)}
+              <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/60 p-4">
+                <div className="text-xs text-slate-600 dark:text-slate-300">
+                  {isBn ? 'বিলম্বে উপস্থিত (Late)' : "Today's Late"}
+                </div>
+                <div className="text-xl font-bold mt-1">
+                  {localizeDigits(teacherPortal.todayLateCount, language)}
+                </div>
+              </div>
+              <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/60 p-4">
+                <div className="text-xs text-slate-600 dark:text-slate-300">
+                  {isBn ? 'মোট হাজিরা গৃহীত' : 'Total Marked Today'}
+                </div>
+                <div className="text-xl font-bold mt-1">
+                  {localizeDigits(teacherPortal.todayTotalMarked, language)}
+                </div>
               </div>
             </div>
-            <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/60 p-4">
-              <div className="text-xs text-slate-600 dark:text-slate-300">
-                {isBn ? 'বিলম্বে উপস্থিত (Late)' : "Today's Late"}
-              </div>
-              <div className="text-xl font-bold mt-1">
-                {localizeDigits(teacherPortal.todayLateCount, language)}
-              </div>
-            </div>
-            <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/60 p-4">
-              <div className="text-xs text-slate-600 dark:text-slate-300">
-                {isBn ? 'মোট হাজিরা গৃহীত' : 'Total Marked Today'}
-              </div>
-              <div className="text-xl font-bold mt-1">
-                {localizeDigits(teacherPortal.todayTotalMarked, language)}
-              </div>
-            </div>
-          </div>
+          )}
 
           {hasFeature('teacher.sections_roster') && teacherPortal.assignedSections.length > 0 && (
             <div className="space-y-2.5">
