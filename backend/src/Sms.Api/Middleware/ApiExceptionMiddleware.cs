@@ -39,8 +39,8 @@ public sealed partial class ApiExceptionMiddleware(
             await WriteErrorAsync(
                 context,
                 statusCode: ex.StatusCode,
-                type: ex.StatusCode == 403 ? "forbidden" : ex.StatusCode == 401 ? "unauthorized" : ex.StatusCode == 409 ? "conflict" : "validation_error",
-                title: ex.StatusCode == 403 ? "Forbidden" : ex.StatusCode == 401 ? "Unauthorized" : ex.StatusCode == 409 ? "Conflict" : "Rule validation failed",
+                type: ex.StatusCode == 404 ? "not_found" : ex.StatusCode == 403 ? "forbidden" : ex.StatusCode == 401 ? "unauthorized" : ex.StatusCode == 409 ? "conflict" : "validation_error",
+                title: ex.StatusCode == 404 ? "Not Found" : ex.StatusCode == 403 ? "Forbidden" : ex.StatusCode == 401 ? "Unauthorized" : ex.StatusCode == 409 ? "Conflict" : "Rule validation failed",
                 code: ex.Code,
                 detail: ex.Message);
         }
