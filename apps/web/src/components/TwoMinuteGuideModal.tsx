@@ -10,8 +10,10 @@ export function TwoMinuteGuideBanner({
   roleCode?: string;
   compact?: boolean;
 }) {
-  const { language, openGuide } = useApp();
+  const { language, openGuide, showGuideBanner, dismissGuideBanner } = useApp();
   const isBn = language === 'bn';
+
+  if (!showGuideBanner) return null;
 
   return (
     <div
@@ -31,15 +33,26 @@ export function TwoMinuteGuideBanner({
             : 'To understand and learn how to use the system, please check the 2-Minute Guide.'}
         </div>
       </div>
-      <button
-        type="button"
-        data-testid="two-minute-guide-banner-btn"
-        onClick={() => openGuide(roleCode)}
-        className="inline-flex items-center gap-1.5 rounded-lg bg-blue-700 px-3.5 py-2 text-sm font-semibold text-white hover:bg-blue-800 shrink-0"
-      >
-        <BookOpen className="h-4 w-4" aria-hidden="true" />
-        <span>{isBn ? '২ মিনিটের গাইড' : '2-Minute Guide'}</span>
-      </button>
+      <div className="flex items-center gap-2 shrink-0">
+        <button
+          type="button"
+          data-testid="two-minute-guide-btn"
+          onClick={() => openGuide(roleCode)}
+          className="inline-flex items-center gap-1.5 rounded-lg bg-blue-700 px-3.5 py-2 text-sm font-semibold text-white hover:bg-blue-800"
+        >
+          <BookOpen className="h-4 w-4" aria-hidden="true" />
+          <span>{isBn ? '২ মিনিটের গাইড' : '2-Minute Guide'}</span>
+        </button>
+        <button
+          type="button"
+          data-testid="two-minute-guide-banner-close"
+          aria-label={isBn ? 'নির্দেশিকা ব্যানার বন্ধ করুন' : 'Close quick start banner'}
+          onClick={dismissGuideBanner}
+          className="rounded-lg border border-blue-200 dark:border-blue-800 bg-white dark:bg-slate-900 p-2 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
+        >
+          <X className="h-4 w-4" aria-hidden="true" />
+        </button>
+      </div>
     </div>
   );
 }
