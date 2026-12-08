@@ -150,7 +150,10 @@ public sealed class HelpController(
         var enabled = await superAdminService.IsFeatureEnabledAsync(currentUser.InstitutionId, featureCode, null, ct);
         if (!enabled)
         {
-            throw new ForbiddenDomainException("FEATURE_DISABLED", $"Sub-feature '{featureCode}' is disabled by Super Admin.");
+            throw new DomainRuleException(
+                "NOT_FOUND",
+                "The requested resource was not found.",
+                StatusCodes.Status404NotFound);
         }
 
         return Ok(new { featureCode, enabled = true });

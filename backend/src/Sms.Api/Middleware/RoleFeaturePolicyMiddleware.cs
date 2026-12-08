@@ -36,8 +36,10 @@ public sealed class RoleFeaturePolicyMiddleware(RequestDelegate next)
 
             if (!isEnabled)
             {
-                throw new ForbiddenDomainException("FEATURE_LOCKED_BY_SUPERADMIN",
-                    $"Feature '{featureCode}' has been disabled for your role by the Super Admin.");
+                throw new DomainRuleException(
+                    "NOT_FOUND",
+                    "The requested resource was not found.",
+                    StatusCodes.Status404NotFound);
             }
         }
 
