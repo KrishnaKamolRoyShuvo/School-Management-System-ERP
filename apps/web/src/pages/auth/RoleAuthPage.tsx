@@ -31,9 +31,12 @@ export function RoleAuthPage() {
     t,
     demoModeEnabled,
     demoWorkspace,
+    demoWorkspaceLoading,
+    demoWorkspaceError,
     initDemoWorkspace,
     setCurrentUser,
     openGuide,
+    showGuideBanner,
   } = useApp();
 
   const roleMeta = findRolePortalBySlug(roleSlug);
@@ -225,15 +228,17 @@ export function RoleAuthPage() {
         </Link>
 
         <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            data-testid="two-minute-guide-btn"
-            onClick={() => openGuide(roleMeta.roleCode)}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-blue-700 px-3.5 py-2 text-xs sm:text-sm font-semibold text-white hover:bg-blue-800"
-          >
-            <BookOpen className="h-4 w-4" aria-hidden="true" />
-            <span>{isBn ? '২ মিনিটের গাইড' : '2-Minute Guide'}</span>
-          </button>
+          {!showGuideBanner && (
+            <button
+              type="button"
+              data-testid="two-minute-guide-btn"
+              onClick={() => openGuide(roleMeta.roleCode)}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-blue-700 px-3.5 py-2 text-xs sm:text-sm font-semibold text-white hover:bg-blue-800"
+            >
+              <BookOpen className="h-4 w-4" aria-hidden="true" />
+              <span>{isBn ? '২ মিনিটের গাইড' : '2-Minute Guide'}</span>
+            </button>
+          )}
           <button
             type="button"
             data-testid="lang-toggle"
@@ -696,13 +701,13 @@ export function RoleAuthPage() {
                     {isBn ? 'দ্রুত ডেমো লগইন তথ্য' : 'Demo Credentials Helper'}
                   </h2>
                   <span className="rounded bg-amber-200/80 dark:bg-amber-900 px-2 py-0.5 text-[11px] font-semibold text-amber-950 dark:text-amber-100">
-                    DEMO ONLY
+                    {demoWorkspace ? `SANDBOX · ${demoWorkspace.workspaceCode}` : 'SIMULATION ONLY'}
                   </span>
                 </div>
                 <p className="text-xs sm:text-sm text-amber-900 dark:text-amber-200 leading-relaxed">
                   {isBn
                     ? 'বারবার সাইন-আপ না করে সরাসরি টেস্ট করতে নিচের তথ্য ব্যবহার করতে পারেন, অথবা নতুন প্রোফাইল তৈরি করতে পারেন।'
-                    : 'Use these ready-made workspace credentials to test immediately without signing up 10 times, or create your own profile in the Create Account tab.'}
+                    : 'Use these ready-made workspace credentials inside your private sandbox to test immediately, or create your own profile in the Create Account tab.'}
                 </p>
                 <div className="rounded-xl bg-white dark:bg-slate-900 border border-amber-200 dark:border-amber-800 p-3 space-y-1.5 text-xs font-mono">
                   <div><span className="text-slate-500">Username:</span> <strong>{demoCred.username}</strong></div>
@@ -717,14 +722,47 @@ export function RoleAuthPage() {
                 >
                   {isBn ? 'এক ক্লিকে ডেমো তথ্য বসান' : 'Fill Demo Credentials'}
                 </button>
-                <div className="flex items-start gap-2 text-[11px] sm:text-xs text-amber-900 dark:text-amber-200 pt-1 border-t border-amber-200 dark:border-amber-800">
-                  <ShieldAlert className="h-4 w-4 shrink-0 mt-0.5" aria-hidden="true" />
+                <div
+                  data-testid="demo-security-warning"
+                  className="flex items-start gap-2 text-[11px] sm:text-xs text-amber-950 dark:text-amber-100 pt-2 border-t border-amber-200 dark:border-amber-800"
+                >
+                  <ShieldAlert className="h-4 w-4 shrink-0 mt-0.5 text-amber-700 dark:text-amber-300" aria-hidden="true" />
                   <span>
                     {isBn
-                      ? 'নিরাপত্তা সতর্কতা: বাস্তব প্রোডাকশনে পাসওয়ার্ড হার্ডকোড করা অত্যন্ত ঝুঁকিপূর্ণ — এটি শুধুমাত্র ডেমো প্রদর্শনের জন্য দেওয়া হয়েছে।'
-                      : 'Security Notice: Hardcoding usernames or passwords is dangerous in real production; shown here strictly for live demo evaluation.'}
+                      ? 'সিমুলেশন সতর্কতা: এটি শুধুমাত্র ডেমো প্রদর্শনের জন্য। বাস্তব প্রোডাকশনে ইউজার আইডি ও পাসওয়ার্ড হার্ডকোড করা অত্যন্ত ঝুঁকিপূর্ণ ও অনিরাপদ।'
+                      : 'Simulation Notice: Hardcoding user IDs or passwords is dangerous in real production; shown here strictly for isolated sandbox simulation.'}
                   </span>
                 </div>
+              </div>
+            )}
+
+            {demoModeEnabled && !demoCred && (
+              <div
+                data-testid="demo-credentials-fallback"
+                className="rounded-2xl border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/40 p-5 shadow-card space-y-3 text-xs sm:text-sm"
+              >
+                <div className="font-bold text-amber-950 dark:text-amber-100">
+                  {demoWorkspaceLoading
+                    ? isBn ? 'ডেমো স্যান্ডবক্স তথ্য লোড হচ্ছে...' : 'Loading Demo Sandbox Credentials...'
+                    : isBn ? 'ডেমো স্যান্ডবক্স সংযোগ পাওয়া যায়নি' : 'Demo Sandbox Unavailable'}
+                </div>
+                <p className="text-amber-900 dark:text-amber-200">
+                  {demoWorkspaceError
+                    ? demoWorkspaceError
+                    : isBn
+                      ? 'সার্ভার থেকে আপনার ব্যক্তিগত স্যান্ডবক্সের লগইন তথ্য প্রস্তুত করা হচ্ছে।'
+                      : 'Preparing your isolated sandbox login credentials from the server.'}
+                </p>
+                {!demoWorkspaceLoading && (
+                  <button
+                    type="button"
+                    data-testid="retry-demo-creds-btn"
+                    onClick={() => void initDemoWorkspace(false)}
+                    className="w-full rounded-lg bg-amber-700 px-4 py-2 text-xs sm:text-sm font-semibold text-white hover:bg-amber-800"
+                  >
+                    {isBn ? 'ডেমো তথ্য আবার আনুন' : 'Retry Sandbox Credentials'}
+                  </button>
+                )}
               </div>
             )}
 
