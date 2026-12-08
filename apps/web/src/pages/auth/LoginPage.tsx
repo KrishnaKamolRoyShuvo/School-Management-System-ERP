@@ -21,6 +21,7 @@ export function LoginPage() {
     setCurrentUser,
     refreshAll,
     openGuide,
+    showGuideBanner,
   } = useApp();
 
   const [username, setUsername] = useState(prefilledUsername);
@@ -123,15 +124,17 @@ export function LoginPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            data-testid="two-minute-guide-btn"
-            onClick={() => openGuide('GUARDIAN')}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-blue-700 px-3 py-1.5 text-sm font-semibold text-white hover:bg-blue-800"
-          >
-            <BookOpen className="h-4 w-4" aria-hidden="true" />
-            <span>{language === 'bn' ? '২ মিনিটের গাইড' : '2-Minute Guide'}</span>
-          </button>
+          {!showGuideBanner && (
+            <button
+              type="button"
+              data-testid="two-minute-guide-btn"
+              onClick={() => openGuide('GUARDIAN')}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-blue-700 px-3 py-1.5 text-sm font-semibold text-white hover:bg-blue-800"
+            >
+              <BookOpen className="h-4 w-4" aria-hidden="true" />
+              <span>{language === 'bn' ? '২ মিনিটের গাইড' : '2-Minute Guide'}</span>
+            </button>
+          )}
           <button
             type="button"
             data-testid="lang-toggle"
