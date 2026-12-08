@@ -24,6 +24,13 @@ test.describe('P25 Client-First 10-Role Demo, 2-Minute Guide & Policy Configurat
       await expect(page.getByTestId(`role-card-${slug}`)).toBeVisible();
     }
 
+    await expect(page.getByTestId('two-minute-guide-banner')).toBeVisible();
+    await expect(page.getByTestId('two-minute-guide-btn')).toHaveCount(1);
+
+    await page.getByTestId('two-minute-guide-banner-close').click();
+    await expect(page.getByTestId('two-minute-guide-banner')).toBeHidden();
+    await expect(page.getByTestId('two-minute-guide-btn')).toHaveCount(1);
+
     await page.getByTestId('two-minute-guide-btn').click();
     await expect(page.getByTestId('two-minute-guide-modal')).toBeVisible();
     const previewImg = page.getByTestId('guide-screenshot-preview');
@@ -55,7 +62,8 @@ test.describe('P25 Client-First 10-Role Demo, 2-Minute Guide & Policy Configurat
     await page.getByTestId('role-card-guardian').click();
     await expect(page.getByTestId('role-auth-page')).toBeVisible();
     await expect(page.getByTestId('tab-role-signup')).toBeVisible();
-    await expect(page.getByTestId('two-minute-guide-banner')).toBeVisible();
+    await expect(page.getByTestId('two-minute-guide-banner')).toBeHidden();
+    await expect(page.getByTestId('two-minute-guide-btn')).toHaveCount(1);
     await assertLayoutAndAccessibilityClean(page, 'p25-role-auth-guardian');
   });
 
@@ -72,8 +80,11 @@ test.describe('P25 Client-First 10-Role Demo, 2-Minute Guide & Policy Configurat
     await page.goto('/', { waitUntil: 'networkidle' });
     await expect(page.getByTestId('role-landing-page')).toBeVisible();
     await expect(page.getByTestId('demo-workspace-banner')).toBeVisible();
+    await expect(page.getByTestId('demo-workspace-banner')).toContainText('WS');
 
     await page.getByTestId('role-card-guardian').click();
+    await expect(page.getByTestId('demo-credentials-card')).toBeVisible();
+    await expect(page.getByTestId('demo-security-warning')).toBeVisible();
     await expect(page.getByTestId('demo-fill-btn')).toBeVisible();
     await page.getByTestId('demo-fill-btn').click();
     await page.getByTestId('role-login-submit').click();
@@ -93,6 +104,8 @@ test.describe('P25 Client-First 10-Role Demo, 2-Minute Guide & Policy Configurat
 
     await page.getByTestId('sign-out-btn').click();
     await expect(page.getByTestId('role-landing-page')).toBeVisible();
+    await expect(page.getByTestId('two-minute-guide-banner')).toBeHidden();
+    await expect(page.getByTestId('two-minute-guide-btn')).toHaveCount(1);
 
     // 3. Sign in as Accounts -> verify executive banner & Fees module -> Sign Out
     await page.getByTestId('role-card-accountant').click();
@@ -109,6 +122,8 @@ test.describe('P25 Client-First 10-Role Demo, 2-Minute Guide & Policy Configurat
 
     await page.getByTestId('sign-out-btn').click();
     await expect(page.getByTestId('role-landing-page')).toBeVisible();
+    await expect(page.getByTestId('two-minute-guide-banner')).toBeHidden();
+    await expect(page.getByTestId('two-minute-guide-btn')).toHaveCount(1);
 
     // 4. Sign in as Super Admin -> toggle guardian.fees_pay OFF -> Lock Policy -> restore ON
     await page.getByTestId('role-card-super-admin').click();
@@ -135,5 +150,7 @@ test.describe('P25 Client-First 10-Role Demo, 2-Minute Guide & Policy Configurat
 
     await page.getByTestId('sign-out-btn').click();
     await expect(page.getByTestId('role-landing-page')).toBeVisible();
+    await expect(page.getByTestId('two-minute-guide-banner')).toBeHidden();
+    await expect(page.getByTestId('two-minute-guide-btn')).toHaveCount(1);
   });
 });
