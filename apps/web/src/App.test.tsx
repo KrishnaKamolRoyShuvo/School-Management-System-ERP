@@ -643,4 +643,53 @@ describe('Login-First App Shell', () => {
       expect(screen.getByTestId('role-policy-notice')).toBeInTheDocument();
     });
   });
+
+  it('shows only one 2-Minute Guide button at a time, swaps to navbar on close, and auto-hides after login', async () => {
+    mockReadyAndAuth({ bootstrapped: true, me: null, demoModeEnabled: true });
+    render(
+      <MemoryRouter initialEntries={['/']}>
+        <App />
+      </MemoryRouter>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId('two-minute-guide-banner')).toBeInTheDocument();
+    });
+
+    expect(screen.getAllByTestId('two-minute-guide-btn')).toHaveLength(1);
+
+    fireEvent.click(screen.getByTestId('two-minute-guide-banner-close'));
+    await waitFor(() => {
+      expect(screen.queryByTestId('two-minute-guide-banner')).not.toBeInTheDocument();
+    });
+    expect(screen.getAllByTestId('two-minute-guide-btn')).toHaveLength(1);
+    expect(window.localStorage.getItem('sms_guide_banner_dismissed')).toBe('1');
+  });
+
+  it('automatically dismisses Quick Start guide banner once a user is authenticated', async () => {
+    mockReadyAndAuth({
+      bootstrapped: true,
+      demoModeEnabled: true,
+      me: {
+        userId: 'user-parent-1',
+        username: 'demo_guardian_wsdemo01',
+        fullName: 'Parent Demo User',
+        roles: ['GUARDIAN'],
+        permissions: ['*'],
+        mustChangePassword: false,
+        hasCompletedOnboardingTour: true,
+      },
+    });
+    render(
+      <MemoryRouter initialEntries={['/dashboard']}>
+        <App />
+      </MemoryRouter>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId('parent-student-portal')).toBeInTheDocument();
+    });
+
+    expect(window.localStorage.getItem('sms_guide_banner_dismissed')).toBe('1');
+  });
 });
