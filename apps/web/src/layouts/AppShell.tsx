@@ -37,7 +37,7 @@ interface NavItem {
   icon: typeof LayoutDashboard;
   permission?: string;
   moduleCode?: string;
-  featureCodes?: Partial<Record<string, string>>;
+  featureCodes?: Partial<Record<string, string | string[]>>;
   testId: string;
 }
 
@@ -53,8 +53,33 @@ const NAV_GROUPS: NavGroup[] = [
     groupBn: 'সারসংক্ষেপ',
     items: [
       { to: '/dashboard', labelEn: 'Dashboard', labelBn: 'ড্যাশবোর্ড', icon: LayoutDashboard, testId: 'nav-dashboard' },
-      { to: '/comms', labelEn: 'Notices & Portal', labelBn: 'নোটিশ ও পোর্টাল', icon: BookOpen, testId: 'nav-comms' },
-      { to: '/help', labelEn: 'User Guide', labelBn: 'সহায়িকা', icon: BookOpen, testId: 'nav-help' },
+      {
+        to: '/comms',
+        labelEn: 'Notices & Portal',
+        labelBn: 'নোটিশ ও পোর্টাল',
+        icon: BookOpen,
+        featureCodes: {
+          GUARDIAN: ['guardian.notices', 'guardian.chatbot'],
+          STUDENT: ['student.notices', 'student.chatbot'],
+          TEACHER: ['teacher.notices', 'teacher.chatbot'],
+          ACCOUNTANT: ['accountant.notices', 'accountant.chatbot'],
+          HR_MANAGER: 'hr.notices',
+          INSTITUTION_ADMIN: 'inst_admin.comms',
+          STAFF: ['staff.notices', 'staff.chatbot'],
+        },
+        testId: 'nav-comms',
+      },
+      {
+        to: '/help',
+        labelEn: 'User Guide',
+        labelBn: 'সহায়িকা',
+        icon: BookOpen,
+        featureCodes: {
+          STUDENT: 'student.help_guide',
+          STAFF: 'staff.help_guide',
+        },
+        testId: 'nav-help',
+      },
     ],
   },
   {
@@ -74,9 +99,9 @@ const NAV_GROUPS: NavGroup[] = [
     groupEn: 'Finance & HR',
     groupBn: 'অর্থ ও এইচআর',
     items: [
-      { to: '/accounting', labelEn: 'Accounting', labelBn: 'হিসাব ও লেজার', icon: Landmark, permission: 'finance.ledger.post', moduleCode: 'ACCOUNTING', featureCodes: { ACCOUNTANT: 'accountant.coa_journals', INSTITUTION_ADMIN: 'inst_admin.finance', BRANCH_ADMIN: 'branch_admin.finance' }, testId: 'nav-accounting' },
-      { to: '/fees', labelEn: 'Fees & Billing', labelBn: 'ফি ও বিলিং', icon: CreditCard, permission: 'finance.ledger.post', moduleCode: 'FEES', featureCodes: { ACCOUNTANT: 'accountant.fees_collect', BRANCH_ADMIN: 'branch_admin.finance', INSTITUTION_ADMIN: 'inst_admin.finance' }, testId: 'nav-fees' },
-      { to: '/hr', labelEn: 'HR & Payroll', labelBn: 'এইচআর ও বেতন', icon: ClipboardCheck, permission: 'hr.manage', moduleCode: 'HR_PAYROLL', featureCodes: { HR_MANAGER: 'hr.contracts', BRANCH_ADMIN: 'branch_admin.hr', INSTITUTION_ADMIN: 'inst_admin.hr_payroll', OWNER: 'owner.hr_payroll' }, testId: 'nav-hr' },
+      { to: '/accounting', labelEn: 'Accounting', labelBn: 'হিসাব ও লেজার', icon: Landmark, permission: 'finance.ledger.post', moduleCode: 'ACCOUNTING', featureCodes: { ACCOUNTANT: ['accountant.coa_journals', 'accountant.expenses', 'accountant.cash_close'], INSTITUTION_ADMIN: 'inst_admin.finance', BRANCH_ADMIN: 'branch_admin.finance' }, testId: 'nav-accounting' },
+      { to: '/fees', labelEn: 'Fees & Billing', labelBn: 'ফি ও বিলিং', icon: CreditCard, permission: 'finance.ledger.post', moduleCode: 'FEES', featureCodes: { ACCOUNTANT: ['accountant.fees_collect', 'accountant.fees_receipts', 'accountant.double_payment'], BRANCH_ADMIN: 'branch_admin.finance', INSTITUTION_ADMIN: 'inst_admin.finance' }, testId: 'nav-fees' },
+      { to: '/hr', labelEn: 'HR & Payroll', labelBn: 'এইচআর ও বেতন', icon: ClipboardCheck, permission: 'hr.manage', moduleCode: 'HR_PAYROLL', featureCodes: { HR_MANAGER: ['hr.contracts', 'hr.leave_manage', 'hr.payroll_run', 'hr.incentives', 'hr.payout_pins'], BRANCH_ADMIN: 'branch_admin.hr', INSTITUTION_ADMIN: 'inst_admin.hr_payroll', OWNER: 'owner.hr_payroll' }, testId: 'nav-hr' },
       { to: '/reports', labelEn: 'Reports & Charts', labelBn: 'রিপোর্ট ও চার্ট', icon: BarChart3, permission: 'reports.view', featureCodes: { ACCOUNTANT: 'accountant.trial_balance', HR_MANAGER: 'hr.reports', INSTITUTION_ADMIN: 'inst_admin.reports', OWNER: 'owner.finance_reports' }, testId: 'nav-reports' },
     ],
   },
@@ -84,7 +109,7 @@ const NAV_GROUPS: NavGroup[] = [
     groupEn: 'Operations',
     groupBn: 'অপারেশনস',
     items: [
-      { to: '/transport', labelEn: 'Transport', labelBn: 'পরিবহন', icon: Bus, permission: 'transport.manage', moduleCode: 'TRANSPORT', featureCodes: { STAFF: 'staff.transport_vehicles', BRANCH_ADMIN: 'branch_admin.transport' }, testId: 'nav-transport' },
+      { to: '/transport', labelEn: 'Transport', labelBn: 'পরিবহন', icon: Bus, permission: 'transport.manage', moduleCode: 'TRANSPORT', featureCodes: { STAFF: ['staff.transport_vehicles', 'staff.transport_routes', 'staff.transport_expenses'], BRANCH_ADMIN: 'branch_admin.transport' }, testId: 'nav-transport' },
       { to: '/sync', labelEn: 'Sync & Failover', labelBn: 'সিঙ্ক ও ফেইলওভার', icon: RefreshCw, permission: 'sync.manage', featureCodes: { SUPER_ADMIN: 'superadmin.ops_sync' }, testId: 'nav-sync' },
       { to: '/ops', labelEn: 'Ops & DR', labelBn: 'ব্যাকআপ ও অপস', icon: HardDrive, permission: 'ops.view', featureCodes: { OWNER: 'owner.ops', SUPER_ADMIN: 'superadmin.ops_sync' }, testId: 'nav-ops' },
     ],
@@ -101,6 +126,19 @@ const NAV_GROUPS: NavGroup[] = [
     ],
   },
 ];
+
+export function isRouteFeatureEnabled(
+  path: string,
+  primaryRole: string,
+  hasFeature: (code?: string) => boolean,
+): boolean {
+  const item = NAV_GROUPS.flatMap((g) => g.items).find((i) => i.to === path);
+  const roleFeature = item?.featureCodes?.[primaryRole.toUpperCase()];
+  if (!roleFeature) return true;
+  return Array.isArray(roleFeature)
+    ? roleFeature.some((code) => hasFeature(code))
+    : hasFeature(roleFeature);
+}
 
 export function AppShell({ children }: { children: ReactNode }) {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
@@ -125,14 +163,11 @@ export function AppShell({ children }: { children: ReactNode }) {
   const primaryRole = (currentUser?.roles?.[0] ?? '').toUpperCase();
   const visibleGroups = NAV_GROUPS.map((g) => ({
     ...g,
-    items: g.items.filter((item) => {
-      const roleFeature = item.featureCodes?.[primaryRole];
-      return (
-        hasPermission(item.permission) &&
-        (!item.moduleCode || isModuleCompiled(item.moduleCode)) &&
-        (!roleFeature || hasFeature(roleFeature))
-      );
-    }),
+    items: g.items.filter((item) =>
+      hasPermission(item.permission) &&
+      (!item.moduleCode || isModuleCompiled(item.moduleCode)) &&
+      isRouteFeatureEnabled(item.to, primaryRole, hasFeature),
+    ),
   })).filter((g) => g.items.length > 0);
 
   const sidebarContent = (

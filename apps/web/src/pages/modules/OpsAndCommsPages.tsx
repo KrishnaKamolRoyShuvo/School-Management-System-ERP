@@ -20,8 +20,28 @@ import { useApp, toApiError } from '../../context/AppContext';
 import { ErrorBanner } from '../../components/ErrorBanner';
 
 export function CommsPage() {
-  const { apiBase, language, activeBranchId, controlPlane, hasPermission } = useApp();
-  const canPublishNotice = hasPermission('comms.notices.manage');
+  const { apiBase, language, activeBranchId, controlPlane, currentUser, hasPermission, hasFeature } = useApp();
+  const primaryRole = (currentUser?.roles?.[0] ?? '').toUpperCase();
+  const noticesFeatureMap: Record<string, string> = {
+    GUARDIAN: 'guardian.notices',
+    STUDENT: 'student.notices',
+    TEACHER: 'teacher.notices',
+    ACCOUNTANT: 'accountant.notices',
+    HR_MANAGER: 'hr.notices',
+    INSTITUTION_ADMIN: 'inst_admin.comms',
+    STAFF: 'staff.notices',
+  };
+  const chatbotFeatureMap: Record<string, string> = {
+    GUARDIAN: 'guardian.chatbot',
+    STUDENT: 'student.chatbot',
+    TEACHER: 'teacher.chatbot',
+    ACCOUNTANT: 'accountant.chatbot',
+    INSTITUTION_ADMIN: 'inst_admin.comms',
+    STAFF: 'staff.chatbot',
+  };
+  const canSeeNotices = hasFeature(noticesFeatureMap[primaryRole]);
+  const canSeeChatbot = hasFeature(chatbotFeatureMap[primaryRole]);
+  const canPublishNotice = canSeeNotices && hasPermission('comms.notices.manage');
   const branchId = activeBranchId ?? controlPlane?.branches?.[0]?.id ?? null;
   const [notices, setNotices] = useState<NoticeDto[]>([]);
   const [portal, setPortal] = useState<PortalSnapshotDto | null>(null);
@@ -38,13 +58,16 @@ export function CommsPage() {
   const load = useCallback(async () => {
     setError(null);
     try {
-      const [n, p] = await Promise.all([erpApi.listNotices(apiBase), erpApi.getPortalMe(apiBase)]);
+      const [n, p] = await Promise.all([
+        canSeeNotices ? erpApi.listNotices(apiBase) : Promise.resolve([]),
+        erpApi.getPortalMe(apiBase),
+      ]);
       setNotices(n);
       setPortal(p);
     } catch (err) {
       setError(toApiError(err));
     }
-  }, [apiBase]);
+  }, [apiBase, canSeeNotices]);
 
   useEffect(() => {
     void load();
@@ -53,13 +76,18 @@ export function CommsPage() {
   return (
     <section data-testid="comms-panel" className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 space-y-4">
       <h1 className="text-lg font-semibold">
-        {language === 'bn' ? 'নোটিশ বোর্ড, পোর্টাল ও জিরো-লিক চ্যাটবট' : 'Targeted Notice Board, Role Portal & Zero-Leak Assistant'}
+        {canSeeNotices && canSeeChatbot
+          ? (language === 'bn' ? 'নোটিশ বোর্ড, পোর্টাল ও জিরো-লিক চ্যাটবট' : 'Targeted Notice Board, Role Portal & Zero-Leak Assistant')
+          : canSeeNotices
+            ? (language === 'bn' ? 'নোটিশ বোর্ড ও পোর্টাল' : 'Targeted Notice Board & Role Portal')
+            : (language === 'bn' ? 'জিরো-লিক সহায়ক চ্যাটবট' : 'Zero-Leak Assistant')}
       </h1>
       <ErrorBanner error={error} onRetry={() => void load()} />
       {portal && (
         <div className="space-y-4 text-sm">
           <div className="text-xs font-semibold">
-            Portal: {portal.username} ({portal.primaryRole}) · Visible Notices: {notices.length}
+            Portal: {portal.username} ({portal.primaryRole})
+            {canSeeNotices ? ` · Visible Notices: ${notices.length}` : ''}
           </div>
           {canPublishNotice && (
             <form
@@ -120,39 +148,45 @@ export function CommsPage() {
               </button>
             </form>
           )}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            {notices.map((n) => (
-              <div key={n.id} data-testid="notice-card" className="rounded-lg border border-slate-200 dark:border-slate-800 p-3">
-                <div className="font-semibold">{language === 'bn' ? n.titleBn : n.titleEn}</div>
-                <p className="text-xs text-slate-600 dark:text-slate-300 mt-1">{language === 'bn' ? n.bodyBn : n.bodyEn}</p>
-              </div>
-            ))}
-          </div>
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              if (!chatPrompt.trim()) return;
-              void erpApi.askChatbot(chatPrompt, language, chatResponse?.threadId, apiBase)
-                .then(setChatResponse)
-                .catch((err) => setError(toApiError(err)));
-            }}
-            className="flex flex-wrap gap-2"
-          >
-            <input
-              data-testid="chatbot-input"
-              value={chatPrompt}
-              onChange={(e) => setChatPrompt(e.target.value)}
-              placeholder="Ask Zero-Leak Assistant..."
-              className="flex-1 min-w-[220px] rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-sm"
-            />
-            <button type="submit" data-testid="chatbot-send" className="rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white">
-              Ask
-            </button>
-          </form>
-          {chatResponse && (
-            <div data-testid="chatbot-reply" className="rounded-lg border border-slate-200 dark:border-slate-800 p-3 text-xs">
-              {chatResponse.answer}
+          {canSeeNotices && (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              {notices.map((n) => (
+                <div key={n.id} data-testid="notice-card" className="rounded-lg border border-slate-200 dark:border-slate-800 p-3">
+                  <div className="font-semibold">{language === 'bn' ? n.titleBn : n.titleEn}</div>
+                  <p className="text-xs text-slate-600 dark:text-slate-300 mt-1">{language === 'bn' ? n.bodyBn : n.bodyEn}</p>
+                </div>
+              ))}
             </div>
+          )}
+          {canSeeChatbot && (
+            <>
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (!chatPrompt.trim()) return;
+                  void erpApi.askChatbot(chatPrompt, language, chatResponse?.threadId, apiBase)
+                    .then(setChatResponse)
+                    .catch((err) => setError(toApiError(err)));
+                }}
+                className="flex flex-wrap gap-2"
+              >
+                <input
+                  data-testid="chatbot-input"
+                  value={chatPrompt}
+                  onChange={(e) => setChatPrompt(e.target.value)}
+                  placeholder="Ask Zero-Leak Assistant..."
+                  className="flex-1 min-w-[220px] rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-sm"
+                />
+                <button type="submit" data-testid="chatbot-send" className="rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white">
+                  Ask
+                </button>
+              </form>
+              {chatResponse && (
+                <div data-testid="chatbot-reply" className="rounded-lg border border-slate-200 dark:border-slate-800 p-3 text-xs">
+                  {chatResponse.answer}
+                </div>
+              )}
+            </>
           )}
         </div>
       )}

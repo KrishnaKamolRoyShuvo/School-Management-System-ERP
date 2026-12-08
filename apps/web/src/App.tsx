@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { Globe, Moon, Sun } from 'lucide-react';
 import { Link, Navigate, Route, Routes } from 'react-router-dom';
 import { AppProvider, useApp } from './context/AppContext';
-import { AppShell } from './layouts/AppShell';
+import { AppShell, isRouteFeatureEnabled } from './layouts/AppShell';
 import { LoginPage } from './pages/auth/LoginPage';
 import { RoleAuthPage } from './pages/auth/RoleAuthPage';
 import { RoleLandingPage } from './pages/auth/RoleLandingPage';
@@ -30,8 +30,8 @@ import {
   VaultPage,
 } from './pages/modules/AdminAndSystemPages';
 
-function ProtectedRoute({ children }: { children: ReactNode }) {
-  const { authChecked, currentUser, bootstrapStatus, lastBootstrapResult, demoModeEnabled } = useApp();
+function ProtectedRoute({ children, routePath }: { children: ReactNode; routePath?: string }) {
+  const { authChecked, currentUser, bootstrapStatus, lastBootstrapResult, demoModeEnabled, hasFeature } = useApp();
 
   if (!authChecked) {
     return (
@@ -51,6 +51,11 @@ function ProtectedRoute({ children }: { children: ReactNode }) {
 
   if (!currentUser) {
     return <Navigate to={demoModeEnabled ? '/roles' : '/login'} replace />;
+  }
+
+  const primaryRole = (currentUser.roles?.[0] ?? '').toUpperCase();
+  if (routePath && !isRouteFeatureEnabled(routePath, primaryRole, hasFeature)) {
+    return <Navigate to="/dashboard" replace />;
   }
 
   return <AppShell>{children}</AppShell>;
@@ -164,27 +169,27 @@ export function App() {
         <Route path="/public/help" element={<PublicPageShell><HelpPage /></PublicPageShell>} />
 
         <Route path="/dashboard" element={<ProtectedRoute><DashboardPage /></ProtectedRoute>} />
-        <Route path="/academics" element={<ProtectedRoute><AcademicsPage /></ProtectedRoute>} />
-        <Route path="/students" element={<ProtectedRoute><PeoplePage /></ProtectedRoute>} />
-        <Route path="/admissions" element={<ProtectedRoute><AdmissionsPage /></ProtectedRoute>} />
-        <Route path="/lifecycle" element={<ProtectedRoute><LifecyclePage /></ProtectedRoute>} />
-        <Route path="/attendance" element={<ProtectedRoute><AttendancePage /></ProtectedRoute>} />
-        <Route path="/exams" element={<ProtectedRoute><ExamsPage /></ProtectedRoute>} />
-        <Route path="/timetable" element={<ProtectedRoute><TimetablePage /></ProtectedRoute>} />
-        <Route path="/accounting" element={<ProtectedRoute><AccountingPage /></ProtectedRoute>} />
-        <Route path="/fees" element={<ProtectedRoute><FeesPage /></ProtectedRoute>} />
-        <Route path="/hr" element={<ProtectedRoute><HrPayrollPage /></ProtectedRoute>} />
-        <Route path="/reports" element={<ProtectedRoute><ReportsPage /></ProtectedRoute>} />
-        <Route path="/transport" element={<ProtectedRoute><TransportPage /></ProtectedRoute>} />
-        <Route path="/sync" element={<ProtectedRoute><SyncPage /></ProtectedRoute>} />
-        <Route path="/ops" element={<ProtectedRoute><OpsPage /></ProtectedRoute>} />
-        <Route path="/comms" element={<ProtectedRoute><CommsPage /></ProtectedRoute>} />
-        <Route path="/help" element={<ProtectedRoute><HelpPage /></ProtectedRoute>} />
-        <Route path="/admin" element={<ProtectedRoute><BasicAdminPage /></ProtectedRoute>} />
-        <Route path="/superadmin" element={<ProtectedRoute><SuperAdminPage /></ProtectedRoute>} />
-        <Route path="/branches" element={<ProtectedRoute><BranchesPage /></ProtectedRoute>} />
-        <Route path="/vault" element={<ProtectedRoute><VaultPage /></ProtectedRoute>} />
-        <Route path="/diagnostics" element={<ProtectedRoute><DiagnosticsPage /></ProtectedRoute>} />
+        <Route path="/academics" element={<ProtectedRoute routePath="/academics"><AcademicsPage /></ProtectedRoute>} />
+        <Route path="/students" element={<ProtectedRoute routePath="/students"><PeoplePage /></ProtectedRoute>} />
+        <Route path="/admissions" element={<ProtectedRoute routePath="/admissions"><AdmissionsPage /></ProtectedRoute>} />
+        <Route path="/lifecycle" element={<ProtectedRoute routePath="/lifecycle"><LifecyclePage /></ProtectedRoute>} />
+        <Route path="/attendance" element={<ProtectedRoute routePath="/attendance"><AttendancePage /></ProtectedRoute>} />
+        <Route path="/exams" element={<ProtectedRoute routePath="/exams"><ExamsPage /></ProtectedRoute>} />
+        <Route path="/timetable" element={<ProtectedRoute routePath="/timetable"><TimetablePage /></ProtectedRoute>} />
+        <Route path="/accounting" element={<ProtectedRoute routePath="/accounting"><AccountingPage /></ProtectedRoute>} />
+        <Route path="/fees" element={<ProtectedRoute routePath="/fees"><FeesPage /></ProtectedRoute>} />
+        <Route path="/hr" element={<ProtectedRoute routePath="/hr"><HrPayrollPage /></ProtectedRoute>} />
+        <Route path="/reports" element={<ProtectedRoute routePath="/reports"><ReportsPage /></ProtectedRoute>} />
+        <Route path="/transport" element={<ProtectedRoute routePath="/transport"><TransportPage /></ProtectedRoute>} />
+        <Route path="/sync" element={<ProtectedRoute routePath="/sync"><SyncPage /></ProtectedRoute>} />
+        <Route path="/ops" element={<ProtectedRoute routePath="/ops"><OpsPage /></ProtectedRoute>} />
+        <Route path="/comms" element={<ProtectedRoute routePath="/comms"><CommsPage /></ProtectedRoute>} />
+        <Route path="/help" element={<ProtectedRoute routePath="/help"><HelpPage /></ProtectedRoute>} />
+        <Route path="/admin" element={<ProtectedRoute routePath="/admin"><BasicAdminPage /></ProtectedRoute>} />
+        <Route path="/superadmin" element={<ProtectedRoute routePath="/superadmin"><SuperAdminPage /></ProtectedRoute>} />
+        <Route path="/branches" element={<ProtectedRoute routePath="/branches"><BranchesPage /></ProtectedRoute>} />
+        <Route path="/vault" element={<ProtectedRoute routePath="/vault"><VaultPage /></ProtectedRoute>} />
+        <Route path="/diagnostics" element={<ProtectedRoute routePath="/diagnostics"><DiagnosticsPage /></ProtectedRoute>} />
 
         <Route path="/" element={<HomeGate />} />
         <Route path="*" element={<HomeGate />} />
