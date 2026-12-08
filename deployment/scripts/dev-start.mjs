@@ -91,7 +91,11 @@ async function main() {
     'dotnet',
     ['run', '--project', 'backend/src/Sms.Api/Sms.Api.csproj', '--urls', 'http://127.0.0.1:8080'],
     {
-      env: { ...process.env, ASPNETCORE_ENVIRONMENT: 'Development' },
+      env: {
+        ...process.env,
+        ASPNETCORE_ENVIRONMENT: 'Development',
+        DEMO_MODE: process.env.DEMO_MODE ?? 'true',
+      },
       stdio: ['ignore', 'pipe', 'pipe'],
     },
   );
