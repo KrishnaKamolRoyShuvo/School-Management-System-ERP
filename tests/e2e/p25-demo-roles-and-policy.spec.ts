@@ -125,7 +125,7 @@ test.describe('P25 Client-First 10-Role Demo, 2-Minute Guide & Policy Configurat
     await expect(page.getByTestId('two-minute-guide-banner')).toBeHidden();
     await expect(page.getByTestId('two-minute-guide-btn')).toHaveCount(1);
 
-    // 4. Sign in as Super Admin -> toggle guardian.fees_pay OFF -> Lock Policy -> restore ON
+    // 4. Sign in as Super Admin -> toggle guardian.fees_pay, guardian.results & guardian.class_routine OFF -> Lock Policy
     await page.getByTestId('role-card-super-admin').click();
     await expect(page.getByTestId('demo-fill-btn')).toBeVisible();
     await page.getByTestId('demo-fill-btn').click();
@@ -138,15 +138,65 @@ test.describe('P25 Client-First 10-Role Demo, 2-Minute Guide & Policy Configurat
     await expect(page.getByTestId('role-policy-configurator')).toBeVisible();
 
     const paySwitch = page.getByTestId('feature-toggle-GUARDIAN-guardian.fees_pay');
+    const resultsSwitch = page.getByTestId('feature-toggle-GUARDIAN-guardian.results');
+    const routineSwitch = page.getByTestId('feature-toggle-GUARDIAN-guardian.class_routine');
     await expect(paySwitch).toHaveAttribute('aria-checked', 'true');
     await paySwitch.click();
+    await resultsSwitch.click();
+    await routineSwitch.click();
     await expect(paySwitch).toHaveAttribute('aria-checked', 'false');
+    await expect(resultsSwitch).toHaveAttribute('aria-checked', 'false');
+    await expect(routineSwitch).toHaveAttribute('aria-checked', 'false');
 
     await page.getByTestId('btn-lock-policy').click();
     await expect(page.getByTestId('policy-lock-status')).toContainText('Locked');
 
-    await paySwitch.click();
-    await expect(paySwitch).toHaveAttribute('aria-checked', 'true');
+    await page.getByTestId('sign-out-btn').click();
+    await expect(page.getByTestId('role-landing-page')).toBeVisible();
+
+    // 5. Sign in as Parent -> verify ZERO trace of disabled features & 404 on direct pay-fee API
+    await page.getByTestId('role-card-guardian').click();
+    await page.getByTestId('demo-fill-btn').click();
+    await page.getByTestId('role-login-submit').click();
+    await expect(page.getByTestId('role-2fa-form')).toBeVisible();
+    await page.getByTestId('role-2fa-submit').click();
+
+    await expect(page.getByTestId('parent-student-portal')).toBeVisible();
+    await expect(page.getByTestId('tab-portal-results')).toHaveCount(0);
+    await expect(page.getByTestId('tab-portal-routine')).toHaveCount(0);
+    await expect(page.getByTestId('kpi-portal-gpa')).toHaveCount(0);
+    await expect(page.getByTestId('results-locked-notice')).toHaveCount(0);
+    await expect(page.getByTestId('tab-portal-fees')).toHaveText('Fees');
+    await page.getByTestId('tab-portal-fees').click();
+    await expect(page.getByTestId('fees-pay-locked-notice')).toHaveCount(0);
+    await expect(page.getByTestId('portal-pay-method')).toHaveCount(0);
+    await expect(page.locator('[data-testid^="pay-fee-btn-"]')).toHaveCount(0);
+
+    const blockedPayRes = await page.request.post('http://127.0.0.1:8080/api/v1/portal/parent/pay-fee', {
+      data: {
+        feeScheduleId: '00000000-0000-0000-0000-000000000000',
+        amount: 100,
+        paymentMethod: 'bKash',
+      },
+    });
+    expect(blockedPayRes.status()).toBe(404);
+
+    await page.getByTestId('sign-out-btn').click();
+    await expect(page.getByTestId('role-landing-page')).toBeVisible();
+
+    // 6. Sign in as Super Admin -> restore all 3 switches ON -> verify Parent sees them again
+    await page.getByTestId('role-card-super-admin').click();
+    await page.getByTestId('demo-fill-btn').click();
+    await page.getByTestId('role-login-submit').click();
+    await expect(page.getByTestId('role-2fa-form')).toBeVisible();
+    await page.getByTestId('role-2fa-submit').click();
+
+    await page.getByTestId('nav-superadmin').click();
+    await expect(page.getByTestId('role-policy-configurator')).toBeVisible();
+    await page.getByTestId('feature-toggle-GUARDIAN-guardian.fees_pay').click();
+    await page.getByTestId('feature-toggle-GUARDIAN-guardian.results').click();
+    await page.getByTestId('feature-toggle-GUARDIAN-guardian.class_routine').click();
+    await expect(page.getByTestId('feature-toggle-GUARDIAN-guardian.fees_pay')).toHaveAttribute('aria-checked', 'true');
 
     await page.getByTestId('sign-out-btn').click();
     await expect(page.getByTestId('role-landing-page')).toBeVisible();
