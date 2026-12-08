@@ -99,7 +99,7 @@ public static class RoleFeatureCatalog
         new("teacher.timetable_view", RoleCodes.Teacher, "Academics", "View Class Timetable", "ক্লাস রুটিন দেখুন", true, "/api/v1/timetable"),
         new("teacher.substitutes_view", RoleCodes.Teacher, "Academics", "Substitute Alerts", "বিকল্প শিক্ষক সতর্কতা", true),
         new("teacher.sections_roster", RoleCodes.Teacher, "Academics", "Assigned Section Roster", "নির্ধারিত শাখার শিক্ষার্থী তালিকা", true),
-        new("teacher.notices", RoleCodes.Teacher, "Comms", "Teacher & General Notices", "শিক্ষক ও সাধারণ নোটিশ", true),
+        new("teacher.notices", RoleCodes.Teacher, "Comms", "Teacher & General Notices", "শিক্ষক ও সাধারণ নোটিশ", true, "/api/v1/comms/notices"),
         new("teacher.chatbot", RoleCodes.Teacher, "Comms", "Zero-Leak Assistant", "জিরো-লিক অ্যাসিস্ট্যান্ট", true, "/api/v1/comms/chatbot"),
         new("teacher.self_signup", RoleCodes.Teacher, "Access", "Allow Teacher Self Sign-Up", "শিক্ষক নিজে সাইন-আপ", true),
         new("teacher.require_2fa", RoleCodes.Teacher, "Security", "Require 2FA Authentication", "২-স্তর যাচাইকরণ (2FA)", true),
@@ -113,8 +113,8 @@ public static class RoleFeatureCatalog
         new("accountant.expenses", RoleCodes.Accountant, "Accounting", "Post Expense Vouchers", "ব্যয় ভাউচার এন্ট্রি", true),
         new("accountant.cash_close", RoleCodes.Accountant, "Accounting", "Daily Cash-Box Close", "দৈনিক ক্যাশ ক্লোজ", true),
         new("accountant.trial_balance", RoleCodes.Accountant, "Reports", "Trial Balance & Ledger Export", "ট্রায়াল ব্যালেন্স ও এক্সপোর্ট", true, "/api/v1/reports"),
-        new("accountant.notices", RoleCodes.Accountant, "Comms", "Office Notices", "অফিস নোটিশ", true),
-        new("accountant.chatbot", RoleCodes.Accountant, "Comms", "Zero-Leak Assistant", "জিরো-লিক অ্যাসিস্ট্যান্ট", true),
+        new("accountant.notices", RoleCodes.Accountant, "Comms", "Office Notices", "অফিস নোটিশ", true, "/api/v1/comms/notices"),
+        new("accountant.chatbot", RoleCodes.Accountant, "Comms", "Zero-Leak Assistant", "জিরো-লিক অ্যাসিস্ট্যান্ট", true, "/api/v1/comms/chatbot"),
         new("accountant.self_signup", RoleCodes.Accountant, "Access", "Allow Accounts Self Sign-Up", "হিসাবরক্ষক নিজে সাইন-আপ", true),
         new("accountant.require_2fa", RoleCodes.Accountant, "Security", "Require 2FA Authentication", "২-স্তর যাচাইকরণ (2FA)", true),
 
@@ -127,7 +127,7 @@ public static class RoleFeatureCatalog
         new("hr.incentives", RoleCodes.HrManager, "Payroll", "Manage Staff Incentives", "উৎসাহ ভাতা পরিচালনা", true),
         new("hr.payout_pins", RoleCodes.HrManager, "Payroll", "Reset Employee Payout PINs", "পে-আউট পিন রিসেট", true),
         new("hr.reports", RoleCodes.HrManager, "Reports", "HR Summary Reports", "এইচআর রিপোর্ট", true, "/api/v1/reports"),
-        new("hr.notices", RoleCodes.HrManager, "Comms", "Employee Notices", "কর্মচারী নোটিশ", true),
+        new("hr.notices", RoleCodes.HrManager, "Comms", "Employee Notices", "কর্মচারী নোটিশ", true, "/api/v1/comms/notices"),
         new("hr.self_signup", RoleCodes.HrManager, "Access", "Allow HR Self Sign-Up", "এইচআর নিজে সাইন-আপ", true),
         new("hr.require_2fa", RoleCodes.HrManager, "Security", "Require 2FA Authentication", "২-স্তর যাচাইকরণ (2FA)", true),
 
@@ -178,8 +178,8 @@ public static class RoleFeatureCatalog
         new("staff.transport_vehicles", RoleCodes.Staff, "Transport", "Manage Vehicles & Drivers", "গাড়ি ও চালক পরিচালনা", true, "/api/v1/transport"),
         new("staff.transport_routes", RoleCodes.Staff, "Transport", "Routes, Stops & Assignments", "রুট, স্টপেজ ও আসন বরাদ্দ", true),
         new("staff.transport_expenses", RoleCodes.Staff, "Transport", "Vehicle Fuel & Maintenance", "গাড়ির জ্বালানি ও মেরামত খরচ", true),
-        new("staff.notices", RoleCodes.Staff, "Comms", "Employee & General Notices", "কর্মচারী ও সাধারণ নোটিশ", true),
-        new("staff.chatbot", RoleCodes.Staff, "Comms", "Zero-Leak Assistant", "জিরো-লিক অ্যাসিস্ট্যান্ট", true),
+        new("staff.notices", RoleCodes.Staff, "Comms", "Employee & General Notices", "কর্মচারী ও সাধারণ নোটিশ", true, "/api/v1/comms/notices"),
+        new("staff.chatbot", RoleCodes.Staff, "Comms", "Zero-Leak Assistant", "জিরো-লিক অ্যাসিস্ট্যান্ট", true, "/api/v1/comms/chatbot"),
         new("staff.help_guide", RoleCodes.Staff, "Comms", "User Guide", "ব্যবহার নির্দেশিকা", true),
         new("staff.self_signup", RoleCodes.Staff, "Access", "Allow Staff Self Sign-Up", "স্টাফ নিজে সাইন-আপ", true),
         new("staff.require_2fa", RoleCodes.Staff, "Security", "Require 2FA Authentication", "২-স্তর যাচাইকরণ (2FA)", true),
@@ -206,10 +206,13 @@ public static class RoleFeatureCatalog
 
         foreach (var role in roles)
         {
-            var match = Features.FirstOrDefault(f =>
-                string.Equals(f.RoleCode, role, StringComparison.OrdinalIgnoreCase) &&
-                !string.IsNullOrEmpty(f.ApiRoutePrefix) &&
-                path.StartsWith(f.ApiRoutePrefix, StringComparison.OrdinalIgnoreCase));
+            var match = Features
+                .Where(f =>
+                    string.Equals(f.RoleCode, role, StringComparison.OrdinalIgnoreCase) &&
+                    !string.IsNullOrEmpty(f.ApiRoutePrefix) &&
+                    path.StartsWith(f.ApiRoutePrefix, StringComparison.OrdinalIgnoreCase))
+                .OrderByDescending(f => f.ApiRoutePrefix!.Length)
+                .FirstOrDefault();
 
             if (match is not null)
                 return match.FeatureCode;
