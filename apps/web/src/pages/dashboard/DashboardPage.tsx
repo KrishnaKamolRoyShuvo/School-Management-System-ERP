@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Database, Sparkles } from 'lucide-react';
+import { Database, Sparkles, Bus, ClipboardCheck } from 'lucide-react';
 import {
   type ApiClientError,
   erpApi,
@@ -8,16 +8,19 @@ import {
   localizeDigits,
   type DevSeedResultDto,
   type ExecutiveDashboardDto,
+  type HrOverviewDto,
   type PortalSnapshotDto,
+  type TransportOverviewDto,
 } from '@sms/shared';
 import { useApp, toApiError } from '../../context/AppContext';
 import { ErrorBanner } from '../../components/ErrorBanner';
 import { ParentStudentPortalView } from '../../components/ParentStudentPortalView';
 import { TeacherPortalView } from '../../components/TeacherPortalView';
 import { RoleExecutiveBanner } from '../../components/RoleExecutiveBanner';
+import { ExecutiveAnalyticsPanel } from '../../components/ExecutiveAnalyticsPanel';
 
 export function DashboardPage() {
-  const { apiBase, language, currentUser, activeBranchId, hasPermission } = useApp();
+  const { apiBase, language, currentUser, activeBranchId, hasPermission, hasFeature } = useApp();
   const primaryRole = (currentUser?.roles?.[0] ?? '').toUpperCase();
   const isDedicatedPortal = primaryRole === 'GUARDIAN' || primaryRole === 'STUDENT' || primaryRole === 'TEACHER';
   const canViewReports = hasPermission('reports.view');
@@ -25,6 +28,8 @@ export function DashboardPage() {
 
   const [dashboard, setDashboard] = useState<ExecutiveDashboardDto | null>(null);
   const [portal, setPortal] = useState<PortalSnapshotDto | null>(null);
+  const [hrOverview, setHrOverview] = useState<HrOverviewDto | null>(null);
+  const [transportOverview, setTransportOverview] = useState<TransportOverviewDto | null>(null);
   const [seedInfo, setSeedInfo] = useState<DevSeedResultDto | null>(null);
   const [seeding, setSeeding] = useState(false);
   const [error, setError] = useState<ApiClientError | null>(null);
@@ -34,16 +39,28 @@ export function DashboardPage() {
     setError(null);
     try {
       if (canViewReports) {
-        const d = await erpApi.getExecutiveDashboard(activeBranchId, apiBase);
+        const [d, hr] = await Promise.all([
+          erpApi.getExecutiveDashboard(activeBranchId, apiBase),
+          primaryRole === 'HR_MANAGER'
+            ? erpApi.getHrOverview(activeBranchId ?? undefined, apiBase).catch(() => null)
+            : Promise.resolve(null),
+        ]);
         setDashboard(d);
+        setHrOverview(hr);
       } else {
-        const p = await erpApi.getPortalMe(apiBase);
+        const [p, tr] = await Promise.all([
+          erpApi.getPortalMe(apiBase),
+          primaryRole === 'STAFF'
+            ? erpApi.getTransportOverview(activeBranchId ?? undefined, apiBase).catch(() => null)
+            : Promise.resolve(null),
+        ]);
         setPortal(p);
+        setTransportOverview(tr);
       }
     } catch (err) {
       setError(toApiError(err));
     }
-  }, [apiBase, activeBranchId, canViewReports, isDedicatedPortal]);
+  }, [apiBase, activeBranchId, canViewReports, isDedicatedPortal, primaryRole]);
 
   useEffect(() => {
     void loadData();
@@ -129,24 +146,24 @@ export function DashboardPage() {
           )}
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 space-y-1">
+            <div className="erp-card p-4 space-y-1">
               <div className="text-xs text-slate-600 dark:text-slate-300">
                 {language === 'bn' ? 'সক্রিয় শিক্ষার্থী / আসন' : 'Active Students / Capacity'}
               </div>
-              <div className="text-xl font-bold" data-testid="kpi-active-students">
+              <div className="text-xl font-bold erp-num" data-testid="kpi-active-students">
                 {localizeDigits(String(dashboard.occupancy.activeEnrolled), language)} /{' '}
                 {localizeDigits(String(dashboard.occupancy.totalCapacity), language)}
               </div>
-              <div className="text-xs font-medium text-blue-700 dark:text-blue-300">
+              <div className="text-xs font-medium text-teal-700 dark:text-teal-300">
                 {dashboard.occupancy.occupancyPercent.toFixed(1)}% occupied
               </div>
             </div>
 
-            <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 space-y-1">
+            <div className="erp-card p-4 space-y-1">
               <div className="text-xs text-slate-600 dark:text-slate-300">
                 {language === 'bn' ? 'উপস্থিতির হার' : 'Attendance Rate'}
               </div>
-              <div className="text-xl font-bold" data-testid="kpi-attendance">
+              <div className="text-xl font-bold erp-num" data-testid="kpi-attendance">
                 {localizeDigits(dashboard.attendance.attendanceRatePercent.toFixed(1), language)}%
               </div>
               <div className="text-xs text-slate-600 dark:text-slate-300">
@@ -154,11 +171,11 @@ export function DashboardPage() {
               </div>
             </div>
 
-            <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 space-y-1">
+            <div className="erp-card p-4 space-y-1">
               <div className="text-xs text-slate-600 dark:text-slate-300">
                 {language === 'bn' ? 'ফি আদায়' : 'Fee Collected'}
               </div>
-              <div className="text-xl font-bold" data-testid="kpi-collected">
+              <div className="text-xl font-bold erp-num" data-testid="kpi-collected">
                 {formatCurrencyBdt(dashboard.collection.totalCollected, language)}
               </div>
               <div className="text-xs text-slate-600 dark:text-slate-300">
@@ -166,11 +183,11 @@ export function DashboardPage() {
               </div>
             </div>
 
-            <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 space-y-1">
+            <div className="erp-card p-4 space-y-1">
               <div className="text-xs text-slate-600 dark:text-slate-300">
                 {language === 'bn' ? 'নিট উদ্বৃত্ত' : 'Net Surplus'}
               </div>
-              <div className="text-xl font-bold" data-testid="kpi-surplus">
+              <div className="text-xl font-bold erp-num" data-testid="kpi-surplus">
                 {formatCurrencyBdt(dashboard.incomeExpense.netSurplus, language)}
               </div>
               <div className="text-xs text-slate-600 dark:text-slate-300">
@@ -178,6 +195,55 @@ export function DashboardPage() {
               </div>
             </div>
           </div>
+
+          <ExecutiveAnalyticsPanel
+            dashboard={dashboard}
+            language={language}
+            primaryRole={primaryRole}
+            hasPermission={hasPermission}
+            hasFeature={hasFeature}
+          />
+
+          {primaryRole === 'HR_MANAGER' && hrOverview && (
+            <section data-testid="hr-dashboard-widget" className="erp-card p-5 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <ClipboardCheck className="h-4 w-4 text-teal-700 dark:text-teal-300" aria-hidden="true" />
+                  <h2 className="text-sm font-semibold">
+                    {language === 'bn' ? 'এইচআর ও বেতন লাইভ সারসংক্ষেপ' : 'HR & Payroll Live Snapshot'}
+                  </h2>
+                </div>
+                <div className="flex flex-wrap gap-2 text-xs">
+                  <Link to="/hr" className="erp-btn-primary px-3 py-1.5 min-h-[34px] text-xs">
+                    {language === 'bn' ? 'বেতন ও বোনাস পরিচালনা' : 'Manage Salary & Bonuses'}
+                  </Link>
+                  <Link to="/attendance" className="erp-btn-secondary px-3 py-1.5 min-h-[34px] text-xs">
+                    {language === 'bn' ? 'স্টাফ উপস্থিতি নিন' : 'Mark Staff Attendance'}
+                  </Link>
+                </div>
+              </div>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+                <div className="rounded-md border border-slate-200 dark:border-slate-800 p-3">
+                  <div className="text-slate-500 dark:text-slate-400">Active Contracts</div>
+                  <div className="text-lg font-bold erp-num mt-0.5">{hrOverview.contracts.length}</div>
+                </div>
+                <div className="rounded-md border border-slate-200 dark:border-slate-800 p-3">
+                  <div className="text-slate-500 dark:text-slate-400">Pending Leave</div>
+                  <div className="text-lg font-bold erp-num mt-0.5">
+                    {hrOverview.leaveRequests.filter((l) => l.status === 'Pending').length}
+                  </div>
+                </div>
+                <div className="rounded-md border border-slate-200 dark:border-slate-800 p-3">
+                  <div className="text-slate-500 dark:text-slate-400">Payroll Runs</div>
+                  <div className="text-lg font-bold erp-num mt-0.5">{hrOverview.payrollRuns.length}</div>
+                </div>
+                <div className="rounded-md border border-slate-200 dark:border-slate-800 p-3">
+                  <div className="text-slate-500 dark:text-slate-400">Disbursed Payments</div>
+                  <div className="text-lg font-bold erp-num mt-0.5">{hrOverview.salaryPayments.length}</div>
+                </div>
+              </div>
+            </section>
+          )}
 
           <div className="flex flex-wrap gap-2 text-xs">
             {canSeed ? (
@@ -281,15 +347,47 @@ export function DashboardPage() {
 
             {portal.primaryRole === 'STAFF' && (
               <>
-                <Link to="/comms" className="rounded-lg border border-slate-200 dark:border-slate-800 p-3 font-semibold hover:bg-slate-50 dark:hover:bg-slate-800">
+                <Link to="/comms" className="rounded-md border border-slate-200 dark:border-slate-800 p-3 font-semibold hover:bg-slate-50 dark:hover:bg-slate-800">
                   {language === 'bn' ? 'অফিস নোটিশ ও অ্যাসিস্ট্যান্ট' : 'Staff Notices & Assistant'}
                 </Link>
-                <Link to="/help" className="rounded-lg border border-slate-200 dark:border-slate-800 p-3 font-semibold hover:bg-slate-50 dark:hover:bg-slate-800">
+                <Link to="/help" className="rounded-md border border-slate-200 dark:border-slate-800 p-3 font-semibold hover:bg-slate-50 dark:hover:bg-slate-800">
                   {language === 'bn' ? 'ব্যবহার নির্দেশিকা' : 'User Guide'}
                 </Link>
               </>
             )}
           </div>
+
+          {primaryRole === 'STAFF' && transportOverview && (
+            <div data-testid="staff-transport-widget" className="rounded-md border border-slate-200 dark:border-slate-800 p-4 space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2 text-sm font-semibold">
+                  <Bus className="h-4 w-4 text-teal-700 dark:text-teal-300" aria-hidden="true" />
+                  <span>{language === 'bn' ? 'পরিবহন ফ্লিট সারসংক্ষেপ' : 'Transport Fleet Snapshot'}</span>
+                </div>
+                <Link to="/transport" className="text-xs font-semibold text-teal-700 dark:text-teal-300 hover:underline">
+                  {language === 'bn' ? 'ফ্লিট খুলুন' : 'Open Transport'}
+                </Link>
+              </div>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+                <div className="rounded border border-slate-200 dark:border-slate-800 p-2.5">
+                  <div className="text-slate-500 dark:text-slate-400">Vehicles</div>
+                  <div className="text-base font-bold erp-num">{transportOverview.vehicles.length}</div>
+                </div>
+                <div className="rounded border border-slate-200 dark:border-slate-800 p-2.5">
+                  <div className="text-slate-500 dark:text-slate-400">Drivers</div>
+                  <div className="text-base font-bold erp-num">{transportOverview.drivers.length}</div>
+                </div>
+                <div className="rounded border border-slate-200 dark:border-slate-800 p-2.5">
+                  <div className="text-slate-500 dark:text-slate-400">Routes</div>
+                  <div className="text-base font-bold erp-num">{transportOverview.routes.length}</div>
+                </div>
+                <div className="rounded border border-slate-200 dark:border-slate-800 p-2.5">
+                  <div className="text-slate-500 dark:text-slate-400">Assignments</div>
+                  <div className="text-base font-bold erp-num">{transportOverview.assignments.length}</div>
+                </div>
+              </div>
+            </div>
+          )}
 
           <div className="space-y-2">
             <div className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">

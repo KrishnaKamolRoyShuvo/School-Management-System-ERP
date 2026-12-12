@@ -144,7 +144,7 @@ export function RoleExecutiveBanner({ primaryRole }: { primaryRole: string }) {
   return (
     <section
       data-testid="role-executive-banner"
-      className={`rounded-2xl border p-5 sm:p-6 shadow-card space-y-3.5 ${cfg.accentClass}`}
+      className={`rounded-lg border p-5 shadow-card space-y-3 ${cfg.accentClass}`}
     >
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="space-y-1">
@@ -170,7 +170,7 @@ export function RoleExecutiveBanner({ primaryRole }: { primaryRole: string }) {
                 to={link.to}
                 className="erp-btn-secondary min-h-[40px] px-3.5 text-xs sm:text-sm font-semibold"
               >
-                <Icon className="h-4 w-4 text-blue-700 dark:text-blue-300" aria-hidden="true" />
+                <Icon className="h-4 w-4 text-teal-700 dark:text-teal-300" aria-hidden="true" />
                 <span>{isBn ? link.labelBn : link.labelEn}</span>
               </Link>
             );

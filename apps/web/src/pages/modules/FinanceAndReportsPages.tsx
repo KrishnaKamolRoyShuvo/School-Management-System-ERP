@@ -9,9 +9,11 @@ import {
 } from '@sms/shared';
 import { useApp, toApiError } from '../../context/AppContext';
 import { ErrorBanner } from '../../components/ErrorBanner';
+import { ExecutiveAnalyticsPanel } from '../../components/ExecutiveAnalyticsPanel';
 
 export function ReportsPage() {
-  const { apiBase, language, activeBranchId } = useApp();
+  const { apiBase, language, activeBranchId, currentUser, hasPermission, hasFeature } = useApp();
+  const primaryRole = (currentUser?.roles?.[0] ?? '').toUpperCase();
   const [dashboard, setDashboard] = useState<ExecutiveDashboardDto | null>(null);
   const [ledger, setLedger] = useState<ConsolidatedLedgerReportDto | null>(null);
   const [error, setError] = useState<ApiClientError | null>(null);
@@ -37,59 +39,36 @@ export function ReportsPage() {
   const baseUrl = normalizeApiBaseUrl(apiBase);
 
   return (
-    <section data-testid="reports-panel" className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 space-y-5">
-      <h1 className="text-lg font-semibold">
+    <section data-testid="reports-panel" className="erp-card p-6 space-y-5">
+      <h1 className="text-lg font-semibold tracking-tight">
         {language === 'bn' ? 'ইন্টারেক্টিভ ভিজ্যুয়াল ড্যাশবোর্ড ও সমন্বয় প্রতিবেদন' : 'Executive Visual Dashboards & Reconciliation Reports'}
       </h1>
       <ErrorBanner error={error} onRetry={() => void load()} />
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 text-sm">
-        {[
-          {
-            title: language === 'bn' ? 'আসন ব্যবহার' : 'Seat Occupancy',
-            value: `${(dashboard?.occupancy.occupancyPercent ?? 0).toFixed(1)}%`,
-            barClass: 'bg-blue-700 dark:bg-blue-400',
-            width: `${Math.min(100, dashboard?.occupancy.occupancyPercent ?? 0)}%`,
-          },
-          {
-            title: language === 'bn' ? 'উপস্থিতির হার' : 'Attendance Rate',
-            value: `${(dashboard?.attendance.attendanceRatePercent ?? 0).toFixed(1)}%`,
-            barClass: 'bg-emerald-700 dark:bg-emerald-400',
-            width: `${Math.min(100, dashboard?.attendance.attendanceRatePercent ?? 0)}%`,
-          },
-          {
-            title: language === 'bn' ? 'ফি আদায় বনাম বকেয়া' : 'Collection vs Dues',
-            value: `${(dashboard?.collection.collectionRatePercent ?? 0).toFixed(1)}%`,
-            barClass: 'bg-indigo-700 dark:bg-indigo-400',
-            width: `${Math.min(100, dashboard?.collection.collectionRatePercent ?? 0)}%`,
-          },
-        ].map((chart) => (
-          <div key={chart.title} className="rounded-lg border border-slate-200 dark:border-slate-800 p-4 space-y-2">
-            <div className="flex items-center justify-between font-semibold">
-              <span>{chart.title}</span>
-              <span>{chart.value}</span>
-            </div>
-            <div role="progressbar" aria-label={chart.title} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Number.parseFloat(chart.width) || 0} className="h-2.5 w-full rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
-              <div className={`h-full rounded-full ${chart.barClass}`} style={{ width: chart.width }} />
-            </div>
-          </div>
-        ))}
-      </div>
+      {dashboard && (
+        <ExecutiveAnalyticsPanel
+          dashboard={dashboard}
+          language={language}
+          primaryRole={primaryRole}
+          hasPermission={hasPermission}
+          hasFeature={hasFeature}
+        />
+      )}
 
       <div className="rounded-lg border border-slate-200 dark:border-slate-800 p-4 text-xs flex flex-wrap items-center justify-between gap-3">
         <div>
           <div className="font-semibold text-sm">Consolidated Ledger &amp; Safe Exports</div>
-          <div>
+          <div className="erp-num">
             {ledger
               ? `Debit ${formatCurrencyBdt(ledger.totalDebit, language)} · Credit ${formatCurrencyBdt(ledger.totalCredit, language)} (${ledger.isBalanced ? 'Balanced' : 'Unbalanced'})`
               : 'Loading ledger...'}
           </div>
         </div>
         <div className="flex flex-wrap gap-2">
-          <a href={`${baseUrl}/api/v1/reports/ledger.csv`} className="rounded-md border border-slate-300 dark:border-slate-700 px-3 py-1.5 font-semibold">
+          <a href={`${baseUrl}/api/v1/reports/ledger.csv`} className="erp-btn-secondary min-h-[36px] px-3 py-1.5 text-xs font-semibold">
             Download Ledger CSV
           </a>
-          <a href={`${baseUrl}/api/v1/reports/executive.pdf`} className="rounded-md bg-blue-700 px-3 py-1.5 font-semibold text-white">
+          <a href={`${baseUrl}/api/v1/reports/executive.pdf`} className="erp-btn-primary min-h-[36px] px-3 py-1.5 text-xs font-semibold">
             Download Executive PDF
           </a>
         </div>
