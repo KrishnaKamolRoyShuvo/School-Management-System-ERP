@@ -31,7 +31,9 @@ public sealed class HrPayrollService(
 
         if (!currentUser.HasPermission(PermissionCodes.HrManage) &&
             !currentUser.HasPermission(PermissionCodes.PayrollManage) &&
-            !currentUser.HasPermission(PermissionCodes.PayrollApproveBulk))
+            !currentUser.HasPermission(PermissionCodes.PayrollApproveBulk) &&
+            !currentUser.HasPermission(PermissionCodes.FinanceLedgerPost) &&
+            !currentUser.HasPermission(PermissionCodes.ReportsView))
         {
             throw new ForbiddenDomainException("PERMISSION_DENIED", $"Missing permission: {PermissionCodes.HrManage}");
         }

@@ -208,5 +208,33 @@ public sealed class P24RolePolicyAndDemoWorkspaceTests(P24IsolatedPostgresFixtur
         var restoredPay = await parentClientA.PostAsJsonAsync("/api/v1/portal/parent/pay-fee",
             new PayStudentFeeFromPortalRequest(nextUnpaid.ScheduleId, nextUnpaid.RemainingDue));
         restoredPay.EnsureSuccessStatusCode();
+
+        // 8. Operational RBAC read/write boundaries: Accountant, Teacher, and HR Manager
+        Assert.Equal(HttpStatusCode.OK, (await accClientA.GetAsync("/api/v1/academics/overview")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await accClientA.GetAsync("/api/v1/hr/overview")).StatusCode);
+        var accForbiddenWrite = await accClientA.PostAsJsonAsync("/api/v1/academics/subjects",
+            new { Code = "TST", NameEn = "Test", NameBn = "টেস্ট", PaperType = "Single", EvaluationMode = "Numeric" });
+        Assert.Equal(HttpStatusCode.Forbidden, accForbiddenWrite.StatusCode);
+
+        var teacherCredA = wsA.DemoCredentials.First(c => c.RoleCode == "TEACHER");
+        using var teacherClientA = factory.CreateClient();
+        var teacherLoginA = await LoginWithDemoBypassAsync(
+            teacherClientA, wsA.WorkspaceCode, "TEACHER", teacherCredA.Username, teacherCredA.DemoPassword);
+        teacherClientA.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", teacherLoginA.AccessToken);
+
+        Assert.Equal(HttpStatusCode.OK, (await teacherClientA.GetAsync("/api/v1/academics/overview")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await teacherClientA.GetAsync("/api/v1/people/students")).StatusCode);
+        var teacherForbiddenStaff = await teacherClientA.PostAsJsonAsync("/api/v1/attendance/staff/mark",
+            new { BranchId = wsA.BranchId, EmployeeId = Guid.NewGuid(), AttendanceDate = "2026-12-10", Status = "Present" });
+        Assert.Equal(HttpStatusCode.Forbidden, teacherForbiddenStaff.StatusCode);
+
+        var hrCredA = wsA.DemoCredentials.First(c => c.RoleCode == "HR_MANAGER");
+        using var hrClientA = factory.CreateClient();
+        var hrLoginA = await LoginWithDemoBypassAsync(
+            hrClientA, wsA.WorkspaceCode, "HR_MANAGER", hrCredA.Username, hrCredA.DemoPassword);
+        hrClientA.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", hrLoginA.AccessToken);
+
+        Assert.Equal(HttpStatusCode.OK, (await hrClientA.GetAsync("/api/v1/attendance/overview")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await hrClientA.GetAsync("/api/v1/people/employees")).StatusCode);
     }
 }
