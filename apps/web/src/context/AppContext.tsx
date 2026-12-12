@@ -202,7 +202,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, [refreshAll]);
 
   const refreshControlPlane = useCallback(async () => {
-    if (!currentUser) {
+    if (!currentUser || !currentUser.roles.includes('SUPER_ADMIN')) {
       setControlPlane(null);
       return null;
     }

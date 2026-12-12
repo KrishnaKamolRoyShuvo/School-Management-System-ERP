@@ -36,7 +36,7 @@
   }
 
   button:not(:disabled) {
-    transition: transform 120ms ease-out, background-color 150ms ease-out, border-color 150ms ease-out, box-shadow 150ms ease-out, color 150ms ease-out;
+    transition: transform 120ms ease-out;
   }
 
   @media (prefers-reduced-motion: no-preference) {
@@ -56,11 +56,11 @@
   }
 
   .erp-btn-primary {
-    @apply inline-flex items-center justify-center gap-2 min-h-[40px] rounded-md bg-teal-700 px-4 py-2 text-sm font-semibold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.16)] hover:bg-teal-800 hover:shadow-sm disabled:opacity-50 disabled:cursor-not-allowed transition-[transform,background-color,box-shadow] duration-150 ease-out;
+    @apply inline-flex items-center justify-center gap-2 min-h-[40px] rounded-md bg-teal-700 px-4 py-2 text-sm font-semibold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.16)] hover:bg-teal-800 hover:shadow-sm disabled:opacity-50 disabled:cursor-not-allowed transition-[transform,box-shadow] duration-150 ease-out;
   }
 
   .erp-btn-secondary {
-    @apply inline-flex items-center justify-center gap-2 min-h-[40px] rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#12151c] px-4 py-2 text-sm font-medium text-slate-800 dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800/80 disabled:opacity-50 transition-[transform,background-color,border-color] duration-150 ease-out;
+    @apply inline-flex items-center justify-center gap-2 min-h-[40px] rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#12151c] px-4 py-2 text-sm font-medium text-slate-800 dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800/80 disabled:opacity-50 transition-[transform] duration-150 ease-out;
   }
 
   .erp-input {
