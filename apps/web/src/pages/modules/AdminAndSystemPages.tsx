@@ -325,6 +325,7 @@ export function BasicAdminPage() {
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                 <input
                   type="password"
+                  autoComplete="new-password"
                   minLength={10}
                   required
                   value={resetNewPass}

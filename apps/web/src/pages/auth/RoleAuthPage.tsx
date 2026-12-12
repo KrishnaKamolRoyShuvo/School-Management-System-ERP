@@ -486,6 +486,7 @@ export function RoleAuthPage() {
                 />
                 <input
                   type="password"
+                  autoComplete="new-password"
                   minLength={10}
                   required
                   value={recoverNewPass}
