@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import {
   Award,
@@ -18,7 +18,10 @@ import {
   LogOut,
   Menu,
   Moon,
+  PanelLeftClose,
+  PanelLeftOpen,
   RefreshCw,
+  Search,
   Server,
   ShieldCheck,
   Sliders,
@@ -29,13 +32,14 @@ import {
 } from 'lucide-react';
 import { isModuleCompiled, useApp } from '../context/AppContext';
 import { GuidedTourOverlay } from '../components/GuidedTourOverlay';
+import { CommandPalette, type CommandPaletteItem } from '../components/CommandPalette';
 
 interface NavItem {
   to: string;
   labelEn: string;
   labelBn: string;
   icon: typeof LayoutDashboard;
-  permission?: string;
+  permission?: string | string[];
   moduleCode?: string;
   featureCodes?: Partial<Record<string, string | string[]>>;
   testId: string;
@@ -90,7 +94,7 @@ const NAV_GROUPS: NavGroup[] = [
       { to: '/students', labelEn: 'Students & People', labelBn: 'শিক্ষার্থী ও অভিভাবক', icon: Users, permission: 'academics.structure.manage', featureCodes: { BRANCH_ADMIN: 'branch_admin.students' }, testId: 'nav-students' },
       { to: '/admissions', labelEn: 'Admissions', labelBn: 'ভর্তি পোর্টাল', icon: GraduationCap, permission: 'admission.manage', moduleCode: 'ADMISSIONS', featureCodes: { BRANCH_ADMIN: 'branch_admin.admissions', INSTITUTION_ADMIN: 'inst_admin.admissions' }, testId: 'nav-admissions' },
       { to: '/lifecycle', labelEn: 'Lifecycle & Import', labelBn: 'প্রমোশন ও ইমপোর্ট', icon: Upload, permission: 'students.lifecycle.manage', moduleCode: 'LIFECYCLE', featureCodes: { BRANCH_ADMIN: 'branch_admin.lifecycle', INSTITUTION_ADMIN: 'inst_admin.lifecycle' }, testId: 'nav-lifecycle' },
-      { to: '/attendance', labelEn: 'Attendance', labelBn: 'উপস্থিতি', icon: CalendarCheck2, permission: 'attendance.mark', moduleCode: 'ATTENDANCE', featureCodes: { TEACHER: 'teacher.attendance_mark', HR_MANAGER: 'hr.staff_attendance', BRANCH_ADMIN: 'branch_admin.attendance_approve' }, testId: 'nav-attendance' },
+      { to: '/attendance', labelEn: 'Attendance', labelBn: 'উপস্থিতি', icon: CalendarCheck2, permission: ['attendance.mark', 'attendance.staff.manage'], moduleCode: 'ATTENDANCE', featureCodes: { TEACHER: 'teacher.attendance_mark', HR_MANAGER: 'hr.staff_attendance', BRANCH_ADMIN: 'branch_admin.attendance_approve' }, testId: 'nav-attendance' },
       { to: '/exams', labelEn: 'Exams & Results', labelBn: 'পরীক্ষা ও ফলাফল', icon: Award, permission: 'exams.manage', moduleCode: 'EXAMS', featureCodes: { TEACHER: 'teacher.exams_marks', BRANCH_ADMIN: 'branch_admin.exams_verify', INSTITUTION_ADMIN: 'inst_admin.exams_publish' }, testId: 'nav-exams' },
       { to: '/timetable', labelEn: 'Timetable', labelBn: 'ক্লাস রুটিন', icon: Clock, permission: 'timetable.manage', moduleCode: 'TIMETABLE', featureCodes: { TEACHER: 'teacher.timetable_view', BRANCH_ADMIN: 'branch_admin.timetable' }, testId: 'nav-timetable' },
     ],
@@ -142,6 +146,14 @@ export function isRouteFeatureEnabled(
 
 export function AppShell({ children }: { children: ReactNode }) {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('sms_sidebar_collapsed') === 'true';
+    } catch {
+      return false;
+    }
+  });
+  const [paletteOpen, setPaletteOpen] = useState(false);
   const navigate = useNavigate();
   const {
     language,
@@ -160,54 +172,142 @@ export function AppShell({ children }: { children: ReactNode }) {
     openGuide,
   } = useApp();
 
-  const primaryRole = (currentUser?.roles?.[0] ?? '').toUpperCase();
-  const visibleGroups = NAV_GROUPS.map((g) => ({
-    ...g,
-    items: g.items.filter((item) =>
-      hasPermission(item.permission) &&
-      (!item.moduleCode || isModuleCompiled(item.moduleCode)) &&
-      isRouteFeatureEnabled(item.to, primaryRole, hasFeature),
-    ),
-  })).filter((g) => g.items.length > 0);
+  const toggleSidebarCollapsed = () => {
+    setSidebarCollapsed((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem('sms_sidebar_collapsed', String(next));
+      } catch {
+        // Ignore storage errors in restricted contexts
+      }
+      return next;
+    });
+  };
 
-  const sidebarContent = (
-    <div className="flex flex-col h-full py-4 px-3 space-y-5 overflow-y-auto">
-      <div className="flex items-center gap-2.5 px-2">
-        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-blue-700 text-white font-bold">
-          <GraduationCap className="h-5 w-5" aria-hidden="true" />
-        </div>
-        <div className="min-w-0">
-          <div className="text-sm font-bold truncate">{t.appName}</div>
-          <div className="text-[11px] text-slate-600 dark:text-slate-300 truncate">
-            {controlPlane?.topologyMode ?? 'Multi-Branch ERP'}
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setPaletteOpen((prev) => !prev);
+      } else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'b') {
+        e.preventDefault();
+        toggleSidebarCollapsed();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
+  const primaryRole = (currentUser?.roles?.[0] ?? '').toUpperCase();
+  const visibleGroups = useMemo(
+    () =>
+      NAV_GROUPS.map((g) => ({
+        ...g,
+        items: g.items.filter((item) => {
+          const permOk = !item.permission
+            ? true
+            : Array.isArray(item.permission)
+              ? item.permission.some((p) => hasPermission(p))
+              : hasPermission(item.permission);
+          return (
+            permOk &&
+            (!item.moduleCode || isModuleCompiled(item.moduleCode)) &&
+            isRouteFeatureEnabled(item.to, primaryRole, hasFeature)
+          );
+        }),
+      })).filter((g) => g.items.length > 0),
+    [hasFeature, hasPermission, primaryRole],
+  );
+
+  const paletteItems = useMemo<CommandPaletteItem[]>(
+    () =>
+      visibleGroups.flatMap((g) =>
+        g.items.map((item) => ({
+          to: item.to,
+          labelEn: item.labelEn,
+          labelBn: item.labelBn,
+          groupEn: g.groupEn,
+          groupBn: g.groupBn,
+          icon: item.icon,
+        })),
+      ),
+    [visibleGroups],
+  );
+
+  const renderSidebarContent = (collapsed: boolean) => (
+    <div className="flex flex-col h-full py-3.5 px-2.5 space-y-4 overflow-y-auto">
+      <div className={`flex items-center ${collapsed ? 'justify-center' : 'justify-between px-1.5'} gap-2`}>
+        <div className="flex items-center gap-2.5 min-w-0">
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-teal-700 text-white font-bold">
+            <GraduationCap className="h-4 w-4" aria-hidden="true" />
           </div>
+          {!collapsed && (
+            <div className="min-w-0">
+              <div className="text-sm font-bold tracking-tight truncate">{t.appName}</div>
+              <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                {controlPlane?.topologyMode ?? 'Multi-Branch ERP'}
+              </div>
+            </div>
+          )}
         </div>
+        {!collapsed && (
+          <button
+            type="button"
+            data-testid="sidebar-collapse-toggle"
+            title={language === 'bn' ? 'সাইডবার ছোট করুন (Ctrl+B)' : 'Collapse sidebar (Ctrl+B)'}
+            aria-label={language === 'bn' ? 'সাইডবার ছোট করুন' : 'Collapse sidebar'}
+            onClick={toggleSidebarCollapsed}
+            className="hidden lg:inline-flex items-center justify-center rounded-md p-1.5 text-slate-500 hover:text-slate-900 hover:bg-slate-100 dark:text-slate-400 dark:hover:text-slate-100 dark:hover:bg-slate-800"
+          >
+            <PanelLeftClose className="h-4 w-4" aria-hidden="true" />
+          </button>
+        )}
       </div>
+
+      {collapsed && (
+        <div className="hidden lg:flex justify-center">
+          <button
+            type="button"
+            data-testid="sidebar-collapse-toggle"
+            title={language === 'bn' ? 'সাইডবার বড় করুন (Ctrl+B)' : 'Expand sidebar (Ctrl+B)'}
+            aria-label={language === 'bn' ? 'সাইডবার বড় করুন' : 'Expand sidebar'}
+            onClick={toggleSidebarCollapsed}
+            className="inline-flex items-center justify-center rounded-md p-1.5 text-slate-500 hover:text-slate-900 hover:bg-slate-100 dark:text-slate-400 dark:hover:text-slate-100 dark:hover:bg-slate-800"
+          >
+            <PanelLeftOpen className="h-4 w-4" aria-hidden="true" />
+          </button>
+        </div>
+      )}
 
       <nav aria-label="Primary Sidebar" data-testid="app-sidebar" className="space-y-4 flex-1">
         {visibleGroups.map((group) => (
           <div key={group.groupEn} className="space-y-1">
-            <div className="px-2 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-              {language === 'bn' ? group.groupBn : group.groupEn}
-            </div>
+            {!collapsed && (
+              <div className="px-2 text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                {language === 'bn' ? group.groupBn : group.groupEn}
+              </div>
+            )}
             {group.items.map((item) => {
               const Icon = item.icon;
+              const label = language === 'bn' ? item.labelBn : item.labelEn;
               return (
                 <NavLink
                   key={item.to}
                   to={item.to}
+                  title={collapsed ? label : undefined}
+                  aria-label={label}
                   data-testid={item.testId}
                   onClick={() => setMobileNavOpen(false)}
                   className={({ isActive }) =>
-                    `flex items-center gap-2.5 min-h-[40px] rounded-xl px-3 py-2 text-sm font-medium transition-colors ${
+                    `flex items-center ${collapsed ? 'justify-center px-2' : 'gap-2.5 px-2.5'} min-h-[38px] rounded-md py-1.5 text-sm font-medium transition-colors ${
                       isActive
-                        ? 'bg-blue-700 text-white shadow-card'
-                        : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'
+                        ? 'bg-teal-700 text-white'
+                        : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/80'
                     }`
                   }
                 >
                   <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                  <span className="truncate">{language === 'bn' ? item.labelBn : item.labelEn}</span>
+                  {!collapsed && <span className="truncate">{label}</span>}
                 </NavLink>
               );
             })}
@@ -218,53 +318,70 @@ export function AppShell({ children }: { children: ReactNode }) {
   );
 
   return (
-    <div className="min-h-screen flex bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
-      {/* Desktop Sidebar */}
-      <aside className="hidden lg:block w-64 shrink-0 border-r border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
-        {sidebarContent}
+    <div className="min-h-screen flex bg-[#f8f9fa] text-slate-900 dark:bg-[#0b0d11] dark:text-slate-100">
+      {/* Desktop Collapsible Sidebar */}
+      <aside
+        data-collapsed={sidebarCollapsed ? 'true' : 'false'}
+        className={`hidden lg:flex lg:flex-col shrink-0 border-r border-slate-200 dark:border-slate-800 bg-white dark:bg-[#12151c] transition-[width] duration-150 ${
+          sidebarCollapsed ? 'w-16' : 'w-60'
+        }`}
+      >
+        {renderSidebarContent(sidebarCollapsed)}
       </aside>
 
       {/* Mobile Drawer */}
       {mobileNavOpen && (
         <div className="fixed inset-0 z-50 flex lg:hidden">
           <div
-            className="fixed inset-0 bg-slate-900/50"
+            className="fixed inset-0 bg-slate-950/60"
             aria-hidden="true"
             onClick={() => setMobileNavOpen(false)}
           />
-          <aside className="relative w-64 max-w-[80vw] bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 z-10 flex flex-col">
+          <aside className="relative w-64 max-w-[80vw] bg-white dark:bg-[#12151c] border-r border-slate-200 dark:border-slate-800 z-10 flex flex-col">
             <div className="flex justify-end p-2 border-b border-slate-200 dark:border-slate-800">
               <button
                 type="button"
                 aria-label="Close navigation"
                 onClick={() => setMobileNavOpen(false)}
-                className="rounded-lg p-1.5 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
+                className="rounded-md p-1.5 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
               >
                 <X className="h-5 w-5" aria-hidden="true" />
               </button>
             </div>
-            {sidebarContent}
+            {renderSidebarContent(false)}
           </aside>
         </div>
       )}
 
       {/* Main Content Column */}
       <div className="flex-1 flex flex-col min-w-0">
-        <header className="border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
-          <div className="px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-2">
+        <header className="border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-[#12151c]">
+          <div className="px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0">
               <button
                 type="button"
                 data-testid="mobile-menu-toggle"
                 aria-label="Open navigation"
                 onClick={() => setMobileNavOpen(true)}
-                className="lg:hidden inline-flex items-center justify-center rounded-lg border border-slate-300 dark:border-slate-700 p-2 text-slate-800 dark:text-slate-100"
+                className="lg:hidden inline-flex items-center justify-center rounded-md border border-slate-300 dark:border-slate-700 p-2 text-slate-800 dark:text-slate-100"
               >
                 <Menu className="h-4 w-4" aria-hidden="true" />
               </button>
-              <span className="font-semibold text-sm sm:text-base truncate">
+              <span className="font-semibold text-sm sm:text-base tracking-tight truncate">
                 {t.appName}
               </span>
+              <button
+                type="button"
+                data-testid="command-palette-trigger"
+                onClick={() => setPaletteOpen(true)}
+                className="hidden sm:inline-flex items-center gap-2 rounded-md border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-[#0b0d11] px-2.5 py-1 text-xs text-slate-600 dark:text-slate-300 hover:border-teal-600 dark:hover:border-teal-500"
+              >
+                <Search className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>{language === 'bn' ? 'দ্রুত খুঁজুন' : 'Quick Jump'}</span>
+                <kbd className="rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-1 py-0.5 text-[10px] font-mono">
+                  Ctrl K
+                </kbd>
+              </button>
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
@@ -273,7 +390,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                   aria-label="Active Branch"
                   value={activeBranchId ?? controlPlane.branches[0].id}
                   onChange={(e) => setActiveBranchId(e.target.value)}
-                  className="rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-2.5 py-1.5 text-xs font-medium"
+                  className="rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0b0d11] px-2.5 py-1.5 text-xs font-medium"
                 >
                   {controlPlane.branches.map((b) => (
                     <option key={b.id} value={b.id}>
@@ -286,7 +403,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               {currentUser && (
                 <span
                   data-testid="header-user-badge"
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-300 dark:border-emerald-700 bg-emerald-50 dark:bg-emerald-950/40 px-2.5 py-1.5 text-xs font-semibold text-emerald-900 dark:text-emerald-200"
+                  className="inline-flex items-center gap-1.5 rounded-md border border-teal-300 dark:border-teal-800 bg-teal-50 dark:bg-teal-950/40 px-2.5 py-1.5 text-xs font-semibold text-teal-900 dark:text-teal-200"
                 >
                   <Users className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>{currentUser.username} ({currentUser.roles[0] ?? 'User'})</span>
@@ -297,7 +414,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 type="button"
                 data-testid="two-minute-guide-btn"
                 onClick={() => openGuide(currentUser?.roles[0])}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-blue-700 px-3 py-1.5 text-xs sm:text-sm font-semibold text-white hover:bg-blue-800"
+                className="inline-flex items-center gap-1.5 rounded-md bg-teal-700 px-3 py-1.5 text-xs sm:text-sm font-semibold text-white hover:bg-teal-800"
               >
                 <BookOpen className="h-4 w-4" aria-hidden="true" />
                 <span>{language === 'bn' ? '২ মিনিটের গাইড' : '2-Minute Guide'}</span>
@@ -307,7 +424,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 type="button"
                 data-testid="lang-toggle"
                 onClick={toggleLanguage}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 px-3 py-1.5 text-xs sm:text-sm font-medium text-slate-900 dark:text-slate-100"
+                className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 px-3 py-1.5 text-xs sm:text-sm font-medium text-slate-900 dark:text-slate-100"
               >
                 <Globe className="h-4 w-4" aria-hidden="true" />
                 <span>{t.langSwitchLabel}</span>
@@ -317,7 +434,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 type="button"
                 data-testid="theme-toggle"
                 onClick={toggleTheme}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 px-3 py-1.5 text-xs sm:text-sm font-medium text-slate-900 dark:text-slate-100"
+                className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 px-3 py-1.5 text-xs sm:text-sm font-medium text-slate-900 dark:text-slate-100"
               >
                 {theme === 'light' ? (
                   <>
@@ -336,7 +453,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 type="button"
                 data-testid="sign-out-btn"
                 onClick={() => void signOut().then(() => navigate(demoModeEnabled ? '/' : '/login'))}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 dark:border-slate-700 px-3 py-1.5 text-xs sm:text-sm font-medium text-slate-900 dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800"
+                className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 dark:border-slate-700 px-3 py-1.5 text-xs sm:text-sm font-medium text-slate-900 dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800"
               >
                 <LogOut className="h-4 w-4" aria-hidden="true" />
                 <span>{t.signOut}</span>
@@ -350,6 +467,12 @@ export function AppShell({ children }: { children: ReactNode }) {
           {children}
         </main>
       </div>
+      <CommandPalette
+        open={paletteOpen}
+        onClose={() => setPaletteOpen(false)}
+        items={paletteItems}
+        language={language}
+      />
     </div>
   );
 }
