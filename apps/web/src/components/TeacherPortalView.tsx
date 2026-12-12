@@ -75,7 +75,7 @@ export function TeacherPortalView() {
             )}
           </p>
         </div>
-        <span className="erp-badge bg-blue-50 dark:bg-blue-950/50 border border-blue-200 dark:border-blue-800 font-mono text-blue-800 dark:text-blue-200">
+        <span className="erp-badge bg-teal-50 dark:bg-teal-950/50 border border-teal-200 dark:border-teal-800 font-mono text-teal-800 dark:text-teal-200">
           TEACHER
         </span>
       </div>
@@ -87,7 +87,7 @@ export function TeacherPortalView() {
               to="/attendance"
               className="erp-card-interactive min-h-[46px] p-3.5 font-semibold flex items-center gap-2.5"
             >
-              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 shrink-0">
+              <span className="flex h-8 w-8 items-center justify-center rounded-md bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 shrink-0">
                 <CalendarCheck2 className="h-4 w-4" aria-hidden="true" />
               </span>
               <span>{isBn ? 'দৈনিক উপস্থিতি নিন' : 'Mark Class Attendance'}</span>
@@ -98,7 +98,7 @@ export function TeacherPortalView() {
               to="/exams"
               className="erp-card-interactive min-h-[46px] p-3.5 font-semibold flex items-center gap-2.5"
             >
-              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 shrink-0">
+              <span className="flex h-8 w-8 items-center justify-center rounded-md bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 shrink-0">
                 <Award className="h-4 w-4" aria-hidden="true" />
               </span>
               <span>{isBn ? 'পরীক্ষা ও নম্বর এন্ট্রি' : 'Exams & Marks Entry'}</span>
@@ -109,7 +109,7 @@ export function TeacherPortalView() {
               to="/timetable"
               className="erp-card-interactive min-h-[46px] p-3.5 font-semibold flex items-center gap-2.5"
             >
-              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 shrink-0">
+              <span className="flex h-8 w-8 items-center justify-center rounded-md bg-teal-50 dark:bg-teal-950/60 text-teal-700 dark:text-teal-300 shrink-0">
                 <Clock className="h-4 w-4" aria-hidden="true" />
               </span>
               <span>{isBn ? 'ক্লাস রুটিন দেখুন' : 'Class Timetable'}</span>
@@ -120,7 +120,7 @@ export function TeacherPortalView() {
               to="/comms"
               className="erp-card-interactive min-h-[46px] p-3.5 font-semibold flex items-center gap-2.5"
             >
-              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 shrink-0">
+              <span className="flex h-8 w-8 items-center justify-center rounded-md bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 shrink-0">
                 <Bell className="h-4 w-4" aria-hidden="true" />
               </span>
               <span>
@@ -135,29 +135,55 @@ export function TeacherPortalView() {
 
       {teacherPortal && (
         <>
+          {canTimetable && teacherPortal.myTimetable.length > 0 && (
+            <div
+              data-testid="teacher-next-class-card"
+              className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-teal-200 dark:border-teal-900/60 bg-teal-50/70 dark:bg-teal-950/20 px-4 py-3 text-xs"
+            >
+              <div className="space-y-0.5">
+                <div className="font-bold uppercase tracking-wider text-teal-800 dark:text-teal-300">
+                  {isBn ? 'পরবর্তী নির্ধারিত ক্লাস' : 'Next Scheduled Class'}
+                </div>
+                <div className="text-slate-700 dark:text-slate-200 erp-num">
+                  <strong>{isBn ? teacherPortal.myTimetable[0].subjectNameBn : teacherPortal.myTimetable[0].subjectNameEn}</strong>{' '}
+                  · {isBn ? `কক্ষ ${teacherPortal.myTimetable[0].classroomCode}` : `Room ${teacherPortal.myTimetable[0].classroomCode}`} ·{' '}
+                  {teacherPortal.myTimetable[0].dayOfWeek} {teacherPortal.myTimetable[0].startTime}–{teacherPortal.myTimetable[0].endTime}
+                </div>
+              </div>
+              {canAttendance && (
+                <Link
+                  to="/attendance"
+                  className="erp-btn-primary text-xs px-3 py-2"
+                >
+                  {isBn ? 'এখনই হাজিরা নিন' : 'Mark Attendance Now'}
+                </Link>
+              )}
+            </div>
+          )}
+
           {canAttendance && (
             <div data-testid="teacher-attendance-kpis" className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-              <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/60 p-4">
+              <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/60 p-4">
                 <div className="text-xs text-slate-600 dark:text-slate-300">
                   {isBn ? 'আজকের উপস্থিত শিক্ষার্থী' : "Today's Present"}
                 </div>
-                <div className="text-xl font-bold mt-1" data-testid="teacher-today-present">
+                <div className="text-xl font-bold erp-num mt-1" data-testid="teacher-today-present">
                   {localizeDigits(teacherPortal.todayPresentCount, language)}
                 </div>
               </div>
-              <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/60 p-4">
+              <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/60 p-4">
                 <div className="text-xs text-slate-600 dark:text-slate-300">
                   {isBn ? 'বিলম্বে উপস্থিত (Late)' : "Today's Late"}
                 </div>
-                <div className="text-xl font-bold mt-1">
+                <div className="text-xl font-bold erp-num mt-1">
                   {localizeDigits(teacherPortal.todayLateCount, language)}
                 </div>
               </div>
-              <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/60 p-4">
+              <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/60 p-4">
                 <div className="text-xs text-slate-600 dark:text-slate-300">
                   {isBn ? 'মোট হাজিরা গৃহীত' : 'Total Marked Today'}
                 </div>
-                <div className="text-xl font-bold mt-1">
+                <div className="text-xl font-bold erp-num mt-1">
                   {localizeDigits(teacherPortal.todayTotalMarked, language)}
                 </div>
               </div>

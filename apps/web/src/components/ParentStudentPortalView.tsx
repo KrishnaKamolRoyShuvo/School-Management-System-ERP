@@ -32,6 +32,8 @@ function AcademicGrowthChart({
   termResults: PortalTermResultDto[];
   isBn: boolean;
 }) {
+  const [hoveredTermId, setHoveredTermId] = useState<string | null>(null);
+
   if (termResults.length === 0) {
     return (
       <p className="text-sm text-slate-600 dark:text-slate-300">
@@ -62,18 +64,19 @@ function AcademicGrowthChart({
   });
 
   const polylinePoints = points.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
+  const activePoint = points.find((p) => p.term.termId === hoveredTermId) ?? points[points.length - 1];
 
   return (
     <div
       data-testid="academic-growth-chart"
-      className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/60 p-4 space-y-3"
+      className="rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/60 p-4 space-y-3"
     >
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2 text-sm font-semibold text-slate-900 dark:text-slate-100">
-          <TrendingUp className="h-4 w-4 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+          <TrendingUp className="h-4 w-4 text-teal-700 dark:text-teal-400" aria-hidden="true" />
           <span>{isBn ? 'টার্ম-ভিত্তিক জিপিএ অগ্রগতি চার্ট (৫.০০ স্কেল)' : 'Term-by-Term GPA Growth Chart (5.00 Scale)'}</span>
         </div>
-        <span className="text-xs text-slate-600 dark:text-slate-300">
+        <span className="text-xs erp-num text-slate-600 dark:text-slate-300">
           {isBn ? `মোট টার্ম: ${localizeDigits(termResults.length, 'bn')}` : `${termResults.length} Term(s)`}
         </span>
       </div>
@@ -113,7 +116,7 @@ function AcademicGrowthChart({
           {points.length > 1 && (
             <polyline
               fill="none"
-              stroke="#059669"
+              stroke="#0f766e"
               strokeWidth="3"
               strokeLinecap="round"
               strokeLinejoin="round"
@@ -121,29 +124,61 @@ function AcademicGrowthChart({
             />
           )}
 
-          {points.map((p) => (
-            <g key={p.term.termId}>
-              <circle cx={p.x} cy={p.y} r="6" fill="#059669" stroke="#ffffff" strokeWidth="2" />
-              <text
-                x={p.x}
-                y={p.y - 11}
-                textAnchor="middle"
-                className="fill-slate-800 dark:fill-slate-100 text-[11px] font-bold font-mono"
+          {points.map((p) => {
+            const isHovered = hoveredTermId === p.term.termId;
+            return (
+              <g
+                key={p.term.termId}
+                tabIndex={0}
+                onMouseEnter={() => setHoveredTermId(p.term.termId)}
+                onMouseLeave={() => setHoveredTermId(null)}
+                onFocus={() => setHoveredTermId(p.term.termId)}
+                onBlur={() => setHoveredTermId(null)}
+                className="cursor-pointer outline-none"
               >
-                {p.term.gpa.toFixed(2)} ({p.pct}%)
-              </text>
-              <text
-                x={p.x}
-                y={height - 4}
-                textAnchor="middle"
-                className="fill-slate-600 dark:fill-slate-300 text-[10px] font-medium"
-              >
-                {isBn ? p.term.termNameBn : p.term.termNameEn}
-              </text>
-            </g>
-          ))}
+                {isHovered && <circle cx={p.x} cy={p.y} r="10" fill="#0f766e" fillOpacity="0.18" />}
+                <circle
+                  cx={p.x}
+                  cy={p.y}
+                  r={isHovered ? '7' : '6'}
+                  fill="#0f766e"
+                  stroke="#ffffff"
+                  strokeWidth="2"
+                />
+                <text
+                  x={p.x}
+                  y={p.y - 11}
+                  textAnchor="middle"
+                  className="fill-slate-800 dark:fill-slate-100 text-[11px] font-bold font-mono"
+                >
+                  {p.term.gpa.toFixed(2)} ({p.pct}%)
+                </text>
+                <text
+                  x={p.x}
+                  y={height - 4}
+                  textAnchor="middle"
+                  className="fill-slate-600 dark:fill-slate-300 text-[10px] font-medium"
+                >
+                  {isBn ? p.term.termNameBn : p.term.termNameEn}
+                </text>
+              </g>
+            );
+          })}
         </svg>
       </div>
+      {activePoint && (
+        <div
+          data-testid="academic-growth-tooltip"
+          className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3 py-2 text-xs"
+        >
+          <span className="font-semibold text-slate-900 dark:text-slate-100">
+            {isBn ? activePoint.term.termNameBn : activePoint.term.termNameEn}
+          </span>
+          <span className="erp-num text-slate-600 dark:text-slate-300">
+            GPA {activePoint.term.gpa.toFixed(2)} · {activePoint.term.letterGrade} · {activePoint.term.totalMarks}/{activePoint.term.maxTotalMarks} ({activePoint.pct}%)
+          </span>
+        </div>
+      )}
     </div>
   );
 }
@@ -271,7 +306,7 @@ export function ParentStudentPortalView({ role }: { role: 'GUARDIAN' | 'STUDENT'
         <ErrorBanner error={error} onRetry={() => void loadPortal()} />
 
         {portal && isGuardian && portal.children.length > 1 && hasFeature('guardian.child_switcher') && (
-          <div className="flex flex-wrap items-center gap-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3">
+          <div className="flex flex-wrap items-center gap-2 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3">
             <span className="text-xs font-semibold text-slate-600 dark:text-slate-300 px-1">
               {isBn ? 'সন্তান নির্বাচন করুন:' : 'Select Child:'}
             </span>
@@ -281,9 +316,9 @@ export function ParentStudentPortalView({ role }: { role: 'GUARDIAN' | 'STUDENT'
                 type="button"
                 data-testid={`child-switcher-${child.studentCode}`}
                 onClick={() => setSelectedStudentId(child.studentId)}
-                className={`rounded-lg px-3 py-1.5 text-xs sm:text-sm font-semibold transition-colors ${
+                className={`erp-btn-tap rounded-md px-3 py-1.5 text-xs sm:text-sm font-semibold transition-colors ${
                   activeChild?.studentId === child.studentId
-                    ? 'bg-blue-700 text-white'
+                    ? 'bg-teal-700 text-white'
                     : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700'
                 }`}
               >
@@ -298,7 +333,7 @@ export function ParentStudentPortalView({ role }: { role: 'GUARDIAN' | 'STUDENT'
             <div className={`grid ${kpiGridColsClass} gap-4`}>
               <div className="erp-card p-5 space-y-1.5">
                 <div className="flex items-center gap-2 text-xs font-medium text-slate-600 dark:text-slate-300">
-                  <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300">
+                  <span className="flex h-7 w-7 items-center justify-center rounded-md bg-teal-50 dark:bg-teal-950/60 text-teal-700 dark:text-teal-300">
                     <UserCheck className="h-4 w-4" aria-hidden="true" />
                   </span>
                   <span>{isBn ? 'শিক্ষার্থীর তথ্য' : 'Student Profile'}</span>
@@ -312,34 +347,56 @@ export function ParentStudentPortalView({ role }: { role: 'GUARDIAN' | 'STUDENT'
                 </div>
               </div>
 
-              {canSeeAttendance && (
-                <div data-testid="kpi-portal-attendance" className="erp-card p-5 space-y-1.5">
-                  <div className="flex items-center gap-2 text-xs font-medium text-slate-600 dark:text-slate-300">
-                    <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300">
-                      <CalendarCheck2 className="h-4 w-4" aria-hidden="true" />
-                    </span>
-                    <span>{isBn ? 'উপস্থিতির হার' : 'Attendance Rate'}</span>
+              {canSeeAttendance && (() => {
+                const clampedPct = Math.max(0, Math.min(100, activeChild.attendancePercent));
+                const r = 14;
+                const circ = 2 * Math.PI * r;
+                const dashOffset = circ - (clampedPct / 100) * circ;
+                return (
+                  <div data-testid="kpi-portal-attendance" className="erp-card p-5 space-y-1.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2 text-xs font-medium text-slate-600 dark:text-slate-300">
+                        <span className="flex h-7 w-7 items-center justify-center rounded-md bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300">
+                          <CalendarCheck2 className="h-4 w-4" aria-hidden="true" />
+                        </span>
+                        <span>{isBn ? 'উপস্থিতির হার' : 'Attendance Rate'}</span>
+                      </div>
+                      <svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true" className="shrink-0 -rotate-90">
+                        <circle cx="18" cy="18" r={r} fill="none" stroke="currentColor" strokeWidth="4" className="text-slate-200 dark:text-slate-800" />
+                        <circle
+                          cx="18"
+                          cy="18"
+                          r={r}
+                          fill="none"
+                          stroke="#0f766e"
+                          strokeWidth="4"
+                          strokeDasharray={circ}
+                          strokeDashoffset={dashOffset}
+                          strokeLinecap="round"
+                        />
+                      </svg>
+                    </div>
+                    <div className="text-xl font-bold erp-num text-slate-900 dark:text-slate-100">
+                      {localizeDigits(activeChild.attendancePercent.toFixed(1), language)}%
+                    </div>
+                    <div className="text-xs erp-num text-slate-600 dark:text-slate-300">
+                      {isBn
+                        ? `উপস্থিত ${localizeDigits(activeChild.presentDays, 'bn')} · দেরি ${localizeDigits(activeChild.lateDays, 'bn')} · অনুপস্থিত ${localizeDigits(activeChild.absentDays, 'bn')}`
+                        : `${activeChild.presentDays} present · ${activeChild.lateDays} late · ${activeChild.absentDays} absent`}
+                    </div>
                   </div>
-                  <div className="text-xl font-bold text-slate-900 dark:text-slate-100">
-                    {localizeDigits(activeChild.attendancePercent.toFixed(1), language)}%
-                  </div>
-                  <div className="text-xs text-slate-600 dark:text-slate-300">
-                    {isBn
-                      ? `উপস্থিত ${localizeDigits(activeChild.presentDays, 'bn')} · দেরি ${localizeDigits(activeChild.lateDays, 'bn')} · অনুপস্থিত ${localizeDigits(activeChild.absentDays, 'bn')}`
-                      : `${activeChild.presentDays} present · ${activeChild.lateDays} late · ${activeChild.absentDays} absent`}
-                  </div>
-                </div>
-              )}
+                );
+              })()}
 
               {canSeeResults && (
                 <div data-testid="kpi-portal-gpa" className="erp-card p-5 space-y-1.5">
                   <div className="flex items-center gap-2 text-xs font-medium text-slate-600 dark:text-slate-300">
-                    <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300">
+                    <span className="flex h-7 w-7 items-center justify-center rounded-md bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300">
                       <Award className="h-4 w-4" aria-hidden="true" />
                     </span>
                     <span>{isBn ? 'সর্বশেষ ফলাফল' : 'Latest Term GPA'}</span>
                   </div>
-                  <div className="text-xl font-bold text-slate-900 dark:text-slate-100">
+                  <div className="text-xl font-bold erp-num text-slate-900 dark:text-slate-100">
                     {latestResult ? `${latestResult.gpa.toFixed(2)} (${latestResult.letterGrade})` : '—'}
                   </div>
                   <div className="text-xs text-slate-600 dark:text-slate-300">
@@ -351,12 +408,12 @@ export function ParentStudentPortalView({ role }: { role: 'GUARDIAN' | 'STUDENT'
               {canSeeFees && (
                 <div data-testid="kpi-portal-fees" className="erp-card p-5 space-y-1.5">
                   <div className="flex items-center gap-2 text-xs font-medium text-slate-600 dark:text-slate-300">
-                    <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300">
+                    <span className="flex h-7 w-7 items-center justify-center rounded-md bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300">
                       <CreditCard className="h-4 w-4" aria-hidden="true" />
                     </span>
                     <span>{isBn ? 'বকেয়া / পরিশোধিত ফি' : 'Fee Balance'}</span>
                   </div>
-                  <div className="text-xl font-bold font-mono text-slate-900 dark:text-slate-100">
+                  <div className="text-xl font-bold font-mono erp-num text-slate-900 dark:text-slate-100">
                     {formatCurrencyBdt(totalDue, language)}
                   </div>
                   <div className="text-xs text-emerald-700 dark:text-emerald-300 font-medium">
@@ -365,6 +422,32 @@ export function ParentStudentPortalView({ role }: { role: 'GUARDIAN' | 'STUDENT'
                 </div>
               )}
             </div>
+
+            {((canSeeClassRoutine && activeChild.classRoutine.length > 0) ||
+              (canSeeExamRoutine && activeChild.examRoutine.length > 0)) && (
+              <div
+                data-testid="portal-next-up-strip"
+                className="flex flex-wrap items-center gap-3 rounded-lg border border-teal-200 dark:border-teal-900/60 bg-teal-50/70 dark:bg-teal-950/20 px-4 py-2.5 text-xs"
+              >
+                <span className="font-bold uppercase tracking-wider text-teal-800 dark:text-teal-300">
+                  {isBn ? 'পরবর্তী সূচি:' : 'Next Up:'}
+                </span>
+                {canSeeClassRoutine && activeChild.classRoutine[0] && (
+                  <span className="text-slate-700 dark:text-slate-200 erp-num">
+                    {isBn ? 'ক্লাস:' : 'Class:'}{' '}
+                    <strong>{isBn ? activeChild.classRoutine[0].subjectNameBn : activeChild.classRoutine[0].subjectNameEn}</strong>{' '}
+                    ({activeChild.classRoutine[0].dayOfWeek} · {activeChild.classRoutine[0].startTime}–{activeChild.classRoutine[0].endTime})
+                  </span>
+                )}
+                {canSeeExamRoutine && activeChild.examRoutine[0] && (
+                  <span className="text-slate-700 dark:text-slate-200 erp-num">
+                    {isBn ? 'পরীক্ষা:' : 'Exam:'}{' '}
+                    <strong>{isBn ? activeChild.examRoutine[0].subjectNameBn : activeChild.examRoutine[0].subjectNameEn}</strong>{' '}
+                    ({activeChild.examRoutine[0].examDate} · {activeChild.examRoutine[0].startTime})
+                  </span>
+                )}
+              </div>
+            )}
 
             {tabs.length > 0 && (
               <div className="erp-card overflow-hidden">
@@ -381,9 +464,9 @@ export function ParentStudentPortalView({ role }: { role: 'GUARDIAN' | 'STUDENT'
                     aria-selected={activeTab === tab.id}
                     data-testid={`tab-portal-${tab.id}`}
                     onClick={() => setActiveTab(tab.id)}
-                    className={`min-h-[40px] rounded-xl px-3.5 py-2 text-xs sm:text-sm font-semibold transition-colors ${
+                    className={`erp-btn-tap min-h-[40px] rounded-md px-3.5 py-2 text-xs sm:text-sm font-semibold transition-colors ${
                       activeTab === tab.id
-                        ? 'bg-blue-700 text-white shadow-card'
+                        ? 'bg-teal-700 text-white shadow-card'
                         : 'text-slate-700 dark:text-slate-200 hover:bg-slate-200/70 dark:hover:bg-slate-800'
                     }`}
                   >
@@ -396,7 +479,7 @@ export function ParentStudentPortalView({ role }: { role: 'GUARDIAN' | 'STUDENT'
                 {activeTab === 'routine' && canSeeClassRoutine && (
                   <div className="space-y-3">
                     <div className="flex items-center gap-2 text-sm font-semibold">
-                      <Clock className="h-4 w-4 text-blue-600 dark:text-blue-400" aria-hidden="true" />
+                      <Clock className="h-4 w-4 text-teal-700 dark:text-teal-400" aria-hidden="true" />
                       <span>{isBn ? 'সাপ্তাহিক ক্লাস রুটিন' : 'Weekly Class Routine'}</span>
                     </div>
                     {activeChild.classRoutine.length === 0 ? (
