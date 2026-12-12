@@ -17,7 +17,8 @@ function toTimeWithSeconds(t: string): string {
 }
 
 export function TimetablePage() {
-  const { apiBase, language, activeBranchId, controlPlane } = useApp();
+  const { apiBase, language, activeBranchId, controlPlane, hasPermission } = useApp();
+  const canManageSchedule = hasPermission('academics.structure.manage');
   const [activeTab, setActiveTab] = useState<'grid' | 'setup' | 'subs'>('grid');
   const [ttOverview, setTtOverview] = useState<TimetableOverviewDto | null>(null);
   const [acadOverview, setAcadOverview] = useState<AcademicOverviewDto | null>(null);
@@ -70,7 +71,7 @@ export function TimetablePage() {
       const [tt, acad, emps] = await Promise.all([
         erpApi.getTimetableOverview(activeBranchId ?? undefined, apiBase),
         erpApi.getAcademicOverview(activeBranchId ?? undefined, apiBase),
-        erpApi.listEmployees(activeBranchId ?? undefined, apiBase),
+        canManageSchedule ? erpApi.listEmployees(activeBranchId ?? undefined, apiBase) : Promise.resolve([]),
       ]);
       setTtOverview(tt);
       setAcadOverview(acad);
@@ -78,7 +79,7 @@ export function TimetablePage() {
     } catch (err) {
       setError(toApiError(err));
     }
-  }, [activeBranchId, apiBase]);
+  }, [activeBranchId, apiBase, canManageSchedule]);
 
   useEffect(() => {
     void load();
@@ -276,18 +277,20 @@ export function TimetablePage() {
             >
               Timetable ({ttOverview?.slots.length ?? 0})
             </button>
-            <button
-              type="button"
-              data-testid="tab-tt-setup"
-              onClick={() => setActiveTab('setup')}
-              className={`rounded-lg px-3 py-1.5 text-sm font-medium ${
-                activeTab === 'setup'
-                  ? 'bg-blue-700 text-white'
-                  : 'border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800'
-              }`}
-            >
-              Periods, Rooms &amp; Holidays
-            </button>
+            {canManageSchedule && (
+              <button
+                type="button"
+                data-testid="tab-tt-setup"
+                onClick={() => setActiveTab('setup')}
+                className={`rounded-lg px-3 py-1.5 text-sm font-medium ${
+                  activeTab === 'setup'
+                    ? 'bg-blue-700 text-white'
+                    : 'border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800'
+                }`}
+              >
+                Periods, Rooms &amp; Holidays
+              </button>
+            )}
             <button
               type="button"
               data-testid="tab-tt-subs"
@@ -325,11 +328,12 @@ export function TimetablePage() {
 
         {activeTab === 'grid' && (
           <div className="space-y-6">
-            <form
-              data-testid="auto-generate-tt-form"
-              onSubmit={(e) => void handleAutoGenerate(e)}
-              className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/50 p-4 space-y-3"
-            >
+            {canManageSchedule && (
+              <form
+                data-testid="auto-generate-tt-form"
+                onSubmit={(e) => void handleAutoGenerate(e)}
+                className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/50 p-4 space-y-3"
+              >
               <h2 className="text-sm font-semibold">Auto-Generate Conflict-Free Timetable</h2>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                 <div>
@@ -392,6 +396,7 @@ export function TimetablePage() {
                 Auto-Generate Timetable
               </button>
             </form>
+            )}
 
             {!ttOverview || ttOverview.slots.length === 0 ? (
               <p className="text-sm text-slate-600 dark:text-slate-300">

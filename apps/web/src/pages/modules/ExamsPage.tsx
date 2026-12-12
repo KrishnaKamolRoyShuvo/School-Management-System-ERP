@@ -288,8 +288,15 @@ export function ExamsPage() {
     }
   };
 
+  const canConfigureExams = hasPermission('academics.structure.manage') || hasPermission('exams.approve_publish');
   const canVerify = hasPermission('exams.verify');
   const canApprovePublish = hasPermission('exams.approve_publish');
+
+  useEffect(() => {
+    if (!canConfigureExams && activeTab === 'scales') {
+      setActiveTab('marks');
+    }
+  }, [activeTab, canConfigureExams]);
   const base = normalizeApiBaseUrl(apiBase);
 
   return (
@@ -332,18 +339,20 @@ export function ExamsPage() {
             >
               Marks &amp; Routine
             </button>
-            <button
-              type="button"
-              data-testid="tab-exam-scales"
-              onClick={() => setActiveTab('scales')}
-              className={`rounded-lg px-3 py-1.5 text-sm font-medium ${
-                activeTab === 'scales'
-                  ? 'bg-blue-700 text-white'
-                  : 'border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800'
-              }`}
-            >
-              Grading Scales ({examsOverview?.gradingScales.length ?? 0})
-            </button>
+            {canConfigureExams && (
+              <button
+                type="button"
+                data-testid="tab-exam-scales"
+                onClick={() => setActiveTab('scales')}
+                className={`rounded-lg px-3 py-1.5 text-sm font-medium ${
+                  activeTab === 'scales'
+                    ? 'bg-blue-700 text-white'
+                    : 'border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800'
+                }`}
+              >
+                Grading Scales ({examsOverview?.gradingScales.length ?? 0})
+              </button>
+            )}
             <button
               type="button"
               onClick={() => void load()}
@@ -369,11 +378,12 @@ export function ExamsPage() {
 
         {activeTab === 'terms' && (
           <div className="space-y-6">
-            <form
-              data-testid="create-term-form"
-              onSubmit={(e) => void handleCreateTerm(e)}
-              className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/50 p-4 space-y-3"
-            >
+            {canConfigureExams && (
+              <form
+                data-testid="create-term-form"
+                onSubmit={(e) => void handleCreateTerm(e)}
+                className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/50 p-4 space-y-3"
+              >
               <h2 className="text-sm font-semibold">Create Exam Term</h2>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                 <div>
@@ -422,6 +432,7 @@ export function ExamsPage() {
                 Create Exam Term
               </button>
             </form>
+            )}
 
             <div className="space-y-3">
               {(examsOverview?.terms ?? []).map((term) => {
@@ -537,7 +548,8 @@ export function ExamsPage() {
               </select>
             </div>
 
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div className={`grid grid-cols-1 ${canConfigureExams ? 'lg:grid-cols-2' : ''} gap-6`}>
+              {canConfigureExams && (
               <form
                 data-testid="configure-exam-subject-form"
                 onSubmit={(e) => void handleConfigureSubject(e)}
@@ -589,6 +601,7 @@ export function ExamsPage() {
                   Save Subject Rule
                 </button>
               </form>
+              )}
 
               <form
                 data-testid="enter-marks-form"
@@ -639,6 +652,7 @@ export function ExamsPage() {
               </form>
             </div>
 
+            {canConfigureExams && (
             <form
               data-testid="suggest-routine-form"
               onSubmit={(e) => void handleSuggestRoutine(e)}
@@ -668,6 +682,7 @@ export function ExamsPage() {
                 Suggest &amp; Save Routine
               </button>
             </form>
+            )}
 
             {(examsOverview?.routineEntries ?? []).filter((r) => r.examTermId === selectedTermId).length > 0 && (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
