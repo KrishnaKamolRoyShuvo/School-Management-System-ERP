@@ -55,7 +55,7 @@ const ROLE_CONFIGS: Record<string, RoleBannerConfig> = {
     accentClass: 'border-violet-300 dark:border-violet-800 bg-violet-50/70 dark:bg-violet-950/30',
     links: [
       { to: '/hr', labelEn: 'Contracts, Leave & Payroll', labelBn: 'চুক্তি, ছুটি ও বেতন', permission: 'hr.manage', featureCode: 'hr.contracts', icon: ClipboardCheck },
-      { to: '/attendance', labelEn: 'Staff Attendance', labelBn: 'কর্মচারী উপস্থিতি', permission: 'attendance.mark', featureCode: 'hr.staff_attendance', icon: Users },
+      { to: '/attendance', labelEn: 'Staff Attendance', labelBn: 'কর্মচারী উপস্থিতি', permission: 'attendance.staff.manage', featureCode: 'hr.staff_attendance', icon: Users },
       { to: '/reports', labelEn: 'HR Summary Reports', labelBn: 'এইচআর রিপোর্ট', permission: 'reports.view', featureCode: 'hr.reports', icon: BarChart3 },
     ],
   },

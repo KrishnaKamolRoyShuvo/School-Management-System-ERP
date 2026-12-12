@@ -40,13 +40,25 @@ export function AttendancePage() {
   const [staffStatus, setStaffStatus] = useState('Present');
   const [staffRemarks, setStaffRemarks] = useState('');
 
+  const canMarkStudents = hasPermission('attendance.mark');
+  const canManageStaff = hasPermission('attendance.staff.manage');
+  const canApproveCorrection = hasPermission('attendance.approve_correction');
+
+  useEffect(() => {
+    if (!canMarkStudents && canManageStaff && activeTab !== 'staff') {
+      setActiveTab('staff');
+    } else if (canMarkStudents && !canManageStaff && activeTab === 'staff') {
+      setActiveTab('students');
+    }
+  }, [activeTab, canManageStaff, canMarkStudents]);
+
   const load = useCallback(async () => {
     setError(null);
     try {
       const [att, acad, emps] = await Promise.all([
         erpApi.getAttendanceOverview(activeBranchId ?? undefined, apiBase),
-        erpApi.getAcademicOverview(activeBranchId ?? undefined, apiBase),
-        erpApi.listEmployees(activeBranchId ?? undefined, apiBase),
+        canMarkStudents ? erpApi.getAcademicOverview(activeBranchId ?? undefined, apiBase) : Promise.resolve(null),
+        canManageStaff ? erpApi.listEmployees(activeBranchId ?? undefined, apiBase) : Promise.resolve([]),
       ]);
       setAttOverview(att);
       setAcadOverview(acad);
@@ -54,7 +66,7 @@ export function AttendancePage() {
     } catch (err) {
       setError(toApiError(err));
     }
-  }, [activeBranchId, apiBase]);
+  }, [activeBranchId, apiBase, canManageStaff, canMarkStudents]);
 
   useEffect(() => {
     void load();
@@ -208,8 +220,6 @@ export function AttendancePage() {
     }
   };
 
-  const canApproveCorrection = hasPermission('attendance.approve_correction');
-
   return (
     <div data-testid="attendance-panel" className="space-y-6">
       <section className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 space-y-4">
@@ -218,50 +228,64 @@ export function AttendancePage() {
             <CalendarCheck2 className="h-5 w-5 text-blue-700 dark:text-blue-400" aria-hidden="true" />
             <div>
               <h1 className="text-lg font-semibold">
-                {language === 'bn' ? 'উপস্থিতি ও সংশোধন ব্যবস্থাপনা' : 'Student & Staff Attendance'}
+                {canMarkStudents && canManageStaff
+                  ? (language === 'bn' ? 'উপস্থিতি ও সংশোধন ব্যবস্থাপনা' : 'Student & Staff Attendance')
+                  : canManageStaff
+                    ? (language === 'bn' ? 'স্টাফ ও শিক্ষক উপস্থিতি' : 'Staff Attendance')
+                    : (language === 'bn' ? 'শিক্ষার্থী উপস্থিতি' : 'Student Attendance')}
               </h1>
               <p className="text-xs text-slate-600 dark:text-slate-300">
-                Daily &amp; subject-wise roll call, Maker-Checker corrections, and staff attendance logs.
+                {canMarkStudents && canManageStaff
+                  ? 'Daily & subject-wise roll call, Maker-Checker corrections, and staff attendance logs.'
+                  : canManageStaff
+                    ? 'Daily employee & teacher attendance logs managed by HR.'
+                    : 'Daily & subject-wise student roll call and Maker-Checker corrections.'}
               </p>
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              data-testid="tab-att-students"
-              onClick={() => setActiveTab('students')}
-              className={`rounded-lg px-3 py-1.5 text-sm font-medium ${
-                activeTab === 'students'
-                  ? 'bg-blue-700 text-white'
-                  : 'border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800'
-              }`}
-            >
-              Student Roll Call
-            </button>
-            <button
-              type="button"
-              data-testid="tab-att-corrections"
-              onClick={() => setActiveTab('corrections')}
-              className={`rounded-lg px-3 py-1.5 text-sm font-medium ${
-                activeTab === 'corrections'
-                  ? 'bg-blue-700 text-white'
-                  : 'border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800'
-              }`}
-            >
-              Corrections ({attOverview?.corrections.length ?? 0})
-            </button>
-            <button
-              type="button"
-              data-testid="tab-att-staff"
-              onClick={() => setActiveTab('staff')}
-              className={`rounded-lg px-3 py-1.5 text-sm font-medium ${
-                activeTab === 'staff'
-                  ? 'bg-blue-700 text-white'
-                  : 'border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800'
-              }`}
-            >
-              Staff Attendance
-            </button>
+            {canMarkStudents && (
+              <button
+                type="button"
+                data-testid="tab-att-students"
+                onClick={() => setActiveTab('students')}
+                className={`rounded-lg px-3 py-1.5 text-sm font-medium ${
+                  activeTab === 'students'
+                    ? 'bg-blue-700 text-white'
+                    : 'border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800'
+                }`}
+              >
+                Student Roll Call
+              </button>
+            )}
+            {canMarkStudents && (
+              <button
+                type="button"
+                data-testid="tab-att-corrections"
+                onClick={() => setActiveTab('corrections')}
+                className={`rounded-lg px-3 py-1.5 text-sm font-medium ${
+                  activeTab === 'corrections'
+                    ? 'bg-blue-700 text-white'
+                    : 'border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800'
+                }`}
+              >
+                Corrections ({attOverview?.corrections.length ?? 0})
+              </button>
+            )}
+            {canManageStaff && (
+              <button
+                type="button"
+                data-testid="tab-att-staff"
+                onClick={() => setActiveTab('staff')}
+                className={`rounded-lg px-3 py-1.5 text-sm font-medium ${
+                  activeTab === 'staff'
+                    ? 'bg-blue-700 text-white'
+                    : 'border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800'
+                }`}
+              >
+                Staff Attendance
+              </button>
+            )}
             <button
               type="button"
               onClick={() => void load()}
@@ -285,7 +309,7 @@ export function AttendancePage() {
           </div>
         )}
 
-        {activeTab === 'students' && (
+        {activeTab === 'students' && canMarkStudents && (
           <div className="space-y-6">
             <form
               data-testid="mark-attendance-form"
@@ -432,7 +456,7 @@ export function AttendancePage() {
           </div>
         )}
 
-        {activeTab === 'corrections' && (
+        {activeTab === 'corrections' && canMarkStudents && (
           <div className="space-y-6">
             <form
               data-testid="request-correction-form"
@@ -550,7 +574,7 @@ export function AttendancePage() {
           </div>
         )}
 
-        {activeTab === 'staff' && (
+        {activeTab === 'staff' && canManageStaff && (
           <div className="space-y-6">
             <form
               data-testid="mark-staff-att-form"
