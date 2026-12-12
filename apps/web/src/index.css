@@ -4,23 +4,26 @@
 
 @layer base {
   :root {
-    --erp-bg: #f8fafc;
+    color-scheme: light;
+    --erp-bg: #f8f9fa;
     --erp-surface: #ffffff;
-    --erp-border: #e2e8f0;
-    --erp-primary: #1d4ed8;
-    --erp-focus-ring: #2563eb;
+    --erp-border: #e2e5eb;
+    --erp-primary: #0f766e;
+    --erp-focus-ring: #0d9488;
   }
 
   .dark {
-    --erp-bg: #020617;
-    --erp-surface: #0f172a;
-    --erp-border: #1e293b;
-    --erp-primary: #3b82f6;
-    --erp-focus-ring: #60a5fa;
+    color-scheme: dark;
+    --erp-bg: #0b0d11;
+    --erp-surface: #12151c;
+    --erp-border: #232836;
+    --erp-primary: #14b8a6;
+    --erp-focus-ring: #2dd4bf;
   }
 
   html {
-    line-height: 1.6;
+    line-height: 1.55;
+    scrollbar-width: thin;
   }
 
   a:focus-visible,
@@ -31,30 +34,44 @@
     outline: 2px solid var(--erp-focus-ring);
     outline-offset: 2px;
   }
+
+  button:not(:disabled) {
+    transition: transform 120ms ease-out, background-color 150ms ease-out, border-color 150ms ease-out, box-shadow 150ms ease-out, color 150ms ease-out;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    button:not(:disabled):active {
+      transform: translateY(1px) scale(0.98);
+    }
+  }
 }
 
 @layer components {
   .erp-card {
-    @apply rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-card;
+    @apply rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#12151c] shadow-card;
   }
 
   .erp-card-interactive {
-    @apply rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-card transition-shadow hover:shadow-elevated;
+    @apply rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#12151c] shadow-card transition-[box-shadow,border-color,transform] duration-150 ease-out hover:shadow-elevated hover:border-teal-300 dark:hover:border-teal-700;
   }
 
   .erp-btn-primary {
-    @apply inline-flex items-center justify-center gap-2 min-h-[42px] rounded-xl bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800 disabled:opacity-50 disabled:cursor-not-allowed transition-colors;
+    @apply inline-flex items-center justify-center gap-2 min-h-[40px] rounded-md bg-teal-700 px-4 py-2 text-sm font-semibold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.16)] hover:bg-teal-800 hover:shadow-sm disabled:opacity-50 disabled:cursor-not-allowed transition-[transform,background-color,box-shadow] duration-150 ease-out;
   }
 
   .erp-btn-secondary {
-    @apply inline-flex items-center justify-center gap-2 min-h-[42px] rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-4 py-2 text-sm font-medium text-slate-800 dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-50 transition-colors;
+    @apply inline-flex items-center justify-center gap-2 min-h-[40px] rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#12151c] px-4 py-2 text-sm font-medium text-slate-800 dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800/80 disabled:opacity-50 transition-[transform,background-color,border-color] duration-150 ease-out;
   }
 
   .erp-input {
-    @apply w-full min-h-[42px] rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3.5 py-2 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500;
+    @apply w-full min-h-[40px] rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0b0d11] px-3 py-2 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500;
   }
 
   .erp-badge {
-    @apply inline-flex items-center rounded-lg px-2.5 py-0.5 text-xs font-semibold;
+    @apply inline-flex items-center rounded px-2 py-0.5 text-xs font-semibold;
+  }
+
+  .erp-num {
+    font-variant-numeric: tabular-nums;
   }
 }
