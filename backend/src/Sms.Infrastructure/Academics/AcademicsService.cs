@@ -24,8 +24,21 @@ public sealed class AcademicsService(
         if (!currentUser.IsAuthenticated)
             throw new UnauthorizedDomainException("AUTH_REQUIRED", "Authentication required.");
 
-        if (!currentUser.HasPermission(PermissionCodes.AcademicsStructureManage) &&
-            !currentUser.HasPermission(PermissionCodes.AdmissionManage))
+        var canReadOverview =
+            currentUser.HasPermission(PermissionCodes.AcademicsStructureManage) ||
+            currentUser.HasPermission(PermissionCodes.AdmissionManage) ||
+            currentUser.HasPermission(PermissionCodes.AttendanceMark) ||
+            currentUser.HasPermission(PermissionCodes.ExamsManage) ||
+            currentUser.HasPermission(PermissionCodes.TimetableManage) ||
+            currentUser.HasPermission(PermissionCodes.FinanceLedgerPost) ||
+            currentUser.HasPermission(PermissionCodes.TransportManage) ||
+            currentUser.HasPermission(PermissionCodes.HrManage) ||
+            currentUser.HasPermission(PermissionCodes.PayrollManage) ||
+            currentUser.HasPermission(PermissionCodes.AttendanceStaffManage) ||
+            currentUser.HasPermission(PermissionCodes.ReportsView) ||
+            currentUser.HasPermission(PermissionCodes.StudentsLifecycleManage);
+
+        if (!canReadOverview)
         {
             throw new ForbiddenDomainException("PERMISSION_DENIED", $"Missing permission: {PermissionCodes.AcademicsStructureManage}");
         }

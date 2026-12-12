@@ -159,6 +159,21 @@ public sealed class PeopleService(
         if (!currentUser.IsAuthenticated)
             throw new UnauthorizedDomainException("AUTH_REQUIRED", "Authentication required.");
 
+        var canListStudents =
+            currentUser.HasPermission(PermissionCodes.AcademicsStructureManage) ||
+            currentUser.HasPermission(PermissionCodes.AdmissionManage) ||
+            currentUser.HasPermission(PermissionCodes.AttendanceMark) ||
+            currentUser.HasPermission(PermissionCodes.ExamsManage) ||
+            currentUser.HasPermission(PermissionCodes.FinanceLedgerPost) ||
+            currentUser.HasPermission(PermissionCodes.TransportManage) ||
+            currentUser.HasPermission(PermissionCodes.StudentsLifecycleManage) ||
+            currentUser.HasPermission(PermissionCodes.ReportsView);
+
+        if (!canListStudents)
+        {
+            throw new ForbiddenDomainException("PERMISSION_DENIED", $"Missing permission: {PermissionCodes.AcademicsStructureManage}");
+        }
+
         if (branchId.HasValue)
             EnsureBranchAccess(branchId.Value);
 
@@ -508,8 +523,16 @@ public sealed class PeopleService(
         if (!currentUser.IsAuthenticated)
             throw new UnauthorizedDomainException("AUTH_REQUIRED", "Authentication required.");
 
-        if (!currentUser.HasPermission(PermissionCodes.AcademicsStructureManage) &&
-            !currentUser.HasPermission(PermissionCodes.HrManage))
+        var canListEmployees =
+            currentUser.HasPermission(PermissionCodes.AcademicsStructureManage) ||
+            currentUser.HasPermission(PermissionCodes.HrManage) ||
+            currentUser.HasPermission(PermissionCodes.PayrollManage) ||
+            currentUser.HasPermission(PermissionCodes.AttendanceStaffManage) ||
+            currentUser.HasPermission(PermissionCodes.TimetableManage) ||
+            currentUser.HasPermission(PermissionCodes.TransportManage) ||
+            currentUser.HasPermission(PermissionCodes.ReportsView);
+
+        if (!canListEmployees)
         {
             throw new ForbiddenDomainException("PERMISSION_DENIED", $"Missing permission: {PermissionCodes.AcademicsStructureManage}");
         }
