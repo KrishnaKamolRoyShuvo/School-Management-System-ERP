@@ -284,24 +284,45 @@ export function HrPayrollPage() {
     setSuccessMsg(null);
     setBusy(true);
     try {
+      const targetEmployees =
+        prEmpId === '__ALL__'
+          ? (() => {
+              const contractedIds = new Set(
+                (hrOverview?.contracts ?? [])
+                  .filter((c) => c.branchId === prBranchId && c.status === 'Active')
+                  .map((c) => c.employeeId),
+              );
+              const inBranch = employees.filter((emp) => emp.branchId === prBranchId);
+              const list = contractedIds.size > 0
+                ? inBranch.filter((emp) => contractedIds.has(emp.employeeId))
+                : inBranch;
+              return (list.length > 0 ? list : employees).map((emp) => ({
+                employeeId: emp.employeeId,
+                workedDays: Number(prWorkedDays),
+                extraClassAllowanceBdt: 0,
+                latePenaltyDeductionBdt: 0,
+              }));
+            })()
+          : [
+              {
+                employeeId: prEmpId,
+                workedDays: Number(prWorkedDays),
+                extraClassAllowanceBdt: 0,
+                latePenaltyDeductionBdt: 0,
+              },
+            ];
+      if (targetEmployees.length === 0) return;
       const run = await erpApi.createPayrollRun(
         {
           branchId: prBranchId,
           payrollYear: Number(prYear),
           payrollMonth: Number(prMonth),
           totalMonthDays: Number(prMonthDays),
-          employees: [
-            {
-              employeeId: prEmpId,
-              workedDays: Number(prWorkedDays),
-              extraClassAllowanceBdt: 0,
-              latePenaltyDeductionBdt: 0,
-            },
-          ],
+          employees: targetEmployees,
         },
         apiBase,
       );
-      setSuccessMsg(`Created payroll run ${run.payrollYear}-${String(run.payrollMonth).padStart(2, '0')} (${run.items.length} item).`);
+      setSuccessMsg(`Created payroll run ${run.payrollYear}-${String(run.payrollMonth).padStart(2, '0')} (${run.items.length} employee(s)).`);
       await load();
     } catch (err) {
       setError(toApiError(err));
@@ -385,7 +406,7 @@ export function HrPayrollPage() {
                   : 'border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800'
               }`}
             >
-              Contracts &amp; PIN ({hrOverview?.contracts.length ?? 0})
+              Salary &amp; Contracts ({hrOverview?.contracts.length ?? 0})
             </button>
             <button
               type="button"
@@ -397,7 +418,7 @@ export function HrPayrollPage() {
                   : 'border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800'
               }`}
             >
-              Leave ({hrOverview?.leaveRequests.length ?? 0})
+              Leave Management ({hrOverview?.leaveRequests.length ?? 0})
             </button>
             <button
               type="button"
@@ -409,7 +430,7 @@ export function HrPayrollPage() {
                   : 'border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800'
               }`}
             >
-              Payroll ({hrOverview?.payrollRuns.length ?? 0})
+              Bonuses &amp; Run Salary ({hrOverview?.payrollRuns.length ?? 0})
             </button>
             <button
               type="button"
@@ -684,7 +705,7 @@ export function HrPayrollPage() {
                 onSubmit={(e) => void handleCreateIncentive(e)}
                 className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/50 p-4 space-y-3"
               >
-                <h2 className="text-sm font-semibold">Add Employee Incentive</h2>
+                <h2 className="text-sm font-semibold">Add Bonus / Incentive</h2>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <label htmlFor="inc-emp" className="block text-xs font-medium mb-1">Employee</label>
@@ -715,7 +736,7 @@ export function HrPayrollPage() {
                 onSubmit={(e) => void handleCreatePayrollRun(e)}
                 className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/50 p-4 space-y-3"
               >
-                <h2 className="text-sm font-semibold">Create Monthly Payroll Run</h2>
+                <h2 className="text-sm font-semibold">Run &amp; Issue Monthly Salary</h2>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <label htmlFor="pr-branch" className="block text-xs font-medium mb-1">Branch</label>
@@ -724,8 +745,9 @@ export function HrPayrollPage() {
                     </select>
                   </div>
                   <div>
-                    <label htmlFor="pr-emp" className="block text-xs font-medium mb-1">Employee</label>
+                    <label htmlFor="pr-emp" className="block text-xs font-medium mb-1">Employee / Batch Scope</label>
                     <select id="pr-emp" value={prEmpId} onChange={(e) => setPrEmpId(e.target.value)} className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-sm">
+                      <option value="__ALL__">All Active Contracted Staff (Batch)</option>
                       {employees.map((emp) => <option key={emp.employeeId} value={emp.employeeId}>{emp.employeeCode} — {emp.nameEn}</option>)}
                     </select>
                   </div>

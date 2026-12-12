@@ -3,8 +3,10 @@ import { Landmark, RefreshCw } from 'lucide-react';
 import {
   type AccountingOverviewDto,
   type ApiClientError,
+  type HrOverviewDto,
   erpApi,
   formatCurrencyBdt,
+  normalizeApiBaseUrl,
 } from '@sms/shared';
 import { ErrorBanner } from '../../components/ErrorBanner';
 import { toApiError, useApp } from '../../context/AppContext';
@@ -13,6 +15,7 @@ export function AccountingPage() {
   const { apiBase, language, activeBranchId, controlPlane, currentUser, hasPermission } = useApp();
   const [activeTab, setActiveTab] = useState<'coa' | 'journals' | 'expenses'>('coa');
   const [overview, setOverview] = useState<AccountingOverviewDto | null>(null);
+  const [hrOverview, setHrOverview] = useState<HrOverviewDto | null>(null);
   const [error, setError] = useState<ApiClientError | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -55,7 +58,12 @@ export function AccountingPage() {
   const load = useCallback(async () => {
     setError(null);
     try {
-      setOverview(await erpApi.getAccountingOverview(activeBranchId ?? undefined, apiBase));
+      const [acct, hr] = await Promise.all([
+        erpApi.getAccountingOverview(activeBranchId ?? undefined, apiBase),
+        erpApi.getHrOverview(activeBranchId ?? undefined, apiBase).catch(() => null),
+      ]);
+      setOverview(acct);
+      setHrOverview(hr);
     } catch (err) {
       setError(toApiError(err));
     }
@@ -640,6 +648,46 @@ export function AccountingPage() {
                 );
               })}
             </div>
+
+            {hrOverview && hrOverview.salaryPayments.length > 0 && (
+              <div
+                data-testid="accounting-salary-disbursements"
+                className="rounded-lg border border-slate-200 dark:border-slate-800 p-4 space-y-2"
+              >
+                <h2 className="text-sm font-semibold">Issued Salary Disbursements (Read-Only Reconciliation)</h2>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-sm">
+                    <thead>
+                      <tr className="border-b border-slate-200 dark:border-slate-800 text-xs text-slate-600 dark:text-slate-400">
+                        <th className="py-2 pr-3">Employee</th>
+                        <th className="py-2 pr-3">Method</th>
+                        <th className="py-2 pr-3">Net Disbursed</th>
+                        <th className="py-2">Payslip</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {hrOverview.salaryPayments.map((sp) => (
+                        <tr key={sp.paymentId} className="border-b border-slate-100 dark:border-slate-800/60">
+                          <td className="py-2 pr-3">{sp.employeeCode} · {sp.employeeNameEn}</td>
+                          <td className="py-2 pr-3 text-xs">{sp.paymentMethod} ({sp.providerCode})</td>
+                          <td className="py-2 pr-3 font-mono">{formatCurrencyBdt(sp.netDisbursedBdt, language)}</td>
+                          <td className="py-2">
+                            <a
+                              href={`${normalizeApiBaseUrl(apiBase)}/api/v1/hr/salary-payments/${sp.paymentId}/payslip.pdf`}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="text-xs text-teal-700 dark:text-teal-300 underline"
+                            >
+                              Payslip PDF
+                            </a>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
           </div>
         )}
       </section>
