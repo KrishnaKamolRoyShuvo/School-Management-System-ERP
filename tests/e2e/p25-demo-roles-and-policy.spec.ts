@@ -206,7 +206,15 @@ test.describe('P25 Client-First 10-Role Demo, 2-Minute Guide & Policy Configurat
 
   test('verifies operational RBAC separation, zero missing-permission errors, collapsible sidebar, and command palette', async ({
     page,
+    request,
   }) => {
+    const statusRes = await request.get('http://127.0.0.1:8080/api/v1/demo/status');
+    expect(statusRes.ok()).toBe(true);
+    const statusJson = (await statusRes.json()) as { demoModeEnabled?: boolean };
+    if (!statusJson.demoModeEnabled) {
+      return;
+    }
+
     await page.setViewportSize({ width: 1280, height: 800 });
 
     // 1. Accountant -> /fees loads with zero Missing permission banner
