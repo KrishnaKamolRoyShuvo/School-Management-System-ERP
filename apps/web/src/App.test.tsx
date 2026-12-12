@@ -734,4 +734,87 @@ describe('Login-First App Shell', () => {
 
     expect(window.localStorage.getItem('sms_guide_banner_dismissed')).toBe('1');
   });
+
+  it('toggles collapsible desktop sidebar, persists sms_sidebar_collapsed, and syncs color-scheme metadata on theme switch', async () => {
+    window.localStorage.removeItem('sms_sidebar_collapsed');
+    window.localStorage.setItem('sms_theme', 'light');
+    mockReadyAndAuth({
+      bootstrapped: true,
+      me: {
+        userId: 'hr-1',
+        username: 'hr_lead',
+        fullName: 'HR Manager',
+        roles: ['HR_MANAGER'],
+        permissions: ['hr.manage', 'attendance.staff.manage'],
+        enabledFeatures: ['hr.dashboard_widget', 'hr.contracts_payroll', 'hr.staff_attendance'],
+        mustChangePassword: false,
+        hasCompletedOnboardingTour: true,
+      },
+    });
+    render(
+      <MemoryRouter initialEntries={['/hr']}>
+        <App />
+      </MemoryRouter>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId('sidebar-collapse-toggle')).toBeInTheDocument();
+    });
+
+    // HR Manager must see nav-attendance in the sidebar
+    expect(screen.getByTestId('nav-attendance')).toBeInTheDocument();
+
+    const sidebar = screen.getByTestId('app-sidebar').closest('aside');
+    expect(sidebar?.className).toContain('w-60');
+
+    fireEvent.click(screen.getByTestId('sidebar-collapse-toggle'));
+    expect(window.localStorage.getItem('sms_sidebar_collapsed')).toBe('true');
+    expect(sidebar?.className).toContain('w-16');
+
+    fireEvent.click(screen.getByTestId('theme-toggle'));
+    expect(document.documentElement.style.colorScheme).toBe('dark');
+    const colorSchemeMeta = document.querySelector('meta[name="color-scheme"]');
+    if (colorSchemeMeta) {
+      expect(colorSchemeMeta.getAttribute('content')).toBe('dark light');
+    }
+  });
+
+  it('opens CommandPalette via trigger or Ctrl+K, filters results, and hides disabled features (zero-trace)', async () => {
+    mockReadyAndAuth({
+      bootstrapped: true,
+      me: {
+        userId: 'acc-1',
+        username: 'acc_lead',
+        fullName: 'Chief Accountant',
+        roles: ['ACCOUNTANT'],
+        permissions: ['finance.ledger.post'],
+        enabledFeatures: ['accountant.coa_journals', 'accountant.fees_collect'],
+        mustChangePassword: false,
+        hasCompletedOnboardingTour: true,
+      },
+    });
+    render(
+      <MemoryRouter initialEntries={['/fees']}>
+        <App />
+      </MemoryRouter>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId('command-palette-trigger')).toBeInTheDocument();
+    });
+
+    fireEvent.keyDown(window, { key: 'k', ctrlKey: true });
+    await waitFor(() => {
+      expect(screen.getByTestId('command-palette-modal')).toBeInTheDocument();
+    });
+
+    // Disabled features like HR or Transport must be zero-trace absent
+    expect(screen.queryByTestId('command-palette-item-hr')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('command-palette-item-transport')).not.toBeInTheDocument();
+
+    const input = screen.getByTestId('command-palette-input');
+    fireEvent.change(input, { target: { value: 'Accounting' } });
+    expect(screen.getByTestId('command-palette-item-accounting')).toBeInTheDocument();
+    expect(screen.queryByTestId('command-palette-item-fees')).not.toBeInTheDocument();
+  });
 });
