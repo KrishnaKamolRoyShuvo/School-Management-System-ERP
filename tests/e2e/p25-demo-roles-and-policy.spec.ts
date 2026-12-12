@@ -203,4 +203,64 @@ test.describe('P25 Client-First 10-Role Demo, 2-Minute Guide & Policy Configurat
     await expect(page.getByTestId('two-minute-guide-banner')).toBeHidden();
     await expect(page.getByTestId('two-minute-guide-btn')).toHaveCount(1);
   });
+
+  test('verifies operational RBAC separation, zero missing-permission errors, collapsible sidebar, and command palette', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+
+    // 1. Accountant -> /fees loads with zero Missing permission banner
+    await page.goto('/roles');
+    await page.getByTestId('role-card-accountant').click();
+    await page.getByTestId('demo-fill-btn').click();
+    await page.getByTestId('role-login-submit').click();
+    await expect(page.getByTestId('role-2fa-form')).toBeVisible();
+    await page.getByTestId('role-2fa-submit').click();
+    await expect(page.getByTestId('nav-fees')).toBeVisible();
+    await page.getByTestId('nav-fees').click();
+    await expect(page.getByTestId('error-banner')).toHaveCount(0);
+    await page.getByTestId('sign-out-btn').click();
+    await expect(page.getByTestId('role-landing-page')).toBeVisible();
+
+    // 2. Teacher -> /attendance hides Staff Attendance & /timetable hides Admin Setup, with zero errors
+    await page.getByTestId('role-card-teacher').click();
+    await page.getByTestId('demo-fill-btn').click();
+    await page.getByTestId('role-login-submit').click();
+    await expect(page.getByTestId('role-2fa-form')).toBeVisible();
+    await page.getByTestId('role-2fa-submit').click();
+    await expect(page.getByTestId('nav-attendance')).toBeVisible();
+    await page.getByTestId('nav-attendance').click();
+    await expect(page.getByTestId('error-banner')).toHaveCount(0);
+    await expect(page.getByTestId('tab-att-staff')).toHaveCount(0);
+    await page.getByTestId('nav-timetable').click();
+    await expect(page.getByTestId('error-banner')).toHaveCount(0);
+    await expect(page.getByTestId('tab-tt-setup')).toHaveCount(0);
+    await page.getByTestId('sign-out-btn').click();
+    await expect(page.getByTestId('role-landing-page')).toBeVisible();
+
+    // 3. HR Manager -> /attendance shows Staff Attendance, collapsible sidebar & Command Palette work
+    await page.getByTestId('role-card-hr').click();
+    await page.getByTestId('demo-fill-btn').click();
+    await page.getByTestId('role-login-submit').click();
+    await expect(page.getByTestId('role-2fa-form')).toBeVisible();
+    await page.getByTestId('role-2fa-submit').click();
+    await expect(page.getByTestId('nav-attendance')).toBeVisible();
+    await page.getByTestId('nav-attendance').click();
+    await expect(page.getByTestId('error-banner')).toHaveCount(0);
+    await expect(page.getByTestId('tab-att-staff')).toBeVisible();
+
+    // Collapsible sidebar toggle
+    await page.getByTestId('sidebar-collapse-toggle').click();
+    await expect
+      .poll(() => page.evaluate(() => window.localStorage.getItem('sms_sidebar_collapsed')))
+      .toBe('true');
+    await page.getByTestId('sidebar-collapse-toggle').click();
+
+    // Command Palette quick jump to /hr
+    await page.getByTestId('command-palette-trigger').click();
+    await expect(page.getByTestId('command-palette-modal')).toBeVisible();
+    await page.getByTestId('command-palette-input').fill('Payroll');
+    await page.getByTestId('command-palette-item-hr').click();
+    await expect(page).toHaveURL(/\/hr$/);
+  });
 });
