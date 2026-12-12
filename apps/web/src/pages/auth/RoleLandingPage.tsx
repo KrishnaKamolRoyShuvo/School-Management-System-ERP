@@ -39,7 +39,7 @@ export function RoleLandingPage() {
     >
       <header className="px-4 sm:px-6 py-4 max-w-6xl w-full mx-auto flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-700 text-white font-bold">
+          <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-teal-700 text-white font-bold">
             <GraduationCap className="h-5 w-5" aria-hidden="true" />
           </div>
           <div>
@@ -64,7 +64,7 @@ export function RoleLandingPage() {
               type="button"
               data-testid="two-minute-guide-btn"
               onClick={() => openGuide('GUARDIAN')}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-blue-700 px-3.5 py-2 text-xs sm:text-sm font-semibold text-white hover:bg-blue-800"
+              className="erp-btn-tap inline-flex items-center gap-1.5 rounded-md bg-teal-700 px-3.5 py-2 text-xs sm:text-sm font-semibold text-white hover:bg-teal-800"
             >
               <BookOpen className="h-4 w-4" aria-hidden="true" />
               <span>{isBn ? '২ মিনিটের গাইড' : '2-Minute Guide'}</span>
@@ -104,13 +104,13 @@ export function RoleLandingPage() {
         {serverUnreachable && (
           <div
             role="alert"
-            className="rounded-xl border border-amber-400 bg-amber-50 dark:bg-amber-950/50 p-4 flex flex-wrap items-center justify-between gap-3 text-sm"
+            className="rounded-lg border border-amber-400 bg-amber-50 dark:bg-amber-950/50 p-4 flex flex-wrap items-center justify-between gap-3 text-sm"
           >
             <span>{t.statusUnreachableTitle} — {t.statusUnreachableBody}</span>
             <button
               type="button"
               onClick={() => void refreshAll()}
-              className="rounded-lg bg-blue-700 px-3.5 py-2 text-xs font-semibold text-white hover:bg-blue-800"
+              className="erp-btn-tap rounded-md bg-teal-700 px-3.5 py-2 text-xs font-semibold text-white hover:bg-teal-800"
             >
               {t.retryButton}
             </button>
@@ -144,7 +144,7 @@ export function RoleLandingPage() {
               key={step.num}
               className="erp-card px-4 py-3 flex items-start gap-3"
             >
-              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-blue-700 text-white text-xs font-bold">
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-teal-700 text-white text-xs font-bold">
                 {step.num}
               </span>
               <div className="min-w-0">
@@ -158,7 +158,7 @@ export function RoleLandingPage() {
         {demoModeEnabled && (
           <section
             data-testid="demo-workspace-banner"
-            className="rounded-xl border border-emerald-300 dark:border-emerald-800 bg-emerald-50/70 dark:bg-emerald-950/30 p-4 flex flex-wrap items-center justify-between gap-3"
+            className="rounded-lg border border-emerald-300 dark:border-emerald-800 bg-emerald-50/70 dark:bg-emerald-950/30 p-4 flex flex-wrap items-center justify-between gap-3"
           >
             <div className="flex items-start gap-2.5 text-sm">
               <ShieldCheck className="h-5 w-5 shrink-0 text-emerald-700 dark:text-emerald-300 mt-0.5" aria-hidden="true" />
@@ -231,7 +231,7 @@ export function RoleLandingPage() {
                   </p>
                 </div>
 
-                <div className="inline-flex items-center gap-1.5 text-sm font-semibold text-blue-700 dark:text-blue-300 group-hover:translate-x-0.5 transition-transform">
+                <div className="inline-flex items-center gap-1.5 text-sm font-semibold text-teal-700 dark:text-teal-300 group-hover:translate-x-0.5 transition-transform">
                   <span>{isBn ? 'পোর্টালে প্রবেশ করুন' : 'Open Portal'}</span>
                   <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </div>
@@ -242,10 +242,10 @@ export function RoleLandingPage() {
 
         <footer className="pt-4 border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3 text-xs sm:text-sm text-slate-600 dark:text-slate-300">
           <div className="flex flex-wrap gap-4">
-            <Link to="/public/admissions" className="text-blue-700 dark:text-blue-300 hover:underline font-medium">
+            <Link to="/public/admissions" className="text-teal-700 dark:text-teal-300 hover:underline font-medium">
               {isBn ? 'পাবলিক ভর্তি পোর্টাল' : 'Public Admissions Portal'}
             </Link>
-            <Link to="/public/help" className="text-blue-700 dark:text-blue-300 hover:underline font-medium">
+            <Link to="/public/help" className="text-teal-700 dark:text-teal-300 hover:underline font-medium">
               {isBn ? 'সহায়িকা অনুসন্ধান' : 'Searchable Help Center'}
             </Link>
           </div>

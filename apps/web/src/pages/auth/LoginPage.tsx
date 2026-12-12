@@ -114,7 +114,7 @@ export function LoginPage() {
     <div className="min-h-screen bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 flex flex-col">
       <header className="px-4 py-4 max-w-5xl w-full mx-auto flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2.5">
-          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-blue-700 text-white font-bold">
+          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-teal-700 text-white font-bold">
             <GraduationCap className="h-5 w-5" aria-hidden="true" />
           </div>
           <div>
@@ -129,7 +129,7 @@ export function LoginPage() {
               type="button"
               data-testid="two-minute-guide-btn"
               onClick={() => openGuide('GUARDIAN')}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-blue-700 px-3 py-1.5 text-sm font-semibold text-white hover:bg-blue-800"
+              className="erp-btn-tap inline-flex items-center gap-1.5 rounded-md bg-teal-700 px-3 py-1.5 text-sm font-semibold text-white hover:bg-teal-800"
             >
               <BookOpen className="h-4 w-4" aria-hidden="true" />
               <span>{language === 'bn' ? '২ মিনিটের গাইড' : '2-Minute Guide'}</span>
@@ -182,7 +182,7 @@ export function LoginPage() {
             className="erp-card p-6 sm:p-7 space-y-4"
           >
             <div className="flex items-center gap-2">
-              <Lock className="h-5 w-5 text-blue-700 dark:text-blue-400" aria-hidden="true" />
+              <Lock className="h-5 w-5 text-teal-700 dark:text-teal-400" aria-hidden="true" />
               <h1 id="login-heading" className="text-lg font-bold">
                 {t.signInTitle}
               </h1>
@@ -271,7 +271,7 @@ export function LoginPage() {
                   type="submit"
                   disabled={recoverBusy}
                   data-testid="recover-password-submit"
-                  className="w-full rounded-lg bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-800 disabled:opacity-50"
+                  className="erp-btn-tap w-full rounded-md bg-teal-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-teal-800 disabled:opacity-50"
                 >
                   {recoverBusy
                     ? language === 'bn'
@@ -347,7 +347,7 @@ export function LoginPage() {
                       setRecoverUser(username);
                       setRecoveryMode(true);
                     }}
-                    className="inline-block py-1.5 px-1 text-xs font-medium text-blue-700 dark:text-blue-300 hover:underline"
+                    className="inline-block py-1.5 px-1 text-xs font-medium text-teal-700 dark:text-teal-300 hover:underline"
                   >
                     {language === 'bn' ? 'পাসওয়ার্ড ভুলে গেছেন? (২FA দিয়ে রিসেট)' : 'Forgot Password? (Reset with 2FA)'}
                   </button>
@@ -371,7 +371,7 @@ export function LoginPage() {
                 </div>
                 <button
                   type="submit"
-                  className="w-full rounded-lg bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-800"
+                  className="erp-btn-tap w-full rounded-md bg-teal-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-teal-800"
                 >
                   {language === 'bn' ? 'যাচাই ও লগইন' : 'Verify 2FA'}
                 </button>
@@ -379,13 +379,13 @@ export function LoginPage() {
             )}
 
             <div className="pt-3 border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2 text-xs">
-              <Link to="/roles" className="font-medium text-blue-700 dark:text-blue-300 hover:underline py-1">
+              <Link to="/roles" className="font-medium text-teal-700 dark:text-teal-300 hover:underline py-1">
                 {language === 'bn' ? '১০-রোল পোর্টাল' : '10-Role Portal'}
               </Link>
-              <Link to="/public/admissions" className="font-medium text-blue-700 dark:text-blue-300 hover:underline py-1">
+              <Link to="/public/admissions" className="font-medium text-teal-700 dark:text-teal-300 hover:underline py-1">
                 {language === 'bn' ? 'অনলাইন ভর্তি পোর্টাল' : 'Public Admissions'}
               </Link>
-              <Link to="/public/help" className="font-medium text-blue-700 dark:text-blue-300 hover:underline py-1">
+              <Link to="/public/help" className="font-medium text-teal-700 dark:text-teal-300 hover:underline py-1">
                 {language === 'bn' ? 'ব্যবহার নির্দেশিকা' : 'Help Guide'}
               </Link>
             </div>

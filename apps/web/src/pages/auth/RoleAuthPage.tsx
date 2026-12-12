@@ -73,11 +73,11 @@ export function RoleAuthPage() {
   if (!roleMeta) {
     return (
       <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex items-center justify-center p-6">
-        <div className="max-w-md w-full rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 space-y-4 text-center">
+        <div className="max-w-md w-full rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 space-y-4 text-center">
           <h1 className="text-lg font-bold">{isBn ? 'রোল পাওয়া যায়নি' : 'Role Portal Not Found'}</h1>
           <Link
             to="/roles"
-            className="inline-flex items-center gap-2 rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800"
+            className="erp-btn-tap inline-flex items-center gap-2 rounded-md bg-teal-700 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-800"
           >
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
             <span>{isBn ? 'সব রোলে ফিরে যান' : 'Back to All Roles'}</span>
@@ -233,7 +233,7 @@ export function RoleAuthPage() {
               type="button"
               data-testid="two-minute-guide-btn"
               onClick={() => openGuide(roleMeta.roleCode)}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-blue-700 px-3.5 py-2 text-xs sm:text-sm font-semibold text-white hover:bg-blue-800"
+              className="erp-btn-tap inline-flex items-center gap-1.5 rounded-md bg-teal-700 px-3.5 py-2 text-xs sm:text-sm font-semibold text-white hover:bg-teal-800"
             >
               <BookOpen className="h-4 w-4" aria-hidden="true" />
               <span>{isBn ? '২ মিনিটের গাইড' : '2-Minute Guide'}</span>
@@ -277,7 +277,7 @@ export function RoleAuthPage() {
           <section className="lg:col-span-7 erp-card p-6 sm:p-7 space-y-5">
             <div className="space-y-1.5">
               <div className="inline-flex items-center gap-2">
-                <span className="rounded-md bg-blue-100 dark:bg-blue-950/60 border border-blue-300 dark:border-blue-800 px-2.5 py-0.5 text-xs font-mono font-semibold text-blue-800 dark:text-blue-200">
+                <span className="rounded bg-teal-50 dark:bg-teal-950/60 border border-teal-300 dark:border-teal-800 px-2.5 py-0.5 text-xs font-mono font-semibold text-teal-800 dark:text-teal-200">
                   {roleMeta.roleCode}
                 </span>
                 {demoWorkspace && (
@@ -294,7 +294,7 @@ export function RoleAuthPage() {
               </p>
             </div>
 
-            <div className="flex rounded-xl bg-slate-100 dark:bg-slate-800 p-1 gap-1" role="tablist">
+            <div className="flex rounded-lg bg-slate-100 dark:bg-slate-800 p-1 gap-1" role="tablist">
               <button
                 type="button"
                 role="tab"
@@ -304,9 +304,9 @@ export function RoleAuthPage() {
                   setActiveTab('login');
                   setAuthError(null);
                 }}
-                className={`flex-1 rounded-lg py-2 text-sm font-semibold transition-colors ${
+                className={`flex-1 rounded-md py-2 text-sm font-semibold transition-colors ${
                   activeTab === 'login'
-                    ? 'bg-white dark:bg-slate-900 text-blue-700 dark:text-blue-300 shadow-xs'
+                    ? 'bg-white dark:bg-slate-900 text-teal-700 dark:text-teal-300 shadow-xs'
                     : 'text-slate-600 dark:text-slate-300'
                 }`}
               >
@@ -322,9 +322,9 @@ export function RoleAuthPage() {
                   setAuthError(null);
                   setSignUpResult(null);
                 }}
-                className={`flex-1 rounded-lg py-2 text-sm font-semibold transition-colors ${
+                className={`flex-1 rounded-md py-2 text-sm font-semibold transition-colors ${
                   activeTab === 'signup'
-                    ? 'bg-white dark:bg-slate-900 text-blue-700 dark:text-blue-300 shadow-xs'
+                    ? 'bg-white dark:bg-slate-900 text-teal-700 dark:text-teal-300 shadow-xs'
                     : 'text-slate-600 dark:text-slate-300'
                 }`}
               >
@@ -353,7 +353,7 @@ export function RoleAuthPage() {
 
             {activeTab === 'login' && !pending2FaSession && !recoveryMode && (
               <form data-testid="role-login-form" onSubmit={(e) => void handleLogin(e)} className="space-y-4">
-                <div className="flex items-center gap-2 text-xs font-semibold text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800 rounded-xl px-3 py-2">
+                <div className="flex items-center gap-2 text-xs font-semibold text-teal-700 dark:text-teal-300 bg-teal-50 dark:bg-teal-950/40 border border-teal-200 dark:border-teal-800 rounded-md px-3 py-2">
                   <span>{isBn ? 'ধাপ ১/২: আপনার ইউজারনেম ও পাসওয়ার্ড দিন' : 'Step 1 of 2: Enter your Username & Password'}</span>
                 </div>
                 <div>
@@ -404,7 +404,7 @@ export function RoleAuthPage() {
                   <button
                     type="button"
                     onClick={() => setRecoveryMode(true)}
-                    className="inline-block py-1.5 px-1 text-xs font-medium text-blue-700 dark:text-blue-300 hover:underline"
+                    className="inline-block py-1.5 px-1 text-xs font-medium text-teal-700 dark:text-teal-300 hover:underline"
                   >
                     {isBn ? 'পাসওয়ার্ড ভুলে গেছেন? (2FA দিয়ে রিসেট)' : 'Forgot Password? (Reset with 2FA)'}
                   </button>
@@ -414,9 +414,9 @@ export function RoleAuthPage() {
 
             {activeTab === 'login' && pending2FaSession && (
               <form data-testid="role-2fa-form" onSubmit={(e) => void handleVerify2fa(e)} className="space-y-4">
-                <div className="rounded-xl border border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/40 p-4 text-sm space-y-1">
-                  <div className="font-bold flex items-center gap-1.5 text-blue-950 dark:text-blue-100">
-                    <Lock className="h-4 w-4 text-blue-700 dark:text-blue-300" aria-hidden="true" />
+                <div className="rounded-lg border border-teal-200 dark:border-teal-800 bg-teal-50 dark:bg-teal-950/40 p-4 text-sm space-y-1">
+                  <div className="font-bold flex items-center gap-1.5 text-teal-950 dark:text-teal-100">
+                    <Lock className="h-4 w-4 text-teal-700 dark:text-teal-300" aria-hidden="true" />
                     <span>{isBn ? 'ধাপ ২/২: ৬ সংখ্যার নিরাপত্তা কোড (2FA)' : 'Step 2 of 2: 6-Digit Security Code (2FA)'}</span>
                   </div>
                   <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-200">
@@ -466,7 +466,7 @@ export function RoleAuthPage() {
             {activeTab === 'login' && recoveryMode && (
               <form data-testid="role-recover-form" onSubmit={(e) => void handleRecoverPassword(e)} className="space-y-3">
                 <div className="text-sm font-semibold flex items-center gap-1.5">
-                  <KeyRound className="h-4 w-4 text-blue-700 dark:text-blue-300" aria-hidden="true" />
+                  <KeyRound className="h-4 w-4 text-teal-700 dark:text-teal-300" aria-hidden="true" />
                   <span>{isBn ? '2FA দিয়ে পাসওয়ার্ড রিসেট' : 'Reset Password with 2FA'}</span>
                 </div>
                 <input
@@ -498,7 +498,7 @@ export function RoleAuthPage() {
                   <button
                     type="submit"
                     disabled={busy}
-                    className="flex-1 rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white"
+                    className="erp-btn-tap flex-1 rounded-md bg-teal-700 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-800"
                   >
                     {isBn ? 'পাসওয়ার্ড আপডেট করুন' : 'Update Password'}
                   </button>
@@ -515,7 +515,7 @@ export function RoleAuthPage() {
 
             {activeTab === 'signup' && !signUpResult && (
               <form data-testid="role-signup-form" onSubmit={(e) => void handleSignUp(e)} className="space-y-3.5">
-                <div className="rounded-xl border border-amber-300 dark:border-amber-800 bg-amber-50/70 dark:bg-amber-950/30 p-3 text-xs sm:text-sm text-amber-950 dark:text-amber-200">
+                <div className="rounded-lg border border-amber-300 dark:border-amber-800 bg-amber-50/70 dark:bg-amber-950/30 p-3 text-xs sm:text-sm text-amber-950 dark:text-amber-200">
                   {demoModeEnabled
                     ? isBn
                       ? 'ডেমো সিমুলেশন: আপনি নিজের ইউজারনেম ও পাসওয়ার্ড দিয়ে এখনই এই রোলের প্রোফাইল তৈরি করতে পারেন। বাস্তব প্রোডাকশন ভার্সনে সুপার অ্যাডমিন ঠিক করে দেবেন কোন কোন রোল নিজে সাইন আপ করতে পারবে।'
@@ -635,7 +635,7 @@ export function RoleAuthPage() {
                   type="submit"
                   data-testid="role-signup-submit"
                   disabled={busy}
-                  className="w-full inline-flex items-center justify-center gap-2 rounded-lg bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-800 disabled:opacity-50"
+                  className="erp-btn-tap w-full inline-flex items-center justify-center gap-2 rounded-md bg-teal-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-teal-800 disabled:opacity-50"
                 >
                   <UserPlus className="h-4 w-4" aria-hidden="true" />
                   <span>{busy ? (isBn ? 'তৈরি হচ্ছে...' : 'Creating...') : isBn ? 'অ্যাকাউন্ট তৈরি করুন' : 'Create Profile & Generate 2FA QR'}</span>
@@ -646,7 +646,7 @@ export function RoleAuthPage() {
             {activeTab === 'signup' && signUpResult && (
               <div
                 data-testid="role-signup-success"
-                className="rounded-xl border border-emerald-300 dark:border-emerald-700 bg-emerald-50/70 dark:bg-emerald-950/30 p-4 space-y-3"
+                className="rounded-lg border border-emerald-300 dark:border-emerald-700 bg-emerald-50/70 dark:bg-emerald-950/30 p-4 space-y-3"
               >
                 <div className="flex items-center gap-2 font-bold text-emerald-900 dark:text-emerald-200">
                   <CheckCircle2 className="h-5 w-5" aria-hidden="true" />
@@ -695,7 +695,7 @@ export function RoleAuthPage() {
             {demoModeEnabled && demoCred && (
               <div
                 data-testid="demo-credentials-card"
-                className="rounded-2xl border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/40 p-5 shadow-card space-y-3"
+                className="rounded-lg border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/40 p-5 shadow-card space-y-3"
               >
                 <div className="flex items-center justify-between gap-2">
                   <h2 className="text-sm sm:text-base font-bold text-amber-950 dark:text-amber-100">
@@ -710,7 +710,7 @@ export function RoleAuthPage() {
                     ? 'বারবার সাইন-আপ না করে সরাসরি টেস্ট করতে নিচের তথ্য ব্যবহার করতে পারেন, অথবা নতুন প্রোফাইল তৈরি করতে পারেন।'
                     : 'Use these ready-made workspace credentials inside your private sandbox to test immediately, or create your own profile in the Create Account tab.'}
                 </p>
-                <div className="rounded-xl bg-white dark:bg-slate-900 border border-amber-200 dark:border-amber-800 p-3 space-y-1.5 text-xs font-mono">
+                <div className="rounded-md bg-white dark:bg-slate-900 border border-amber-200 dark:border-amber-800 p-3 space-y-1.5 text-xs font-mono">
                   <div><span className="text-slate-500">Username:</span> <strong>{demoCred.username}</strong></div>
                   <div><span className="text-slate-500">Password:</span> <strong>{demoCred.demoPassword}</strong></div>
                   <div><span className="text-slate-500">2FA (Demo):</span> <strong>{demoCred.demoTotpBypassCode}</strong></div>
@@ -740,7 +740,7 @@ export function RoleAuthPage() {
             {demoModeEnabled && !demoCred && (
               <div
                 data-testid="demo-credentials-fallback"
-                className="rounded-2xl border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/40 p-5 shadow-card space-y-3 text-xs sm:text-sm"
+                className="rounded-lg border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/40 p-5 shadow-card space-y-3 text-xs sm:text-sm"
               >
                 <div className="font-bold text-amber-950 dark:text-amber-100">
                   {demoWorkspaceLoading
@@ -767,7 +767,7 @@ export function RoleAuthPage() {
               </div>
             )}
 
-            <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-2.5 text-xs sm:text-sm text-slate-700 dark:text-slate-200">
+            <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-2.5 text-xs sm:text-sm text-slate-700 dark:text-slate-200">
               <div className="font-bold text-slate-900 dark:text-slate-100">
                 {isBn ? 'রোল নিরাপত্তার নিয়ম' : 'Role Isolation Rule'}
               </div>
