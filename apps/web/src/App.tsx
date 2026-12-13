@@ -14,6 +14,7 @@ import { AcademicsPage } from './pages/modules/AcademicsPage';
 import { AdmissionsPage } from './pages/modules/AdmissionsPage';
 import { PeoplePage } from './pages/modules/PeoplePage';
 import { AttendancePage } from './pages/modules/AttendancePage';
+import { ClassroomOpsPage } from './pages/modules/ClassroomOpsPage';
 import { ExamsPage } from './pages/modules/ExamsPage';
 import { TimetablePage } from './pages/modules/TimetablePage';
 import { ReportsPage } from './pages/modules/FinanceAndReportsPages';
@@ -174,6 +175,7 @@ export function App() {
         <Route path="/admissions" element={<ProtectedRoute routePath="/admissions"><AdmissionsPage /></ProtectedRoute>} />
         <Route path="/lifecycle" element={<ProtectedRoute routePath="/lifecycle"><LifecyclePage /></ProtectedRoute>} />
         <Route path="/attendance" element={<ProtectedRoute routePath="/attendance"><AttendancePage /></ProtectedRoute>} />
+        <Route path="/classroom" element={<ProtectedRoute routePath="/classroom"><ClassroomOpsPage /></ProtectedRoute>} />
         <Route path="/exams" element={<ProtectedRoute routePath="/exams"><ExamsPage /></ProtectedRoute>} />
         <Route path="/timetable" element={<ProtectedRoute routePath="/timetable"><TimetablePage /></ProtectedRoute>} />
         <Route path="/accounting" element={<ProtectedRoute routePath="/accounting"><AccountingPage /></ProtectedRoute>} />
