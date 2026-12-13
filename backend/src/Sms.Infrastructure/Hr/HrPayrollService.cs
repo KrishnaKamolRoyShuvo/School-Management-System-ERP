@@ -1680,7 +1680,9 @@ public sealed class HrPayrollService(
             insCmd.Parameters.AddWithValue("instAmt", request.MonthlyInstallmentBdt);
             insCmd.Parameters.AddWithValue("reason", request.Reason.Trim());
             insCmd.Parameters.AddWithValue("actor", currentUser.UserId);
-            createdAt = (DateTimeOffset)(await insCmd.ExecuteScalarAsync(ct))!;
+            await using var r = await insCmd.ExecuteReaderAsync(ct);
+            await r.ReadAsync(ct);
+            createdAt = r.GetFieldValue<DateTimeOffset>(0);
         }
 
         return new StaffLoanDto(

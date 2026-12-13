@@ -922,6 +922,7 @@ public sealed class ExamService(
         }
 
         var results = new List<PublishedStudentResultDto>();
+        var jsonOpts = new JsonSerializerOptions(JsonSerializerDefaults.Web);
         await using (var rCmd = new NpgsqlCommand("""
             SELECT result_json::text
               FROM exams.published_results
@@ -933,7 +934,7 @@ public sealed class ExamService(
             await using var r = await rCmd.ExecuteReaderAsync(ct);
             while (await r.ReadAsync(ct))
             {
-                results.Add(JsonSerializer.Deserialize<PublishedStudentResultDto>(r.GetString(0))!);
+                results.Add(JsonSerializer.Deserialize<PublishedStudentResultDto>(r.GetString(0), jsonOpts)!);
             }
         }
 

@@ -522,7 +522,7 @@ public sealed class RolePortalService(
         NpgsqlConnection conn, Guid institutionId, Guid enrollmentId, CancellationToken ct)
     {
         await using var cmd = new NpgsqlCommand("""
-            SELECT r.route_name_en, rs.stop_name_en, v.vehicle_code,
+            SELECT r.name_en, rs.stop_name_en, v.registration_no,
                    TO_CHAR(rs.pickup_time, 'HH24:MI'), TO_CHAR(rs.dropoff_time, 'HH24:MI')
               FROM transport.student_assignments sa
               JOIN transport.routes r ON r.id = sa.route_id

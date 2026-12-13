@@ -373,7 +373,9 @@ public sealed class SchoolOperationsService(
             cmd.Parameters.AddWithValue("toD", request.ToDate);
             cmd.Parameters.AddWithValue("reason", request.Reason.Trim());
             cmd.Parameters.AddWithValue("uid", currentUser.UserId);
-            createdAt = (DateTimeOffset)(await cmd.ExecuteScalarAsync(ct))!;
+            await using var r = await cmd.ExecuteReaderAsync(ct);
+            await r.ReadAsync(ct);
+            createdAt = r.GetFieldValue<DateTimeOffset>(0);
         }
 
         return new StudentLeaveApplicationDto(
@@ -465,7 +467,9 @@ public sealed class SchoolOperationsService(
             cmd.Parameters.AddWithValue("srole", senderRole);
             cmd.Parameters.AddWithValue("sname", senderName);
             cmd.Parameters.AddWithValue("body", request.MessageBody.Trim());
-            sentAt = (DateTimeOffset)(await cmd.ExecuteScalarAsync(ct))!;
+            await using var r = await cmd.ExecuteReaderAsync(ct);
+            await r.ReadAsync(ct);
+            sentAt = r.GetFieldValue<DateTimeOffset>(0);
         }
 
         return new DirectMessageDto(id, request.StudentId, senderRole, senderName, request.MessageBody.Trim(), sentAt);
@@ -502,7 +506,9 @@ public sealed class SchoolOperationsService(
             cmd.Parameters.AddWithValue("purpose", request.Purpose.Trim());
             cmd.Parameters.AddWithValue("host", hostName);
             cmd.Parameters.AddWithValue("uid", currentUser.UserId);
-            checkedInAt = (DateTimeOffset)(await cmd.ExecuteScalarAsync(ct))!;
+            await using var r = await cmd.ExecuteReaderAsync(ct);
+            await r.ReadAsync(ct);
+            checkedInAt = r.GetFieldValue<DateTimeOffset>(0);
         }
 
         return new VisitorGatePassDto(

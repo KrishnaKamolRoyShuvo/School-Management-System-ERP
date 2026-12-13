@@ -271,8 +271,9 @@ public sealed class BanglaExamDocumentPdfGenerator
 
                         foreach (var r in model.Results)
                         {
-                            var totalObtained = r.Subjects.Sum(s => s.Obtained);
-                            var totalMax = r.Subjects.Sum(s => s.MaxMarks);
+                            var subjects = r.Subjects ?? [];
+                            var totalObtained = subjects.Sum(s => s.Obtained);
+                            var totalMax = subjects.Sum(s => s.MaxMarks);
                             table.Cell().BorderBottom(0.5f).BorderColor(Colors.Grey.Lighten3).Padding(4).Text(r.MeritPosition?.ToString() ?? "—");
                             table.Cell().BorderBottom(0.5f).BorderColor(Colors.Grey.Lighten3).Padding(4).Text($"{r.StudentNameEn} ({r.StudentNameBn})");
                             table.Cell().BorderBottom(0.5f).BorderColor(Colors.Grey.Lighten3).Padding(4).Text($"{totalObtained:F1} / {totalMax:F0}");
