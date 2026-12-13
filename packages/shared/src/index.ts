@@ -1299,6 +1299,52 @@ export interface SalaryPaymentListItemDto {
   paidAtUtc: string;
 }
 
+export interface SalaryRevisionDto {
+  id: string;
+  branchId: string;
+  employeeId: string;
+  employeeCode: string;
+  employeeNameEn: string;
+  previousBasicBdt: number;
+  newBasicBdt: number;
+  reason: string;
+  revisedAt: string;
+}
+
+export interface StaffLoanDto {
+  id: string;
+  branchId: string;
+  employeeId: string;
+  employeeCode: string;
+  employeeNameEn: string;
+  principalBdt: number;
+  monthlyInstallmentBdt: number;
+  remainingBalanceBdt: number;
+  reason: string;
+  status: string;
+  createdAt: string;
+}
+
+export interface AttendancePayrollPreviewItemDto {
+  employeeId: string;
+  employeeCode: string;
+  employeeNameEn: string;
+  basicSalaryBdt: number;
+  staffPresentDays: number;
+  staffAbsentDays: number;
+  unpaidLeaveDays: number;
+  activeLoanInstallmentBdt: number;
+  estimatedDeductionBdt: number;
+  estimatedNetPayableBdt: number;
+}
+
+export interface AttendancePayrollPreviewDto {
+  branchId: string;
+  year: number;
+  month: number;
+  items: AttendancePayrollPreviewItemDto[];
+}
+
 export interface HrOverviewDto {
   contracts: ContractListItemDto[];
   leaveTypes: LeaveTypeDto[];
@@ -1306,6 +1352,8 @@ export interface HrOverviewDto {
   incentives: IncentiveListItemDto[];
   payrollRuns: PayrollRunSummaryDto[];
   salaryPayments: SalaryPaymentListItemDto[];
+  salaryRevisions?: SalaryRevisionDto[];
+  staffLoans?: StaffLoanDto[];
 }
 
 export interface VehicleDto {
@@ -1554,6 +1602,40 @@ export interface PortalFeeItemDto {
   status: string;
 }
 
+export interface PortalTransportAssignmentDto {
+  routeNameEn: string;
+  stopNameEn: string;
+  vehicleCode: string;
+  pickupTime: string;
+  dropoffTime: string;
+}
+
+export interface PortalHomeworkItemDto {
+  assignmentId: string;
+  subjectNameEn: string;
+  titleEn: string;
+  titleBn: string;
+  instructions: string;
+  dueDate: string;
+  submissionStatus: string;
+}
+
+export interface PortalStudentLeaveDto {
+  leaveId: string;
+  fromDate: string;
+  toDate: string;
+  reason: string;
+  status: string;
+}
+
+export interface PortalDirectMessageDto {
+  messageId: string;
+  senderRole: string;
+  senderName: string;
+  messageBody: string;
+  sentAt: string;
+}
+
 export interface StudentAcademicSnapshotDto {
   studentId: string;
   enrollmentId: string;
@@ -1572,6 +1654,158 @@ export interface StudentAcademicSnapshotDto {
   examRoutine: PortalExamRoutineItemDto[];
   termResults: PortalTermResultDto[];
   feeSchedules: PortalFeeItemDto[];
+  transportAssignment?: PortalTransportAssignmentDto | null;
+  homework?: PortalHomeworkItemDto[];
+  leaveApplications?: PortalStudentLeaveDto[];
+  directMessages?: PortalDirectMessageDto[];
+}
+
+export interface HomeworkAssignmentDto {
+  id: string;
+  branchId: string;
+  sectionId: string;
+  sectionName: string;
+  classNameEn: string;
+  subjectId?: string | null;
+  subjectNameEn: string;
+  titleEn: string;
+  titleBn: string;
+  instructions: string;
+  dueDate: string;
+  submissionCount: number;
+  createdAt: string;
+}
+
+export interface LessonPlanDto {
+  id: string;
+  branchId: string;
+  sectionId: string;
+  sectionName: string;
+  classNameEn: string;
+  subjectId?: string | null;
+  subjectNameEn: string;
+  topicTitle: string;
+  plannedDate: string;
+  completionPercent: number;
+  notes?: string | null;
+  createdAt: string;
+}
+
+export interface StudentBehaviorRemarkDto {
+  id: string;
+  branchId: string;
+  studentId: string;
+  studentCode: string;
+  studentNameEn: string;
+  category: string;
+  remarkText: string;
+  recordedAt: string;
+}
+
+export interface StudentLeaveApplicationDto {
+  id: string;
+  branchId: string;
+  studentId: string;
+  studentCode: string;
+  studentNameEn: string;
+  fromDate: string;
+  toDate: string;
+  reason: string;
+  status: string;
+  createdAt: string;
+  reviewedAt?: string | null;
+}
+
+export interface DirectMessageDto {
+  id: string;
+  studentId: string;
+  senderRole: string;
+  senderName: string;
+  messageBody: string;
+  sentAt: string;
+}
+
+export interface VisitorGatePassDto {
+  id: string;
+  branchId: string;
+  passCode: string;
+  visitorName: string;
+  purpose: string;
+  hostName: string;
+  status: string;
+  checkedInAt: string;
+  checkedOutAt?: string | null;
+}
+
+export interface SchoolOperationsOverviewDto {
+  homeworkAssignments: HomeworkAssignmentDto[];
+  lessonPlans: LessonPlanDto[];
+  behaviorRemarks: StudentBehaviorRemarkDto[];
+  studentLeaves: StudentLeaveApplicationDto[];
+  visitorGatePasses: VisitorGatePassDto[];
+}
+
+export interface FeeScheduleAdjustmentResultDto {
+  scheduleId: string;
+  netAmountBdt: number;
+  paidAmountBdt: number;
+  discountAmountBdt: number;
+  lateFineBdt: number;
+  status: string;
+  discountReason?: string | null;
+}
+
+export interface FeeAgingBucketDto {
+  bucketLabel: string;
+  count: number;
+  totalDueBdt: number;
+}
+
+export interface FeeDefaulterItemDto {
+  scheduleId: string;
+  branchId: string;
+  studentId: string;
+  studentCode: string;
+  studentNameEn: string;
+  feeType: string;
+  billingYearMonth?: string | null;
+  effectiveDueDate: string;
+  daysOverdue: number;
+  bucketLabel: string;
+  netAmountBdt: number;
+  paidAmountBdt: number;
+  dueAmountBdt: number;
+  reminderSentAt?: string | null;
+}
+
+export interface FeeAgingReportDto {
+  buckets: FeeAgingBucketDto[];
+  defaulters: FeeDefaulterItemDto[];
+  totalOutstandingBdt: number;
+}
+
+export interface SendFeeRemindersResponse {
+  remindedCount: number;
+  noticeId: string;
+}
+
+export interface BranchComparisonItemDto {
+  branchId: string;
+  branchCode: string;
+  branchNameEn: string;
+  branchNameBn: string;
+  activeStudents: number;
+  seatCapacity: number;
+  occupancyPercent: number;
+  attendanceRatePercent: number;
+  feeCollectedBdt: number;
+  feeDueBdt: number;
+  averageGpa: number;
+  netSurplusBdt: number;
+}
+
+export interface BranchComparisonReportDto {
+  branches: BranchComparisonItemDto[];
 }
 
 export interface ParentPortalWorkspaceDto {
@@ -2696,4 +2930,156 @@ export const erpApi = {
     apiJson<SignedPolicyLockDto>('/api/v1/superadmin/role-policy/lock', { method: 'POST' }, base),
   unlockRolePolicy: (base?: string) =>
     apiJson<SignedPolicyLockDto>('/api/v1/superadmin/role-policy/unlock', { method: 'POST' }, base),
+  getOperationsOverview: (branchId?: string, base?: string) =>
+    apiJson<SchoolOperationsOverviewDto>(
+      `/api/v1/operations/overview${branchId ? `?branchId=${encodeURIComponent(branchId)}` : ''}`,
+      undefined,
+      base,
+    ),
+  createHomework: (
+    payload: {
+      branchId: string;
+      sectionId: string;
+      subjectId?: string | null;
+      titleEn: string;
+      titleBn: string;
+      instructions: string;
+      dueDate: string;
+    },
+    base?: string,
+  ) =>
+    apiJson<HomeworkAssignmentDto>('/api/v1/operations/homework', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }, base),
+  submitHomework: (assignmentId: string, payload: { studentId: string; submissionNote?: string | null }, base?: string) =>
+    apiJson<{ id: string; assignmentId: string; studentId: string; status: string }>(
+      `/api/v1/operations/homework/${encodeURIComponent(assignmentId)}/submit`,
+      { method: 'POST', body: JSON.stringify(payload) },
+      base,
+    ),
+  createLessonPlan: (
+    payload: {
+      branchId: string;
+      sectionId: string;
+      subjectId?: string | null;
+      topicTitle: string;
+      plannedDate: string;
+      completionPercent: number;
+      notes?: string | null;
+    },
+    base?: string,
+  ) =>
+    apiJson<LessonPlanDto>('/api/v1/operations/lesson-plans', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }, base),
+  updateLessonPlanProgress: (lessonPlanId: string, payload: { completionPercent: number; notes?: string | null }, base?: string) =>
+    apiJson<LessonPlanDto>(`/api/v1/operations/lesson-plans/${encodeURIComponent(lessonPlanId)}`, {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    }, base),
+  createBehaviorRemark: (
+    payload: { branchId: string; studentId: string; category: string; remarkText: string },
+    base?: string,
+  ) =>
+    apiJson<StudentBehaviorRemarkDto>('/api/v1/operations/behavior-remarks', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }, base),
+  createStudentLeave: (
+    payload: { studentId: string; fromDate: string; toDate: string; reason: string },
+    base?: string,
+  ) =>
+    apiJson<StudentLeaveApplicationDto>('/api/v1/operations/student-leaves', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }, base),
+  decideStudentLeave: (leaveId: string, decision: 'Approved' | 'Rejected', base?: string) =>
+    apiJson<StudentLeaveApplicationDto>(
+      `/api/v1/operations/student-leaves/${encodeURIComponent(leaveId)}/decision`,
+      { method: 'POST', body: JSON.stringify({ decision }) },
+      base,
+    ),
+  listDirectMessages: (studentId: string, base?: string) =>
+    apiJson<DirectMessageDto[]>(
+      `/api/v1/operations/direct-messages?studentId=${encodeURIComponent(studentId)}`,
+      undefined,
+      base,
+    ),
+  sendDirectMessage: (payload: { studentId: string; messageBody: string }, base?: string) =>
+    apiJson<DirectMessageDto>('/api/v1/operations/direct-messages', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }, base),
+  checkInVisitor: (
+    payload: { branchId: string; visitorName: string; purpose: string; hostName: string },
+    base?: string,
+  ) =>
+    apiJson<VisitorGatePassDto>('/api/v1/operations/visitor-passes', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }, base),
+  checkOutVisitor: (passId: string, base?: string) =>
+    apiJson<VisitorGatePassDto>(
+      `/api/v1/operations/visitor-passes/${encodeURIComponent(passId)}/checkout`,
+      { method: 'POST' },
+      base,
+    ),
+  adjustFeeSchedule: (
+    scheduleId: string,
+    payload: { adjustmentType: 'Discount' | 'LateFine'; amountBdt: number; reason: string },
+    base?: string,
+  ) =>
+    apiJson<FeeScheduleAdjustmentResultDto>(
+      `/api/v1/fees/schedules/${encodeURIComponent(scheduleId)}/adjustment`,
+      { method: 'POST', body: JSON.stringify(payload) },
+      base,
+    ),
+  getFeeAging: (branchId?: string, base?: string) =>
+    apiJson<FeeAgingReportDto>(
+      `/api/v1/fees/aging${branchId ? `?branchId=${encodeURIComponent(branchId)}` : ''}`,
+      undefined,
+      base,
+    ),
+  sendFeeReminders: (
+    payload: { branchId: string; scheduleIds?: string[] | null; customMessage?: string | null },
+    base?: string,
+  ) =>
+    apiJson<SendFeeRemindersResponse>('/api/v1/fees/defaulters/remind', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }, base),
+  getAttendancePayrollPreview: (branchId: string, year: number, month: number, base?: string) =>
+    apiJson<AttendancePayrollPreviewDto>(
+      `/api/v1/hr/payroll/attendance-preview?branchId=${encodeURIComponent(branchId)}&year=${year}&month=${month}`,
+      undefined,
+      base,
+    ),
+  createStaffLoan: (
+    payload: { branchId: string; employeeId: string; principalBdt: number; monthlyInstallmentBdt: number; reason: string },
+    base?: string,
+  ) =>
+    apiJson<StaffLoanDto>('/api/v1/hr/loans', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }, base),
+  getMyLeaves: (base?: string) =>
+    apiJson<LeaveRequestListItemDto[]>('/api/v1/hr/my-leaves', undefined, base),
+  submitMyLeave: (
+    payload: { leaveTypeId: string; fromDate: string; toDate: string; reason: string },
+    base?: string,
+  ) =>
+    apiJson<{ id: string; status: string }>('/api/v1/hr/my-leaves', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }, base),
+  getBranchComparison: (base?: string) =>
+    apiJson<BranchComparisonReportDto>('/api/v1/reports/branch-comparison', undefined, base),
+  getStudentIdCardPdfUrl: (studentId: string, base?: string) =>
+    `${normalizeApiBaseUrl(base)}/api/v1/people/students/${encodeURIComponent(studentId)}/id-card.pdf`,
+  getExamTabulationPdfUrl: (examTermId: string, base?: string) =>
+    `${normalizeApiBaseUrl(base)}/api/v1/exams/terms/${encodeURIComponent(examTermId)}/tabulation-sheet.pdf`,
+  getMpoSplitCsvUrl: (runId: string, base?: string) =>
+    `${normalizeApiBaseUrl(base)}/api/v1/hr/payroll-runs/${encodeURIComponent(runId)}/mpo-split.csv`,
 };
