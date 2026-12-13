@@ -28,4 +28,8 @@ public sealed class ReportsController(IReportingService reportingService) : Cont
         var exported = await reportingService.ExportExecutiveReportPdfAsync(branchId, ct);
         return File(exported.Content, exported.ContentType, exported.FileName);
     }
+
+    [HttpGet("branch-comparison")]
+    public async Task<ActionResult<Sms.Contracts.Reports.BranchComparisonReportDto>> GetBranchComparison(CancellationToken ct)
+        => Ok(await reportingService.GetBranchComparisonAsync(ct));
 }

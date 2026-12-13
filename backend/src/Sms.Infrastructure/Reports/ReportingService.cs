@@ -384,4 +384,53 @@ public sealed class ReportingService(
             });
         }
     }
+
+    public async Task<BranchComparisonReportDto> GetBranchComparisonAsync(CancellationToken ct = default)
+    {
+        EnsureAuthorized(PermissionCodes.ReportsView, null);
+
+        await using var conn = new NpgsqlConnection(dbContext.Database.GetConnectionString());
+        await conn.OpenAsync(ct);
+
+        var allowedBranchIds = GetAllowedBranchFilter();
+        var bFilter = allowedBranchIds is { Length: > 0 } ? "AND b.id = ANY(@allowedBranches)" : string.Empty;
+
+        var rows = new List<BranchComparisonItemDto>();
+        await using var cmd = new NpgsqlCommand($"""
+            SELECT b.id, b.branch_code, b.name_en, b.name_bn,
+                   COALESCE((SELECT COUNT(e.id)::int FROM academics.enrollments e WHERE e.branch_id = b.id AND e.status = 'Active'), 0) AS active_students,
+                   COALESCE((SELECT SUM(s.capacity)::int FROM academics.sections s WHERE s.branch_id = b.id), 0) AS seat_capacity,
+                   COALESCE((SELECT COUNT(*) FILTER (WHERE sar.status IN ('Present', 'Late'))::int FROM attendance.student_attendance_records sar WHERE sar.branch_id = b.id), 0) AS present_cnt,
+                   COALESCE((SELECT COUNT(*)::int FROM attendance.student_attendance_records sar WHERE sar.branch_id = b.id), 0) AS total_att_cnt,
+                   COALESCE((SELECT SUM(sfs.paid_amount) FROM finance.student_fee_schedules sfs WHERE sfs.branch_id = b.id), 0)::numeric(18,2) AS fee_collected,
+                   COALESCE((SELECT SUM(GREATEST(sfs.net_amount - sfs.paid_amount, 0)) FROM finance.student_fee_schedules sfs WHERE sfs.branch_id = b.id AND sfs.status IN ('BILLED', 'PARTIALLY_PAID', 'UNBILLED')), 0)::numeric(18,2) AS fee_due,
+                   COALESCE((SELECT AVG(pr.gpa) FROM exams.published_results pr JOIN exams.exam_terms et ON et.id = pr.exam_term_id WHERE et.branch_id = b.id), 0)::numeric(6,2) AS avg_gpa,
+                   COALESCE((SELECT SUM(jl.credit - jl.debit) FROM finance.journal_lines jl JOIN finance.accounts a ON a.id = jl.account_id WHERE jl.branch_id = b.id AND a.account_type = 'Income'), 0)::numeric(18,2) -
+                   COALESCE((SELECT SUM(jl.debit - jl.credit) FROM finance.journal_lines jl JOIN finance.accounts a ON a.id = jl.account_id WHERE jl.branch_id = b.id AND a.account_type = 'Expense'), 0)::numeric(18,2) AS net_surplus
+              FROM core.branches b
+             WHERE b.institution_id = @instId
+               {bFilter}
+             ORDER BY b.branch_code ASC;
+            """, conn);
+        cmd.Parameters.AddWithValue("instId", currentUser.InstitutionId);
+        if (allowedBranchIds is { Length: > 0 })
+            cmd.Parameters.Add(new NpgsqlParameter("allowedBranches", NpgsqlDbType.Array | NpgsqlDbType.Uuid) { Value = allowedBranchIds });
+
+        await using var r = await cmd.ExecuteReaderAsync(ct);
+        while (await r.ReadAsync(ct))
+        {
+            var active = r.GetInt32(4);
+            var cap = r.GetInt32(5);
+            var occ = cap > 0 ? Math.Round(active * 100m / cap, 1) : 0m;
+            var present = r.GetInt32(6);
+            var totalAtt = r.GetInt32(7);
+            var attRate = totalAtt > 0 ? Math.Round(present * 100m / totalAtt, 1) : 0m;
+            rows.Add(new BranchComparisonItemDto(
+                r.GetGuid(0), r.GetString(1), r.GetString(2), r.GetString(3),
+                active, cap, occ, attRate, r.GetDecimal(8), r.GetDecimal(9),
+                r.GetDecimal(10), r.GetDecimal(11)));
+        }
+
+        return new BranchComparisonReportDto(rows);
+    }
 }

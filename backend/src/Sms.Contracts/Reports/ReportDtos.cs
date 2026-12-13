@@ -70,3 +70,20 @@ public sealed record ExportedReportFileDto(
     string FileName,
     string ContentType,
     byte[] Content);
+
+public sealed record BranchComparisonItemDto(
+    Guid BranchId,
+    string BranchCode,
+    string BranchNameEn,
+    string BranchNameBn,
+    int ActiveStudents,
+    int SeatCapacity,
+    decimal OccupancyPercent,
+    decimal AttendanceRatePercent,
+    decimal FeeCollectedBdt,
+    decimal FeeDueBdt,
+    decimal AverageGpa,
+    decimal NetSurplusBdt);
+
+public sealed record BranchComparisonReportDto(
+    IReadOnlyList<BranchComparisonItemDto> Branches);

@@ -8,4 +8,5 @@ public interface IReportingService
     Task<ConsolidatedLedgerReportDto> GetConsolidatedLedgerAsync(Guid? branchId, CancellationToken ct = default);
     Task<ExportedReportFileDto> ExportLedgerCsvAsync(Guid? branchId, CancellationToken ct = default);
     Task<ExportedReportFileDto> ExportExecutiveReportPdfAsync(Guid? branchId, CancellationToken ct = default);
+    Task<BranchComparisonReportDto> GetBranchComparisonAsync(CancellationToken ct = default);
 }
