@@ -18,6 +18,7 @@ import { ParentStudentPortalView } from '../../components/ParentStudentPortalVie
 import { TeacherPortalView } from '../../components/TeacherPortalView';
 import { RoleExecutiveBanner } from '../../components/RoleExecutiveBanner';
 import { ExecutiveAnalyticsPanel } from '../../components/ExecutiveAnalyticsPanel';
+import { BranchComparisonPanel } from '../../components/BranchComparisonPanel';
 
 export function DashboardPage() {
   const { apiBase, language, currentUser, activeBranchId, hasPermission, hasFeature } = useApp();
@@ -203,6 +204,10 @@ export function DashboardPage() {
             hasPermission={hasPermission}
             hasFeature={hasFeature}
           />
+
+          {(primaryRole === 'OWNER' || primaryRole === 'INSTITUTION_ADMIN' || primaryRole === 'SUPER_ADMIN') && (
+            <BranchComparisonPanel />
+          )}
 
           {primaryRole === 'HR_MANAGER' && hrOverview && (
             <section data-testid="hr-dashboard-widget" className="erp-card p-5 space-y-3">

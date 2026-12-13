@@ -10,6 +10,7 @@ import {
 import { useApp, toApiError } from '../../context/AppContext';
 import { ErrorBanner } from '../../components/ErrorBanner';
 import { ExecutiveAnalyticsPanel } from '../../components/ExecutiveAnalyticsPanel';
+import { BranchComparisonPanel } from '../../components/BranchComparisonPanel';
 
 export function ReportsPage() {
   const { apiBase, language, activeBranchId, currentUser, hasPermission, hasFeature } = useApp();
@@ -54,6 +55,8 @@ export function ReportsPage() {
           hasFeature={hasFeature}
         />
       )}
+
+      <BranchComparisonPanel />
 
       <div className="rounded-lg border border-slate-200 dark:border-slate-800 p-4 text-xs flex flex-wrap items-center justify-between gap-3">
         <div>
