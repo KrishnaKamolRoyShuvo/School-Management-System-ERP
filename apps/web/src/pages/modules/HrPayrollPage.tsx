@@ -21,7 +21,25 @@ export function HrPayrollPage() {
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  const branches = useMemo(() => controlPlane?.branches ?? [], [controlPlane]);
+  const branches = useMemo(() => {
+    if (controlPlane?.branches && controlPlane.branches.length > 0) {
+      return controlPlane.branches;
+    }
+    const seen = new Map<string, { id: string; branchCode: string; nameEn: string }>();
+    const addBranch = (id: string | null | undefined) => {
+      if (!id || seen.has(id)) return;
+      seen.set(id, {
+        id,
+        branchCode: `BR-${seen.size + 1}`,
+        nameEn: id === activeBranchId ? 'Active Campus Branch' : `Campus Branch ${seen.size + 1}`,
+      });
+    };
+    addBranch(activeBranchId);
+    for (const emp of employees) addBranch(emp.branchId);
+    for (const c of hrOverview?.contracts ?? []) addBranch(c.branchId);
+    for (const r of hrOverview?.payrollRuns ?? []) addBranch(r.branchId);
+    return Array.from(seen.values());
+  }, [controlPlane, activeBranchId, employees, hrOverview]);
 
   // Contract form state
   const [conEmpId, setConEmpId] = useState('');

@@ -3064,6 +3064,8 @@ export const erpApi = {
       method: 'POST',
       body: JSON.stringify(payload),
     }, base),
+  getMyLeaveTypes: (base?: string) =>
+    apiJson<LeaveTypeDto[]>('/api/v1/hr/my-leave-types', undefined, base),
   getMyLeaves: (base?: string) =>
     apiJson<LeaveRequestListItemDto[]>('/api/v1/hr/my-leaves', undefined, base),
   submitMyLeave: (

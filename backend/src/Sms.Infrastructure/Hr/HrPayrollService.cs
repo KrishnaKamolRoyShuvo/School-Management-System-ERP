@@ -1750,6 +1750,31 @@ public sealed class HrPayrollService(
         return sb.ToString();
     }
 
+    public async Task<IReadOnlyList<LeaveTypeDto>> GetMyLeaveTypesAsync(CancellationToken ct = default)
+    {
+        if (!currentUser.IsAuthenticated)
+            throw new UnauthorizedDomainException("AUTH_REQUIRED", "Authentication required.");
+
+        await using var conn = new NpgsqlConnection(dbContext.Database.GetConnectionString());
+        await conn.OpenAsync(ct);
+
+        var items = new List<LeaveTypeDto>();
+        await using var cmd = new NpgsqlCommand("""
+            SELECT id, code, name_en, name_bn, annual_quota_days, is_paid
+              FROM hr.leave_types
+             WHERE institution_id = @inst
+             ORDER BY code ASC;
+            """, conn);
+        cmd.Parameters.AddWithValue("inst", currentUser.InstitutionId);
+        await using var r = await cmd.ExecuteReaderAsync(ct);
+        while (await r.ReadAsync(ct))
+        {
+            items.Add(new LeaveTypeDto(
+                r.GetGuid(0), r.GetString(1), r.GetString(2), r.GetString(3), r.GetInt32(4), r.GetBoolean(5)));
+        }
+        return items;
+    }
+
     public async Task<IReadOnlyList<LeaveRequestListItemDto>> GetMyLeavesAsync(CancellationToken ct = default)
     {
         if (!currentUser.IsAuthenticated)

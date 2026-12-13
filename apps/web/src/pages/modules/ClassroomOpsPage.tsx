@@ -69,16 +69,21 @@ export function ClassroomOpsPage() {
   const load = useCallback(async () => {
     setError(null);
     try {
-      const [opsData, acadData, stuData, myLeaveData] = await Promise.all([
+      const [opsData, acadData, stuData, myLeaveData, myLeaveTypeData] = await Promise.all([
         canAcademicOps ? erpApi.getOperationsOverview(activeBranchId ?? undefined, apiBase) : Promise.resolve(null),
         canAcademicOps ? erpApi.getAcademicOverview(activeBranchId ?? undefined, apiBase) : Promise.resolve(null),
         canAcademicOps ? erpApi.listStudents(apiBase) : Promise.resolve([]),
         erpApi.getMyLeaves(apiBase).catch(() => []),
+        erpApi.getMyLeaveTypes(apiBase).catch(() => []),
       ]);
       setOverview(opsData);
       setAcademics(acadData);
       setStudents(stuData);
       setMyLeaves(myLeaveData);
+      setLeaveTypes(myLeaveTypeData);
+      if (myLeaveTypeData.length > 0) {
+        setLeaveTypeId((prev) => prev || myLeaveTypeData[0].id);
+      }
       if (acadData && acadData.sections.length > 0) {
         setHwSectionId((prev) => prev || acadData.sections[0].id);
         setLpSectionId((prev) => prev || acadData.sections[0].id);
@@ -89,15 +94,6 @@ export function ClassroomOpsPage() {
       }
       if (stuData.length > 0) {
         setRemStudentId((prev) => prev || stuData[0].studentId);
-      }
-      try {
-        const hr = await erpApi.getHrOverview(activeBranchId ?? undefined, apiBase);
-        setLeaveTypes(hr.leaveTypes);
-        if (hr.leaveTypes.length > 0) {
-          setLeaveTypeId((prev) => prev || hr.leaveTypes[0].id);
-        }
-      } catch {
-        // Teacher may not have HR overview permission; self-service list still works
       }
     } catch (err) {
       setError(toApiError(err));

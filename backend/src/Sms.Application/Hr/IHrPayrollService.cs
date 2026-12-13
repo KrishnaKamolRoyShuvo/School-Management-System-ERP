@@ -26,6 +26,7 @@ public interface IHrPayrollService
     Task<AttendancePayrollPreviewDto> GetAttendancePayrollPreviewAsync(Guid branchId, int year, int month, CancellationToken ct = default);
     Task<StaffLoanDto> CreateStaffLoanAsync(CreateStaffLoanRequest request, CancellationToken ct = default);
     Task<string> ExportMpoSplitCsvAsync(Guid payrollRunId, CancellationToken ct = default);
+    Task<IReadOnlyList<LeaveTypeDto>> GetMyLeaveTypesAsync(CancellationToken ct = default);
     Task<IReadOnlyList<LeaveRequestListItemDto>> GetMyLeavesAsync(CancellationToken ct = default);
     Task<LeaveRequestDto> SubmitMyLeaveAsync(CreateMyLeaveRequest request, CancellationToken ct = default);
 }

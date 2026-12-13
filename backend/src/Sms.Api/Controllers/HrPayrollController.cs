@@ -134,6 +134,10 @@ public sealed class HrPayrollController(IHrPayrollService hrService) : Controlle
         return File(System.Text.Encoding.UTF8.GetBytes(csv), "text/csv; charset=utf-8", $"mpo-split-{runId}.csv");
     }
 
+    [HttpGet("my-leave-types")]
+    public async Task<ActionResult<IReadOnlyList<LeaveTypeDto>>> GetMyLeaveTypes(CancellationToken ct)
+        => Ok(await hrService.GetMyLeaveTypesAsync(ct));
+
     [HttpGet("my-leaves")]
     public async Task<ActionResult<IReadOnlyList<LeaveRequestListItemDto>>> GetMyLeaves(CancellationToken ct)
         => Ok(await hrService.GetMyLeavesAsync(ct));
