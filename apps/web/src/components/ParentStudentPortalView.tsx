@@ -853,14 +853,14 @@ export function ParentStudentPortalView({ role }: { role: 'GUARDIAN' | 'STUDENT'
                     <div className="lg:col-span-6 space-y-3">
                       <div className="text-sm font-semibold">{isBn ? 'বাড়ির কাজসমূহ' : 'Assigned Homework'}</div>
                       {(activeChild.homework ?? []).length === 0 ? (
-                        <p className="text-xs text-slate-500">{isBn ? 'কোনো বাড়ির কাজ নেই।' : 'No homework assigned yet.'}</p>
+                        <p className="text-xs text-slate-600 dark:text-slate-400">{isBn ? 'কোনো বাড়ির কাজ নেই।' : 'No homework assigned yet.'}</p>
                       ) : (
                         <div className="space-y-2.5">
                           {(activeChild.homework ?? []).map((hw) => (
                             <div key={hw.assignmentId} className="rounded-md border border-slate-200 dark:border-slate-800 p-3 flex items-start justify-between gap-2">
                               <div>
                                 <div className="text-sm font-semibold">{isBn ? hw.titleBn : hw.titleEn}</div>
-                                <div className="text-xs text-slate-500">{hw.subjectNameEn} · Due {hw.dueDate}</div>
+                                <div className="text-xs text-slate-600 dark:text-slate-400">{hw.subjectNameEn} · Due {hw.dueDate}</div>
                                 <p className="text-xs text-slate-600 dark:text-slate-300 mt-1">{hw.instructions}</p>
                               </div>
                               <div className="shrink-0">
@@ -924,12 +924,12 @@ export function ParentStudentPortalView({ role }: { role: 'GUARDIAN' | 'STUDENT'
                     </div>
                     <div className="space-y-2 max-h-60 overflow-y-auto">
                       {(activeChild.directMessages ?? []).length === 0 ? (
-                        <p className="text-xs text-slate-500">{isBn ? 'এখনো কোনো বার্তা নেই।' : 'No messages yet.'}</p>
+                        <p className="text-xs text-slate-600 dark:text-slate-400">{isBn ? 'এখনো কোনো বার্তা নেই।' : 'No messages yet.'}</p>
                       ) : (
                         (activeChild.directMessages ?? []).map((m) => (
                           <div key={m.messageId} className="rounded-md border border-slate-200 dark:border-slate-800 p-2.5 text-xs">
                             <div className="font-semibold text-slate-900 dark:text-slate-100">
-                              {m.senderName} <span className="text-[11px] font-mono text-slate-500">({m.senderRole})</span>
+                              {m.senderName} <span className="text-[11px] font-mono text-slate-600 dark:text-slate-400">({m.senderRole})</span>
                             </div>
                             <div className="text-slate-700 dark:text-slate-300 mt-0.5">{m.messageBody}</div>
                           </div>
