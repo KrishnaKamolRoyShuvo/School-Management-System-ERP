@@ -4,6 +4,7 @@ import {
   type AcademicOverviewDto,
   type AccountingOverviewDto,
   type ApiClientError,
+  type FeeAgingReportDto,
   type FeeCheckoutResultDto,
   type FeesOverviewDto,
   erpApi,
@@ -15,8 +16,9 @@ import { toApiError, useApp } from '../../context/AppContext';
 
 export function FeesPage() {
   const { apiBase, language, activeBranchId, controlPlane } = useApp();
-  const [activeTab, setActiveTab] = useState<'checkout' | 'forms' | 'dp'>('checkout');
+  const [activeTab, setActiveTab] = useState<'checkout' | 'forms' | 'dp' | 'aging'>('checkout');
   const [feesOverview, setFeesOverview] = useState<FeesOverviewDto | null>(null);
+  const [agingReport, setAgingReport] = useState<FeeAgingReportDto | null>(null);
   const [acadOverview, setAcadOverview] = useState<AcademicOverviewDto | null>(null);
   const [accOverview, setAccOverview] = useState<AccountingOverviewDto | null>(null);
   const [error, setError] = useState<ApiClientError | null>(null);
@@ -58,17 +60,28 @@ export function FeesPage() {
   const [dpOverpayAmt, setDpOverpayAmt] = useState(500);
   const [cashbackCodes, setCashbackCodes] = useState<Record<string, string>>({});
 
+  // Discounts, Late Fines & Reminders state
+  const [adjScheduleId, setAdjScheduleId] = useState('');
+  const [adjType, setAdjType] = useState<'Discount' | 'LateFine'>('Discount');
+  const [adjAmount, setAdjAmount] = useState(500);
+  const [adjReason, setAdjReason] = useState('Sibling Discount');
+
   const load = useCallback(async () => {
     setError(null);
     try {
-      const [fe, ac, acc] = await Promise.all([
+      const [fe, ac, acc, ag] = await Promise.all([
         erpApi.getFeesOverview(activeBranchId ?? undefined, apiBase),
         erpApi.getAcademicOverview(activeBranchId ?? undefined, apiBase),
         erpApi.getAccountingOverview(activeBranchId ?? undefined, apiBase),
+        erpApi.getFeeAging(activeBranchId ?? undefined, apiBase).catch(() => null),
       ]);
       setFeesOverview(fe);
       setAcadOverview(ac);
       setAccOverview(acc);
+      setAgingReport(ag);
+      if (ag?.defaulters.length) {
+        setAdjScheduleId((prev) => prev || ag.defaulters[0].scheduleId);
+      }
     } catch (err) {
       setError(toApiError(err));
     }
@@ -226,6 +239,44 @@ export function FeesPage() {
     }
   };
 
+  const handleAdjustSchedule = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!adjScheduleId || Number(adjAmount) <= 0) return;
+    setError(null);
+    setSuccessMsg(null);
+    setBusy(true);
+    try {
+      const res = await erpApi.adjustFeeSchedule(
+        adjScheduleId,
+        { adjustmentType: adjType, amountBdt: Number(adjAmount), reason: adjReason },
+        apiBase,
+      );
+      setSuccessMsg(`Updated fee schedule (${res.status}) · Net ${formatCurrencyBdt(res.netAmountBdt, language)}.`);
+      await load();
+    } catch (err) {
+      setError(toApiError(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleSendReminders = async () => {
+    const targetBranch = activeBranchId ?? agingReport?.defaulters[0]?.branchId ?? branches[0]?.id;
+    if (!targetBranch) return;
+    setError(null);
+    setSuccessMsg(null);
+    setBusy(true);
+    try {
+      const res = await erpApi.sendFeeReminders({ branchId: targetBranch }, apiBase);
+      setSuccessMsg(`Sent fee reminder notice for ${res.remindedCount} overdue invoice(s).`);
+      await load();
+    } catch (err) {
+      setError(toApiError(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const handleCreateDoublePayment = async (e: React.FormEvent) => {
     e.preventDefault();
     const pay = feesOverview?.payments.find((p) => p.paymentId === dpPaymentId);
@@ -337,13 +388,25 @@ export function FeesPage() {
               type="button"
               data-testid="tab-fees-dp"
               onClick={() => setActiveTab('dp')}
-              className={`rounded-lg px-3 py-1.5 text-sm font-medium ${
+              className={`rounded-md px-3 py-1.5 text-sm font-medium ${
                 activeTab === 'dp'
-                  ? 'bg-blue-700 text-white'
+                  ? 'bg-teal-700 text-white'
                   : 'border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800'
               }`}
             >
               Double-Payment ({feesOverview?.doublePaymentCases.length ?? 0})
+            </button>
+            <button
+              type="button"
+              data-testid="tab-fees-aging"
+              onClick={() => setActiveTab('aging')}
+              className={`rounded-md px-3 py-1.5 text-sm font-medium ${
+                activeTab === 'aging'
+                  ? 'bg-teal-700 text-white'
+                  : 'border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800'
+              }`}
+            >
+              Defaulters, Discounts &amp; Aging ({agingReport?.defaulters.length ?? 0})
             </button>
             <button
               type="button"
@@ -704,6 +767,90 @@ export function FeesPage() {
                   )}
                 </div>
               ))}
+            </div>
+          </div>
+        )}
+
+        {activeTab === 'aging' && (
+          <div className="space-y-5" data-testid="fees-aging-panel">
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+              {(agingReport?.buckets ?? []).map((b) => (
+                <div key={b.bucketLabel} className="rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/60 p-3.5">
+                  <div className="text-xs text-slate-600 dark:text-slate-300">{b.bucketLabel}</div>
+                  <div className="text-base font-bold erp-num mt-1">{formatCurrencyBdt(b.totalDueBdt, language)}</div>
+                  <div className="text-[11px] text-slate-600 dark:text-slate-400 erp-num">{b.count} invoice(s)</div>
+                </div>
+              ))}
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <form onSubmit={(e) => void handleAdjustSchedule(e)} data-testid="adjust-fee-schedule-form" className="flex flex-wrap items-end gap-2.5 flex-1">
+                <div>
+                  <label htmlFor="adj-sched" className="block text-xs font-medium mb-1">Invoice</label>
+                  <select id="adj-sched" value={adjScheduleId} onChange={(e) => setAdjScheduleId(e.target.value)} className="erp-input text-xs">
+                    {(agingReport?.defaulters ?? []).map((d) => (
+                      <option key={d.scheduleId} value={d.scheduleId}>
+                        {d.studentCode} · {d.feeType} ({formatCurrencyBdt(d.dueAmountBdt, language)})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label htmlFor="adj-type" className="block text-xs font-medium mb-1">Type</label>
+                  <select id="adj-type" value={adjType} onChange={(e) => setAdjType(e.target.value as 'Discount' | 'LateFine')} className="erp-input text-xs">
+                    <option value="Discount">Sibling / Scholarship Discount</option>
+                    <option value="LateFine">Late-Fee Fine</option>
+                  </select>
+                </div>
+                <div>
+                  <label htmlFor="adj-amt" className="block text-xs font-medium mb-1">Amount (BDT)</label>
+                  <input id="adj-amt" type="number" min={1} value={adjAmount} onChange={(e) => setAdjAmount(Number(e.target.value))} className="erp-input text-xs w-28" />
+                </div>
+                <div>
+                  <label htmlFor="adj-reason" className="block text-xs font-medium mb-1">Reason</label>
+                  <input id="adj-reason" required value={adjReason} onChange={(e) => setAdjReason(e.target.value)} className="erp-input text-xs" />
+                </div>
+                <button type="submit" disabled={busy || !adjScheduleId} className="erp-btn-primary text-xs">
+                  Apply Adjustment
+                </button>
+              </form>
+
+              <button
+                type="button"
+                disabled={busy || (agingReport?.defaulters.length ?? 0) === 0}
+                data-testid="send-fee-reminders-btn"
+                onClick={() => void handleSendReminders()}
+                className="erp-btn-secondary text-xs"
+              >
+                Send 1-Click Fee Reminder
+              </button>
+            </div>
+
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs sm:text-sm border-collapse">
+                <thead>
+                  <tr className="border-b border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300">
+                    <th className="py-2 pr-3">Student</th>
+                    <th className="py-2 pr-3">Fee Type</th>
+                    <th className="py-2 pr-3">Due Date</th>
+                    <th className="py-2 pr-3">Aging</th>
+                    <th className="py-2 pr-3">Due (BDT)</th>
+                    <th className="py-2">Reminded</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {(agingReport?.defaulters ?? []).map((d) => (
+                    <tr key={d.scheduleId} className="border-b border-slate-100 dark:border-slate-800/60">
+                      <td className="py-2 pr-3 font-semibold">{d.studentCode} · {d.studentNameEn}</td>
+                      <td className="py-2 pr-3">{d.feeType}</td>
+                      <td className="py-2 pr-3 font-mono">{d.effectiveDueDate}</td>
+                      <td className="py-2 pr-3"><span className="erp-badge bg-amber-50 dark:bg-amber-950/50 text-amber-800 dark:text-amber-200">{d.bucketLabel}</span></td>
+                      <td className="py-2 pr-3 font-mono font-bold erp-num">{formatCurrencyBdt(d.dueAmountBdt, language)}</td>
+                      <td className="py-2 text-xs text-slate-600 dark:text-slate-400">{d.reminderSentAt ? 'Sent' : '—'}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
           </div>
         )}
