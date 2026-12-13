@@ -88,4 +88,13 @@ public sealed class ExamsController(IExamService examService) : ControllerBase
         var pdf = await examService.GenerateAdmitCardPdfAsync(examTermId, studentId, ct);
         return File(pdf, "application/pdf", $"admit-card-{studentId}.pdf");
     }
+
+    [HttpGet("terms/{examTermId:guid}/tabulation-sheet.pdf")]
+    public async Task<IActionResult> DownloadTabulationSheet(
+        [FromRoute] Guid examTermId,
+        CancellationToken ct)
+    {
+        var pdf = await examService.GenerateTabulationSheetPdfAsync(examTermId, ct);
+        return File(pdf, "application/pdf", $"tabulation-sheet-{examTermId}.pdf");
+    }
 }

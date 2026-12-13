@@ -10,6 +10,7 @@ using Sms.Application.Security;
 using Sms.Contracts.People;
 using Sms.Domain.People;
 using Sms.Domain.Security;
+using Sms.Infrastructure.Documents;
 using Sms.Infrastructure.Persistence;
 using Sms.Infrastructure.Security;
 using Sms.Infrastructure.Vault;
@@ -711,5 +712,42 @@ public sealed class PeopleService(
     {
         if (!currentUser.CanAccessBranch(branchId))
             throw new DomainRuleException("NOT_FOUND", "Requested branch resource was not found.", 404);
+    }
+
+    public async Task<byte[]> GenerateStudentIdCardPdfAsync(Guid studentId, CancellationToken ct = default)
+    {
+        if (!currentUser.IsAuthenticated)
+            throw new UnauthorizedDomainException("AUTH_REQUIRED", "Authentication required.");
+
+        await using var conn = new NpgsqlConnection(dbContext.Database.GetConnectionString());
+        await conn.OpenAsync(ct);
+
+        await using var cmd = new NpgsqlCommand("""
+            SELECT i.name_bn, i.name_en, b.branch_code || ' — ' || b.name_en,
+                   st.student_code, p.name_bn, p.name_en,
+                   COALESCE(cls.name_en, 'Unassigned'), COALESCE(sec.name, '—'),
+                   COALESCE(e.roll_number, 0), COALESCE(p.blood_group, 'N/A')
+              FROM people.students st
+              JOIN core.institutions i ON i.id = st.institution_id
+              JOIN core.branches b ON b.id = st.branch_id
+              JOIN people.persons p ON p.id = st.person_id
+              LEFT JOIN academics.enrollments e ON e.student_id = st.id AND e.status = 'Active'
+              LEFT JOIN academics.academic_classes cls ON cls.id = e.class_id
+              LEFT JOIN academics.sections sec ON sec.id = e.section_id
+             WHERE st.id = @sid AND st.institution_id = @inst
+             LIMIT 1;
+            """, conn);
+        cmd.Parameters.AddWithValue("sid", studentId);
+        cmd.Parameters.AddWithValue("inst", currentUser.InstitutionId);
+
+        await using var r = await cmd.ExecuteReaderAsync(ct);
+        if (!await r.ReadAsync(ct))
+            throw new DomainRuleException("NOT_FOUND", "Student not found.", 404);
+
+        var generator = new BanglaExamDocumentPdfGenerator(encryptionService.BlindIndexKey);
+        return generator.GenerateStudentIdCardPdf(new StudentIdCardPdfModel(
+            r.GetString(0), r.GetString(1), r.GetString(2),
+            r.GetString(3), r.GetString(4), r.GetString(5),
+            r.GetString(6), r.GetString(7), r.GetInt32(8), r.GetString(9)));
     }
 }

@@ -15,4 +15,5 @@ public interface IExamService
     Task<IReadOnlyList<PublishedStudentResultDto>> PublishExamTermAsync(Guid examTermId, CancellationToken ct = default);
     Task<byte[]> GenerateReportCardPdfAsync(Guid examTermId, Guid studentId, CancellationToken ct = default);
     Task<byte[]> GenerateAdmitCardPdfAsync(Guid examTermId, Guid studentId, CancellationToken ct = default);
+    Task<byte[]> GenerateTabulationSheetPdfAsync(Guid examTermId, CancellationToken ct = default);
 }

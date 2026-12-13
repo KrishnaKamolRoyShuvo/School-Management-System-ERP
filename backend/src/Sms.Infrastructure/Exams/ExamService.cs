@@ -884,4 +884,61 @@ public sealed class ExamService(
         if (!currentUser.HasPermission(permissionCode))
             throw new ForbiddenDomainException("PERMISSION_DENIED", $"Missing permission: {permissionCode}");
     }
+
+    public async Task<byte[]> GenerateTabulationSheetPdfAsync(Guid examTermId, CancellationToken ct = default)
+    {
+        if (!currentUser.IsAuthenticated)
+            throw new UnauthorizedDomainException("AUTH_REQUIRED", "Authentication required.");
+        if (!currentUser.HasPermission(PermissionCodes.ExamsManage) &&
+            !currentUser.HasPermission(PermissionCodes.ExamsVerify) &&
+            !currentUser.HasPermission(PermissionCodes.ExamsApprovePublish) &&
+            !currentUser.HasPermission(PermissionCodes.ReportsView))
+        {
+            throw new ForbiddenDomainException("PERMISSION_DENIED", $"Missing permission: {PermissionCodes.ExamsManage}");
+        }
+
+        await using var conn = new NpgsqlConnection(dbContext.Database.GetConnectionString());
+        await conn.OpenAsync(ct);
+
+        string instBn, instEn, branchDisplay, examBn, examEn;
+        await using (var hdrCmd = new NpgsqlCommand("""
+            SELECT i.name_bn, i.name_en, b.branch_code || ' — ' || b.name_en, t.name_bn, t.name_en
+              FROM exams.exam_terms t
+              JOIN core.institutions i ON i.id = t.institution_id
+              JOIN core.branches b ON b.id = t.branch_id
+             WHERE t.id = @tid AND t.institution_id = @inst;
+            """, conn))
+        {
+            hdrCmd.Parameters.AddWithValue("tid", examTermId);
+            hdrCmd.Parameters.AddWithValue("inst", currentUser.InstitutionId);
+            await using var r = await hdrCmd.ExecuteReaderAsync(ct);
+            if (!await r.ReadAsync(ct))
+                throw new DomainRuleException("NOT_FOUND", "Exam term not found.", 404);
+            instBn = r.GetString(0);
+            instEn = r.GetString(1);
+            branchDisplay = r.GetString(2);
+            examBn = r.GetString(3);
+            examEn = r.GetString(4);
+        }
+
+        var results = new List<PublishedStudentResultDto>();
+        await using (var rCmd = new NpgsqlCommand("""
+            SELECT result_json::text
+              FROM exams.published_results
+             WHERE exam_term_id = @tid
+             ORDER BY merit_position ASC NULLS LAST;
+            """, conn))
+        {
+            rCmd.Parameters.AddWithValue("tid", examTermId);
+            await using var r = await rCmd.ExecuteReaderAsync(ct);
+            while (await r.ReadAsync(ct))
+            {
+                results.Add(JsonSerializer.Deserialize<PublishedStudentResultDto>(r.GetString(0))!);
+            }
+        }
+
+        var generator = new BanglaExamDocumentPdfGenerator(encryptionService.BlindIndexKey);
+        return generator.GenerateExamTabulationSheetPdf(new TabulationSheetPdfModel(
+            instBn, instEn, branchDisplay, examBn, examEn, results));
+    }
 }

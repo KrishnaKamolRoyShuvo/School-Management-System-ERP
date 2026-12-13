@@ -59,6 +59,13 @@ public sealed class PeopleController(IPeopleService peopleService) : ControllerB
         var doc = await peopleService.DownloadDocumentAsync(documentId, ct);
         return doc is null ? NotFound() : File(doc.Value.Bytes, doc.Value.MimeType, doc.Value.FileName);
     }
+
+    [HttpGet("students/{studentId:guid}/id-card.pdf")]
+    public async Task<IActionResult> DownloadStudentIdCard(Guid studentId, CancellationToken ct)
+    {
+        var pdf = await peopleService.GenerateStudentIdCardPdfAsync(studentId, ct);
+        return File(pdf, "application/pdf", $"student-id-{studentId}.pdf");
+    }
 }
 
 [ApiController]

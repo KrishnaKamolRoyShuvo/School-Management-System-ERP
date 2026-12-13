@@ -14,6 +14,7 @@ public interface IPeopleService
     Task<StoredDocumentDto> UploadPersonDocumentAsync(
         Guid branchId, Guid personId, string documentType, string originalFilename, Stream fileStream, CancellationToken ct = default);
     Task<(byte[] Bytes, string MimeType, string FileName)?> DownloadDocumentAsync(Guid documentId, CancellationToken ct = default);
+    Task<byte[]> GenerateStudentIdCardPdfAsync(Guid studentId, CancellationToken ct = default);
 }
 
 public interface IAcademicsService

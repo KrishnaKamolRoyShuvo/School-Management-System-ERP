@@ -29,6 +29,26 @@ public sealed record ExamAdmitCardPdfModel(
     string StudentNameEn,
     IReadOnlyList<ExamRoutineEntryDto> Routine);
 
+public sealed record StudentIdCardPdfModel(
+    string InstitutionNameBn,
+    string InstitutionNameEn,
+    string BranchDisplay,
+    string StudentCode,
+    string StudentNameBn,
+    string StudentNameEn,
+    string ClassNameEn,
+    string SectionName,
+    int RollNumber,
+    string BloodGroup);
+
+public sealed record TabulationSheetPdfModel(
+    string InstitutionNameBn,
+    string InstitutionNameEn,
+    string BranchDisplay,
+    string ExamNameBn,
+    string ExamNameEn,
+    IReadOnlyList<PublishedStudentResultDto> Results);
+
 public sealed class BanglaExamDocumentPdfGenerator
 {
     private const string BengaliFontFamily = "Noto Sans Bengali";
@@ -159,6 +179,113 @@ public sealed class BanglaExamDocumentPdfGenerator
                     {
                         row.ConstantItem(64).Image(qrPng);
                         row.RelativeItem().PaddingLeft(10).AlignBottom().Text("পরীক্ষা নিয়ন্ত্রকের স্বাক্ষর\nAuthorized Admit Card QR");
+                    });
+                });
+            });
+        });
+
+        return doc.GeneratePdf();
+    }
+
+    public byte[] GenerateStudentIdCardPdf(StudentIdCardPdfModel model)
+    {
+        var payload = BuildSignedPayload("SMSID", model.StudentCode, $"{model.ClassNameEn}-{model.SectionName}-R{model.RollNumber}");
+        var qrPng = RenderQrPng(payload);
+
+        var doc = Document.Create(container =>
+        {
+            container.Page(page =>
+            {
+                page.Size(PageSizes.A6);
+                page.Margin(18);
+                page.DefaultTextStyle(x => x.FontFamily(BengaliFontFamily).FontSize(10));
+
+                page.Content().Border(1.5f).BorderColor(Colors.Teal.Darken2).Padding(14).Column(col =>
+                {
+                    col.Spacing(6);
+                    col.Item().Text(model.InstitutionNameBn).Bold().FontSize(13).FontColor(Colors.Teal.Darken3);
+                    col.Item().Text($"{model.InstitutionNameEn} · {model.BranchDisplay}").FontSize(9).FontColor(Colors.Grey.Darken2);
+                    col.Item().LineHorizontal(1).LineColor(Colors.Teal.Lighten3);
+                    col.Item().Text("STUDENT IDENTITY CARD / শিক্ষার্থী পরিচয়পত্র").Bold().FontSize(10).FontColor(Colors.Teal.Darken2);
+                    col.Item().Text($"{model.StudentNameEn}").Bold().FontSize(12);
+                    col.Item().Text($"{model.StudentNameBn}").FontSize(11);
+                    col.Item().Text($"ID: {model.StudentCode}");
+                    col.Item().Text($"Class: {model.ClassNameEn} · Section {model.SectionName} · Roll {model.RollNumber}");
+                    col.Item().Text($"Blood Group: {model.BloodGroup}");
+                    col.Item().PaddingTop(8).Row(row =>
+                    {
+                        row.ConstantItem(68).Image(qrPng);
+                        row.RelativeItem().PaddingLeft(10).AlignBottom().Text("Authorized School ID QR\nVerify via School ERP");
+                    });
+                });
+            });
+        });
+
+        return doc.GeneratePdf();
+    }
+
+    public byte[] GenerateExamTabulationSheetPdf(TabulationSheetPdfModel model)
+    {
+        var payload = BuildSignedPayload("SMSTAB", model.ExamNameEn, $"{model.Results.Count}-STUDENTS");
+        var qrPng = RenderQrPng(payload);
+
+        var doc = Document.Create(container =>
+        {
+            container.Page(page =>
+            {
+                page.Size(PageSizes.A4.Landscape());
+                page.Margin(24);
+                page.DefaultTextStyle(x => x.FontFamily(BengaliFontFamily).FontSize(9.5f));
+
+                page.Header().Column(col =>
+                {
+                    col.Item().Text(model.InstitutionNameBn).Bold().FontSize(15).FontColor(Colors.Teal.Darken3);
+                    col.Item().Text($"{model.InstitutionNameEn} · {model.BranchDisplay}").FontSize(10).FontColor(Colors.Grey.Darken1);
+                    col.Item().Text($"Tabulation & Merit Sheet — {model.ExamNameEn} ({model.ExamNameBn})").Bold().FontSize(11);
+                    col.Item().PaddingTop(4).LineHorizontal(1).LineColor(Colors.Grey.Lighten2);
+                });
+
+                page.Content().PaddingTop(10).Column(col =>
+                {
+                    col.Spacing(8);
+                    col.Item().Table(table =>
+                    {
+                        table.ColumnsDefinition(cols =>
+                        {
+                            cols.ConstantColumn(45);
+                            cols.RelativeColumn(2.4f);
+                            cols.RelativeColumn(1.2f);
+                            cols.RelativeColumn(1.0f);
+                            cols.RelativeColumn(0.9f);
+                            cols.RelativeColumn(1.1f);
+                        });
+                        table.Header(h =>
+                        {
+                            h.Cell().Background(Colors.Teal.Lighten5).Padding(4).Text("Merit").Bold();
+                            h.Cell().Background(Colors.Teal.Lighten5).Padding(4).Text("Student Name").Bold();
+                            h.Cell().Background(Colors.Teal.Lighten5).Padding(4).Text("Total Marks").Bold();
+                            h.Cell().Background(Colors.Teal.Lighten5).Padding(4).Text("GPA").Bold();
+                            h.Cell().Background(Colors.Teal.Lighten5).Padding(4).Text("Grade").Bold();
+                            h.Cell().Background(Colors.Teal.Lighten5).Padding(4).Text("Result").Bold();
+                        });
+
+                        foreach (var r in model.Results)
+                        {
+                            var totalObtained = r.Subjects.Sum(s => s.Obtained);
+                            var totalMax = r.Subjects.Sum(s => s.MaxMarks);
+                            table.Cell().BorderBottom(0.5f).BorderColor(Colors.Grey.Lighten3).Padding(4).Text(r.MeritPosition?.ToString() ?? "—");
+                            table.Cell().BorderBottom(0.5f).BorderColor(Colors.Grey.Lighten3).Padding(4).Text($"{r.StudentNameEn} ({r.StudentNameBn})");
+                            table.Cell().BorderBottom(0.5f).BorderColor(Colors.Grey.Lighten3).Padding(4).Text($"{totalObtained:F1} / {totalMax:F0}");
+                            table.Cell().BorderBottom(0.5f).BorderColor(Colors.Grey.Lighten3).Padding(4).Text(r.Gpa.ToString("F2"));
+                            table.Cell().BorderBottom(0.5f).BorderColor(Colors.Grey.Lighten3).Padding(4).Text(r.LetterGrade);
+                            table.Cell().BorderBottom(0.5f).BorderColor(Colors.Grey.Lighten3).Padding(4).Text(r.Passed ? "PASS" : "FAIL");
+                        }
+                    });
+
+                    col.Item().PaddingTop(10).Row(row =>
+                    {
+                        row.ConstantItem(56).Image(qrPng);
+                        row.RelativeItem().PaddingLeft(10).AlignBottom().Text("অধ্যক্ষ / পরীক্ষা নিয়ন্ত্রকের স্বাক্ষর\nAuthenticated Tabulation Sheet QR");
                     });
                 });
             });
