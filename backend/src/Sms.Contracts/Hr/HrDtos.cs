@@ -235,10 +235,67 @@ public sealed record SalaryPaymentListItemDto(
     decimal NetDisbursedBdt,
     DateTimeOffset PaidAtUtc);
 
+public sealed record SalaryRevisionDto(
+    Guid Id,
+    Guid BranchId,
+    Guid EmployeeId,
+    string EmployeeCode,
+    string EmployeeNameEn,
+    decimal PreviousBasicBdt,
+    decimal NewBasicBdt,
+    string Reason,
+    DateTimeOffset RevisedAt);
+
+public sealed record StaffLoanDto(
+    Guid Id,
+    Guid BranchId,
+    Guid EmployeeId,
+    string EmployeeCode,
+    string EmployeeNameEn,
+    decimal PrincipalBdt,
+    decimal MonthlyInstallmentBdt,
+    decimal RemainingBalanceBdt,
+    string Reason,
+    string Status,
+    DateTimeOffset CreatedAt);
+
+public sealed record CreateStaffLoanRequest(
+    Guid BranchId,
+    Guid EmployeeId,
+    decimal PrincipalBdt,
+    decimal MonthlyInstallmentBdt,
+    string Reason);
+
+public sealed record AttendancePayrollPreviewItemDto(
+    Guid EmployeeId,
+    string EmployeeCode,
+    string EmployeeNameEn,
+    decimal BasicSalaryBdt,
+    int StaffPresentDays,
+    int StaffAbsentDays,
+    decimal UnpaidLeaveDays,
+    decimal ActiveLoanInstallmentBdt,
+    decimal EstimatedDeductionBdt,
+    decimal EstimatedNetPayableBdt);
+
+public sealed record AttendancePayrollPreviewDto(
+    Guid BranchId,
+    int Year,
+    int Month,
+    IReadOnlyList<AttendancePayrollPreviewItemDto> Items);
+
+public sealed record CreateMyLeaveRequest(
+    Guid LeaveTypeId,
+    DateOnly FromDate,
+    DateOnly ToDate,
+    string Reason);
+
 public sealed record HrOverviewDto(
     IReadOnlyList<ContractListItemDto> Contracts,
     IReadOnlyList<LeaveTypeDto> LeaveTypes,
     IReadOnlyList<LeaveRequestListItemDto> LeaveRequests,
     IReadOnlyList<IncentiveListItemDto> Incentives,
     IReadOnlyList<PayrollRunSummaryDto> PayrollRuns,
-    IReadOnlyList<SalaryPaymentListItemDto> SalaryPayments);
+    IReadOnlyList<SalaryPaymentListItemDto> SalaryPayments,
+    IReadOnlyList<SalaryRevisionDto> SalaryRevisions,
+    IReadOnlyList<StaffLoanDto> StaffLoans);

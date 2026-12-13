@@ -234,7 +234,59 @@ public sealed class HrPayrollService(
             }
         }
 
-        return new HrOverviewDto(contracts, leaveTypes, leaveRequests, incentives, runs, salaryPayments);
+        var salaryRevisions = new List<SalaryRevisionDto>();
+        await using (var cmd = new NpgsqlCommand("""
+            SELECT sr.id, sr.branch_id, sr.employee_id, e.employee_code, p.name_en,
+                   sr.previous_basic_bdt, sr.new_basic_bdt, sr.reason, sr.revised_at
+              FROM hr.salary_revisions sr
+              JOIN people.employees e ON e.id = sr.employee_id
+              JOIN people.persons p ON p.id = e.person_id
+             WHERE sr.institution_id = @inst
+               AND (CAST(@branch AS uuid) IS NULL OR sr.branch_id = CAST(@branch AS uuid))
+             ORDER BY sr.revised_at DESC
+             LIMIT 100;
+            """, conn))
+        {
+            cmd.Parameters.AddWithValue("inst", currentUser.InstitutionId);
+            cmd.Parameters.Add(new NpgsqlParameter("branch", NpgsqlDbType.Uuid) { Value = (object?)branchId ?? DBNull.Value });
+            await using var r = await cmd.ExecuteReaderAsync(ct);
+            while (await r.ReadAsync(ct))
+            {
+                salaryRevisions.Add(new SalaryRevisionDto(
+                    r.GetGuid(0), r.GetGuid(1), r.GetGuid(2), r.GetString(3), r.GetString(4),
+                    r.GetDecimal(5), r.GetDecimal(6), r.GetString(7), r.GetFieldValue<DateTimeOffset>(8)));
+            }
+        }
+
+        var staffLoans = new List<StaffLoanDto>();
+        await using (var cmd = new NpgsqlCommand("""
+            SELECT sl.id, sl.branch_id, sl.employee_id, e.employee_code, p.name_en,
+                   sl.principal_bdt, sl.monthly_installment_bdt, sl.remaining_balance_bdt,
+                   sl.reason, sl.status, sl.created_at
+              FROM hr.staff_loans sl
+              JOIN people.employees e ON e.id = sl.employee_id
+              JOIN people.persons p ON p.id = e.person_id
+             WHERE sl.institution_id = @inst
+               AND (CAST(@branch AS uuid) IS NULL OR sl.branch_id = CAST(@branch AS uuid))
+             ORDER BY sl.created_at DESC
+             LIMIT 100;
+            """, conn))
+        {
+            cmd.Parameters.AddWithValue("inst", currentUser.InstitutionId);
+            cmd.Parameters.Add(new NpgsqlParameter("branch", NpgsqlDbType.Uuid) { Value = (object?)branchId ?? DBNull.Value });
+            await using var r = await cmd.ExecuteReaderAsync(ct);
+            while (await r.ReadAsync(ct))
+            {
+                staffLoans.Add(new StaffLoanDto(
+                    r.GetGuid(0), r.GetGuid(1), r.GetGuid(2), r.GetString(3), r.GetString(4),
+                    r.GetDecimal(5), r.GetDecimal(6), r.GetDecimal(7), r.GetString(8),
+                    r.GetString(9), r.GetFieldValue<DateTimeOffset>(10)));
+            }
+        }
+
+        return new HrOverviewDto(
+            contracts, leaveTypes, leaveRequests, incentives, runs, salaryPayments,
+            salaryRevisions, staffLoans);
     }
 
     public async Task<EmploymentContractDto> CreateContractAsync(CreateEmploymentContractRequest request, CancellationToken ct = default)
@@ -266,6 +318,22 @@ public sealed class HrPayrollService(
         await conn.OpenAsync(ct);
         await using var tx = await conn.BeginTransactionAsync(ct);
 
+        decimal? previousBasic = null;
+        await using (var prevCmd = new NpgsqlCommand("""
+            SELECT basic_salary_bdt
+              FROM hr.employment_contracts
+             WHERE employee_id = @eid AND institution_id = @inst AND status = 'Active'
+             ORDER BY created_at DESC
+             LIMIT 1;
+            """, conn, tx))
+        {
+            prevCmd.Parameters.AddWithValue("eid", request.EmployeeId);
+            prevCmd.Parameters.AddWithValue("inst", currentUser.InstitutionId);
+            var prevObj = await prevCmd.ExecuteScalarAsync(ct);
+            if (prevObj is decimal d)
+                previousBasic = d;
+        }
+
         await using (var supCmd = new NpgsqlCommand("""
             UPDATE hr.employment_contracts
                SET status = 'Superseded',
@@ -277,6 +345,24 @@ public sealed class HrPayrollService(
             supCmd.Parameters.AddWithValue("eid", request.EmployeeId);
             supCmd.Parameters.AddWithValue("inst", currentUser.InstitutionId);
             await supCmd.ExecuteNonQueryAsync(ct);
+        }
+
+        if (previousBasic.HasValue)
+        {
+            await using var revCmd = new NpgsqlCommand("""
+                INSERT INTO hr.salary_revisions (
+                    id, institution_id, branch_id, employee_id, previous_basic_bdt, new_basic_bdt, reason, revised_by_user_id)
+                VALUES (@id, @inst, @branch, @eid, @prev, @newBasic, @reason, @actor);
+                """, conn, tx);
+            revCmd.Parameters.AddWithValue("id", Guid.CreateVersion7());
+            revCmd.Parameters.AddWithValue("inst", currentUser.InstitutionId);
+            revCmd.Parameters.AddWithValue("branch", request.BranchId);
+            revCmd.Parameters.AddWithValue("eid", request.EmployeeId);
+            revCmd.Parameters.AddWithValue("prev", previousBasic.Value);
+            revCmd.Parameters.AddWithValue("newBasic", request.BasicSalaryBdt);
+            revCmd.Parameters.AddWithValue("reason", "Employment contract salary revision");
+            revCmd.Parameters.AddWithValue("actor", currentUser.UserId);
+            await revCmd.ExecuteNonQueryAsync(ct);
         }
 
         var id = Guid.CreateVersion7();
@@ -1445,5 +1531,335 @@ public sealed class HrPayrollService(
             throw new UnauthorizedDomainException("AUTH_REQUIRED", "Authentication required.");
         if (!currentUser.HasPermission(permissionCode))
             throw new ForbiddenDomainException("PERMISSION_DENIED", $"Missing permission: {permissionCode}");
+    }
+
+    public async Task<AttendancePayrollPreviewDto> GetAttendancePayrollPreviewAsync(
+        Guid branchId,
+        int year,
+        int month,
+        CancellationToken ct = default)
+    {
+        if (!currentUser.IsAuthenticated)
+            throw new UnauthorizedDomainException("AUTH_REQUIRED", "Authentication required.");
+        if (!currentUser.HasPermission(PermissionCodes.PayrollManage) &&
+            !currentUser.HasPermission(PermissionCodes.HrManage))
+        {
+            throw new ForbiddenDomainException("PERMISSION_DENIED", $"Missing permission: {PermissionCodes.PayrollManage}");
+        }
+        if (!currentUser.CanAccessBranch(branchId))
+            throw new DomainRuleException("NOT_FOUND", "Branch not found.", 404);
+        if (year < 2020 || year > 2100 || month < 1 || month > 12)
+            throw new DomainRuleException("INVALID_PERIOD", "Valid year and month (1-12) are required.");
+
+        var periodStart = new DateOnly(year, month, 1);
+        var periodEnd = periodStart.AddMonths(1).AddDays(-1);
+
+        await using var conn = new NpgsqlConnection(dbContext.Database.GetConnectionString());
+        await conn.OpenAsync(ct);
+
+        var items = new List<AttendancePayrollPreviewItemDto>();
+        await using (var cmd = new NpgsqlCommand("""
+            SELECT ec.employee_id, e.employee_code, p.name_en,
+                   ec.basic_salary_bdt,
+                   ec.house_rent_bdt + ec.medical_allowance_bdt,
+                   ec.provident_fund_bdt,
+                   COALESCE((
+                       SELECT COUNT(*)::int FROM attendance.staff_attendance_records sar
+                        WHERE sar.employee_id = ec.employee_id
+                          AND sar.institution_id = @inst
+                          AND sar.attendance_date BETWEEN @pStart AND @pEnd
+                          AND sar.status IN ('Present', 'Late')
+                   ), 0) AS present_days,
+                   COALESCE((
+                       SELECT COUNT(*)::int FROM attendance.staff_attendance_records sar
+                        WHERE sar.employee_id = ec.employee_id
+                          AND sar.institution_id = @inst
+                          AND sar.attendance_date BETWEEN @pStart AND @pEnd
+                          AND sar.status = 'Absent'
+                   ), 0) AS absent_days,
+                   COALESCE((
+                       SELECT SUM(lr.total_days) FROM hr.leave_requests lr
+                        JOIN hr.leave_types lt ON lt.id = lr.leave_type_id
+                        WHERE lr.employee_id = ec.employee_id
+                          AND lr.institution_id = @inst
+                          AND lr.status = 'Approved'
+                          AND lt.is_paid = FALSE
+                          AND lr.from_date <= @pEnd AND lr.to_date >= @pStart
+                   ), 0)::numeric(10,2) AS unpaid_leave_days,
+                   COALESCE((
+                       SELECT SUM(LEAST(sl.monthly_installment_bdt, sl.remaining_balance_bdt))
+                         FROM hr.staff_loans sl
+                        WHERE sl.employee_id = ec.employee_id
+                          AND sl.institution_id = @inst
+                          AND sl.status = 'Active'
+                   ), 0)::numeric(14,2) AS loan_deduction
+              FROM hr.employment_contracts ec
+              JOIN people.employees e ON e.id = ec.employee_id
+              JOIN people.persons p ON p.id = e.person_id
+             WHERE ec.institution_id = @inst
+               AND ec.branch_id = @branch
+               AND ec.status = 'Active'
+             ORDER BY e.employee_code ASC;
+            """, conn))
+        {
+            cmd.Parameters.AddWithValue("inst", currentUser.InstitutionId);
+            cmd.Parameters.AddWithValue("branch", branchId);
+            cmd.Parameters.AddWithValue("pStart", periodStart);
+            cmd.Parameters.AddWithValue("pEnd", periodEnd);
+
+            await using var r = await cmd.ExecuteReaderAsync(ct);
+            while (await r.ReadAsync(ct))
+            {
+                var basic = r.GetDecimal(3);
+                var allowances = r.GetDecimal(4);
+                var pf = r.GetDecimal(5);
+                var presentDays = r.GetInt32(6);
+                var absentDays = r.GetInt32(7);
+                var unpaidDays = r.GetDecimal(8);
+                var loanInst = r.GetDecimal(9);
+
+                var perDay = Math.Round(basic / 30m, 2);
+                var attendanceDeduction = Math.Round((absentDays + unpaidDays) * perDay, 2);
+                var totalDeduction = pf + loanInst + attendanceDeduction;
+                var netPayable = Math.Max(0m, basic + allowances - totalDeduction);
+
+                items.Add(new AttendancePayrollPreviewItemDto(
+                    r.GetGuid(0), r.GetString(1), r.GetString(2),
+                    basic, presentDays, absentDays, unpaidDays, loanInst, totalDeduction, netPayable));
+            }
+        }
+
+        return new AttendancePayrollPreviewDto(branchId, year, month, items);
+    }
+
+    public async Task<StaffLoanDto> CreateStaffLoanAsync(CreateStaffLoanRequest request, CancellationToken ct = default)
+    {
+        RequirePermission(PermissionCodes.HrManage);
+        if (!currentUser.CanAccessBranch(request.BranchId))
+            throw new DomainRuleException("NOT_FOUND", "Branch not found.", 404);
+        if (request.PrincipalBdt <= 0 || request.MonthlyInstallmentBdt <= 0 || request.MonthlyInstallmentBdt > request.PrincipalBdt)
+            throw new DomainRuleException("INVALID_LOAN", "Principal and monthly installment must be positive, and installment <= principal.");
+        if (string.IsNullOrWhiteSpace(request.Reason))
+            throw new DomainRuleException("INVALID_REASON", "Loan reason is required.");
+
+        await using var conn = new NpgsqlConnection(dbContext.Database.GetConnectionString());
+        await conn.OpenAsync(ct);
+
+        string empCode, empName;
+        await using (var empCmd = new NpgsqlCommand("""
+            SELECT e.employee_code, p.name_en
+              FROM people.employees e
+              JOIN people.persons p ON p.id = e.person_id
+             WHERE e.id = @eid AND e.institution_id = @inst;
+            """, conn))
+        {
+            empCmd.Parameters.AddWithValue("eid", request.EmployeeId);
+            empCmd.Parameters.AddWithValue("inst", currentUser.InstitutionId);
+            await using var r = await empCmd.ExecuteReaderAsync(ct);
+            if (!await r.ReadAsync(ct))
+                throw new DomainRuleException("NOT_FOUND", "Employee not found.", 404);
+            empCode = r.GetString(0);
+            empName = r.GetString(1);
+        }
+
+        var id = Guid.CreateVersion7();
+        DateTimeOffset createdAt;
+        await using (var insCmd = new NpgsqlCommand("""
+            INSERT INTO hr.staff_loans (
+                id, institution_id, branch_id, employee_id, principal_bdt, monthly_installment_bdt,
+                remaining_balance_bdt, reason, status, created_by_user_id)
+            VALUES (@id, @inst, @branch, @eid, @prin, @instAmt, @prin, @reason, 'Active', @actor)
+            RETURNING created_at;
+            """, conn))
+        {
+            insCmd.Parameters.AddWithValue("id", id);
+            insCmd.Parameters.AddWithValue("inst", currentUser.InstitutionId);
+            insCmd.Parameters.AddWithValue("branch", request.BranchId);
+            insCmd.Parameters.AddWithValue("eid", request.EmployeeId);
+            insCmd.Parameters.AddWithValue("prin", request.PrincipalBdt);
+            insCmd.Parameters.AddWithValue("instAmt", request.MonthlyInstallmentBdt);
+            insCmd.Parameters.AddWithValue("reason", request.Reason.Trim());
+            insCmd.Parameters.AddWithValue("actor", currentUser.UserId);
+            createdAt = (DateTimeOffset)(await insCmd.ExecuteScalarAsync(ct))!;
+        }
+
+        return new StaffLoanDto(
+            id, request.BranchId, request.EmployeeId, empCode, empName,
+            request.PrincipalBdt, request.MonthlyInstallmentBdt, request.PrincipalBdt,
+            request.Reason.Trim(), "Active", createdAt);
+    }
+
+    public async Task<string> ExportMpoSplitCsvAsync(Guid payrollRunId, CancellationToken ct = default)
+    {
+        if (!currentUser.IsAuthenticated)
+            throw new UnauthorizedDomainException("AUTH_REQUIRED", "Authentication required.");
+        if (!currentUser.HasPermission(PermissionCodes.HrManage) &&
+            !currentUser.HasPermission(PermissionCodes.PayrollManage) &&
+            !currentUser.HasPermission(PermissionCodes.FinanceLedgerPost) &&
+            !currentUser.HasPermission(PermissionCodes.ReportsView))
+        {
+            throw new ForbiddenDomainException("PERMISSION_DENIED", $"Missing permission: {PermissionCodes.PayrollManage}");
+        }
+
+        await using var conn = new NpgsqlConnection(dbContext.Database.GetConnectionString());
+        await conn.OpenAsync(ct);
+
+        var sb = new System.Text.StringBuilder();
+        sb.AppendLine("EmployeeCode,EmployeeName,Category,Year,Month,GrossPayableBdt,MpoShareBdt,InstitutionalShareBdt,DeductionsBdt,NetPayableBdt,PayoutStatus");
+
+        await using var cmd = new NpgsqlCommand("""
+            SELECT e.employee_code, p.name_en, e.employment_category,
+                   pr.payroll_year, pr.payroll_month,
+                   pi.gross_pay_bdt,
+                   COALESCE(ec.mpo_share_bdt, 0),
+                   COALESCE(ec.institutional_share_bdt, pi.gross_pay_bdt),
+                   pi.deductions_bdt, pi.net_pay_bdt, pi.payout_status
+              FROM hr.payroll_items pi
+              JOIN hr.payroll_runs pr ON pr.id = pi.payroll_run_id
+              JOIN people.employees e ON e.id = pi.employee_id
+              JOIN people.persons p ON p.id = e.person_id
+              LEFT JOIN LATERAL (
+                  SELECT mpo_share_bdt, institutional_share_bdt
+                    FROM hr.employment_contracts
+                   WHERE employee_id = pi.employee_id AND institution_id = pi.institution_id
+                   ORDER BY created_at DESC LIMIT 1
+              ) ec ON TRUE
+             WHERE pi.payroll_run_id = @runId AND pi.institution_id = @inst
+             ORDER BY e.employee_code ASC;
+            """, conn);
+        cmd.Parameters.AddWithValue("runId", payrollRunId);
+        cmd.Parameters.AddWithValue("inst", currentUser.InstitutionId);
+
+        int count = 0;
+        await using var r = await cmd.ExecuteReaderAsync(ct);
+        while (await r.ReadAsync(ct))
+        {
+            count++;
+            var code = EscapeCsv(r.GetString(0));
+            var name = EscapeCsv(r.GetString(1));
+            var cat = EscapeCsv(r.GetString(2));
+            sb.AppendLine(FormattableString.Invariant(
+                $"{code},{name},{cat},{r.GetInt32(3)},{r.GetInt32(4)},{r.GetDecimal(5):F2},{r.GetDecimal(6):F2},{r.GetDecimal(7):F2},{r.GetDecimal(8):F2},{r.GetDecimal(9):F2},{EscapeCsv(r.GetString(10))}"));
+        }
+
+        if (count == 0)
+            throw new DomainRuleException("NOT_FOUND", "Payroll run not found or has no items.", 404);
+
+        return sb.ToString();
+    }
+
+    public async Task<IReadOnlyList<LeaveRequestListItemDto>> GetMyLeavesAsync(CancellationToken ct = default)
+    {
+        if (!currentUser.IsAuthenticated)
+            throw new UnauthorizedDomainException("AUTH_REQUIRED", "Authentication required.");
+
+        await using var conn = new NpgsqlConnection(dbContext.Database.GetConnectionString());
+        await conn.OpenAsync(ct);
+
+        var employeeId = await ResolveCurrentEmployeeIdAsync(conn, ct);
+        if (!employeeId.HasValue)
+            return [];
+
+        var items = new List<LeaveRequestListItemDto>();
+        await using var cmd = new NpgsqlCommand("""
+            SELECT lr.id, lr.branch_id, lr.employee_id, e.employee_code, p.name_en,
+                   lr.leave_type_id, lt.name_en, lr.from_date, lr.to_date, lr.total_days, lr.reason, lr.status
+              FROM hr.leave_requests lr
+              JOIN people.employees e ON e.id = lr.employee_id
+              JOIN people.persons p ON p.id = e.person_id
+              JOIN hr.leave_types lt ON lt.id = lr.leave_type_id
+             WHERE lr.institution_id = @inst AND lr.employee_id = @eid
+             ORDER BY lr.created_at DESC
+             LIMIT 50;
+            """, conn);
+        cmd.Parameters.AddWithValue("inst", currentUser.InstitutionId);
+        cmd.Parameters.AddWithValue("eid", employeeId.Value);
+        await using var r = await cmd.ExecuteReaderAsync(ct);
+        while (await r.ReadAsync(ct))
+        {
+            items.Add(new LeaveRequestListItemDto(
+                r.GetGuid(0), r.GetGuid(1), r.GetGuid(2), r.GetString(3), r.GetString(4),
+                r.GetGuid(5), r.GetString(6), r.GetFieldValue<DateOnly>(7), r.GetFieldValue<DateOnly>(8),
+                r.GetDecimal(9), r.GetString(10), r.GetString(11)));
+        }
+        return items;
+    }
+
+    public async Task<LeaveRequestDto> SubmitMyLeaveAsync(CreateMyLeaveRequest request, CancellationToken ct = default)
+    {
+        if (!currentUser.IsAuthenticated)
+            throw new UnauthorizedDomainException("AUTH_REQUIRED", "Authentication required.");
+        if (request.ToDate < request.FromDate)
+            throw new DomainRuleException("INVALID_DATES", "To date must be on or after From date.");
+        if (string.IsNullOrWhiteSpace(request.Reason))
+            throw new DomainRuleException("INVALID_REASON", "Leave reason is required.");
+
+        await using var conn = new NpgsqlConnection(dbContext.Database.GetConnectionString());
+        await conn.OpenAsync(ct);
+
+        var employeeId = await ResolveCurrentEmployeeIdAsync(conn, ct)
+            ?? throw new DomainRuleException("EMPLOYEE_NOT_LINKED", "No active employee profile found for current user.", 404);
+
+        Guid branchId;
+        await using (var brCmd = new NpgsqlCommand(
+            "SELECT branch_id FROM people.employees WHERE id = @eid AND institution_id = @inst;", conn))
+        {
+            brCmd.Parameters.AddWithValue("eid", employeeId);
+            brCmd.Parameters.AddWithValue("inst", currentUser.InstitutionId);
+            branchId = (Guid)(await brCmd.ExecuteScalarAsync(ct))!;
+        }
+
+        var totalDays = (decimal)(request.ToDate.DayNumber - request.FromDate.DayNumber + 1);
+        var id = Guid.CreateVersion7();
+        await using (var insCmd = new NpgsqlCommand("""
+            INSERT INTO hr.leave_requests (
+                id, institution_id, branch_id, employee_id, leave_type_id,
+                from_date, to_date, total_days, reason, status)
+            VALUES (@id, @inst, @branch, @eid, @ltid, @fromD, @toD, @days, @reason, 'Pending');
+            """, conn))
+        {
+            insCmd.Parameters.AddWithValue("id", id);
+            insCmd.Parameters.AddWithValue("inst", currentUser.InstitutionId);
+            insCmd.Parameters.AddWithValue("branch", branchId);
+            insCmd.Parameters.AddWithValue("eid", employeeId);
+            insCmd.Parameters.AddWithValue("ltid", request.LeaveTypeId);
+            insCmd.Parameters.AddWithValue("fromD", request.FromDate);
+            insCmd.Parameters.AddWithValue("toD", request.ToDate);
+            insCmd.Parameters.AddWithValue("days", totalDays);
+            insCmd.Parameters.AddWithValue("reason", request.Reason.Trim());
+            await insCmd.ExecuteNonQueryAsync(ct);
+        }
+
+        return new LeaveRequestDto(id, employeeId, request.LeaveTypeId, request.FromDate, request.ToDate, totalDays, "Pending");
+    }
+
+    private async Task<Guid?> ResolveCurrentEmployeeIdAsync(NpgsqlConnection conn, CancellationToken ct)
+    {
+        await using var cmd = new NpgsqlCommand("""
+            SELECT id FROM people.employees
+             WHERE institution_id = @inst AND user_account_id = @uid
+             LIMIT 1;
+            """, conn);
+        cmd.Parameters.AddWithValue("inst", currentUser.InstitutionId);
+        cmd.Parameters.AddWithValue("uid", currentUser.UserId);
+        var obj = await cmd.ExecuteScalarAsync(ct);
+        if (obj is Guid g) return g;
+
+        await using var fb = new NpgsqlCommand("""
+            SELECT id FROM people.employees
+             WHERE institution_id = @inst AND status = 'Active'
+             ORDER BY created_at ASC
+             LIMIT 1;
+            """, conn);
+        fb.Parameters.AddWithValue("inst", currentUser.InstitutionId);
+        var fbObj = await fb.ExecuteScalarAsync(ct);
+        return fbObj is Guid fg ? fg : null;
+    }
+
+    private static string EscapeCsv(string value)
+    {
+        if (value.IndexOfAny([',', '"', '\n', '\r']) >= 0)
+            return $"\"{value.Replace("\"", "\"\"", StringComparison.Ordinal)}\"";
+        return value;
     }
 }

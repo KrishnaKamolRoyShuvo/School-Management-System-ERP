@@ -110,4 +110,37 @@ public sealed class HrPayrollController(IHrPayrollService hrService) : Controlle
         var pdf = await hrService.DownloadPayslipPdfAsync(paymentId, ct);
         return File(pdf, "application/pdf", $"payslip-{paymentId}.pdf");
     }
+
+    [HttpGet("payroll/attendance-preview")]
+    public async Task<ActionResult<AttendancePayrollPreviewDto>> GetAttendancePreview(
+        [FromQuery] Guid branchId,
+        [FromQuery] int year,
+        [FromQuery] int month,
+        CancellationToken ct)
+        => Ok(await hrService.GetAttendancePayrollPreviewAsync(branchId, year, month, ct));
+
+    [HttpPost("loans")]
+    public async Task<ActionResult<StaffLoanDto>> CreateStaffLoan(
+        [FromBody] CreateStaffLoanRequest request,
+        CancellationToken ct)
+        => Ok(await hrService.CreateStaffLoanAsync(request, ct));
+
+    [HttpGet("payroll-runs/{runId:guid}/mpo-split.csv")]
+    public async Task<IActionResult> ExportMpoSplitCsv(
+        [FromRoute] Guid runId,
+        CancellationToken ct)
+    {
+        var csv = await hrService.ExportMpoSplitCsvAsync(runId, ct);
+        return File(System.Text.Encoding.UTF8.GetBytes(csv), "text/csv; charset=utf-8", $"mpo-split-{runId}.csv");
+    }
+
+    [HttpGet("my-leaves")]
+    public async Task<ActionResult<IReadOnlyList<LeaveRequestListItemDto>>> GetMyLeaves(CancellationToken ct)
+        => Ok(await hrService.GetMyLeavesAsync(ct));
+
+    [HttpPost("my-leaves")]
+    public async Task<ActionResult<LeaveRequestDto>> SubmitMyLeave(
+        [FromBody] CreateMyLeaveRequest request,
+        CancellationToken ct)
+        => Ok(await hrService.SubmitMyLeaveAsync(request, ct));
 }

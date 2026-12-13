@@ -23,4 +23,9 @@ public interface IHrPayrollService
     Task<PayrollRunDto> RequestBulkPayAsync(Guid payrollRunId, CancellationToken ct = default);
     Task<BulkPayrollResultDto> ApproveAndExecuteBulkPayAsync(Guid payrollRunId, BulkApprovePayrollRequest request, CancellationToken ct = default);
     Task<byte[]> DownloadPayslipPdfAsync(Guid salaryPaymentId, CancellationToken ct = default);
+    Task<AttendancePayrollPreviewDto> GetAttendancePayrollPreviewAsync(Guid branchId, int year, int month, CancellationToken ct = default);
+    Task<StaffLoanDto> CreateStaffLoanAsync(CreateStaffLoanRequest request, CancellationToken ct = default);
+    Task<string> ExportMpoSplitCsvAsync(Guid payrollRunId, CancellationToken ct = default);
+    Task<IReadOnlyList<LeaveRequestListItemDto>> GetMyLeavesAsync(CancellationToken ct = default);
+    Task<LeaveRequestDto> SubmitMyLeaveAsync(CreateMyLeaveRequest request, CancellationToken ct = default);
 }
