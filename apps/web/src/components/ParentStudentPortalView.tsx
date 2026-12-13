@@ -4,10 +4,13 @@ import {
   Award,
   Bell,
   BookOpen,
+  Bus,
   CalendarCheck2,
   CheckCircle2,
   Clock,
   CreditCard,
+  FileBadge2,
+  MessageSquare,
   TrendingUp,
   UserCheck,
 } from 'lucide-react';
@@ -23,7 +26,7 @@ import {
 import { toApiError, useApp } from '../context/AppContext';
 import { ErrorBanner } from './ErrorBanner';
 
-type PortalTab = 'routine' | 'exams' | 'results' | 'fees' | 'notices';
+type PortalTab = 'routine' | 'exams' | 'results' | 'fees' | 'notices' | 'homework' | 'messages';
 
 function AcademicGrowthChart({
   termResults,
@@ -195,6 +198,11 @@ export function ParentStudentPortalView({ role }: { role: 'GUARDIAN' | 'STUDENT'
   const [payingId, setPayingId] = useState<string | null>(null);
   const [receipt, setReceipt] = useState<PayStudentFeeFromPortalResponse | null>(null);
   const [error, setError] = useState<ApiClientError | null>(null);
+  const [leaveFrom, setLeaveFrom] = useState(() => new Date(Date.now() + 86400000).toISOString().slice(0, 10));
+  const [leaveTo, setLeaveTo] = useState(() => new Date(Date.now() + 86400000).toISOString().slice(0, 10));
+  const [leaveReason, setLeaveReason] = useState('');
+  const [msgBody, setMsgBody] = useState('');
+  const [opsBusy, setOpsBusy] = useState(false);
 
   const loadPortal = useCallback(async () => {
     setError(null);
@@ -256,6 +264,55 @@ export function ParentStudentPortalView({ role }: { role: 'GUARDIAN' | 'STUDENT'
     }
   };
 
+  const handleSubmitHomework = async (assignmentId: string) => {
+    if (!activeChild) return;
+    setOpsBusy(true);
+    setError(null);
+    try {
+      await erpApi.submitHomework(assignmentId, { studentId: activeChild.studentId, submissionNote: 'Completed' }, apiBase);
+      await loadPortal();
+    } catch (err) {
+      setError(toApiError(err));
+    } finally {
+      setOpsBusy(false);
+    }
+  };
+
+  const handleApplyChildLeave = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!activeChild || !leaveReason.trim()) return;
+    setOpsBusy(true);
+    setError(null);
+    try {
+      await erpApi.createStudentLeave(
+        { studentId: activeChild.studentId, fromDate: leaveFrom, toDate: leaveTo, reason: leaveReason },
+        apiBase,
+      );
+      setLeaveReason('');
+      await loadPortal();
+    } catch (err) {
+      setError(toApiError(err));
+    } finally {
+      setOpsBusy(false);
+    }
+  };
+
+  const handleSendDirectMessage = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!activeChild || !msgBody.trim()) return;
+    setOpsBusy(true);
+    setError(null);
+    try {
+      await erpApi.sendDirectMessage({ studentId: activeChild.studentId, messageBody: msgBody }, apiBase);
+      setMsgBody('');
+      await loadPortal();
+    } catch (err) {
+      setError(toApiError(err));
+    } finally {
+      setOpsBusy(false);
+    }
+  };
+
   const totalPaid = activeChild?.feeSchedules.reduce((s, f) => s + f.paidAmount, 0) ?? 0;
   const totalDue = activeChild?.feeSchedules.reduce((s, f) => s + f.remainingDue, 0) ?? 0;
   const latestResult =
@@ -282,8 +339,12 @@ export function ParentStudentPortalView({ role }: { role: 'GUARDIAN' | 'STUDENT'
           }]
         : []),
       ...(canSeeNotices ? [{ id: 'notices' as const, labelEn: 'Notices', labelBn: 'নোটিশসমূহ' }] : []),
+      ...(canSeeClassRoutine || canSeeAttendance
+        ? [{ id: 'homework' as const, labelEn: 'Homework & Leave', labelBn: 'বাড়ির কাজ ও ছুটি' }]
+        : []),
+      ...(canSeeNotices ? [{ id: 'messages' as const, labelEn: 'Messages', labelBn: 'বার্তা' }] : []),
     ],
-    [canPayFees, canSeeClassRoutine, canSeeExamRoutine, canSeeFees, canSeeGrowth, canSeeNotices, canSeeResults],
+    [canPayFees, canSeeAttendance, canSeeClassRoutine, canSeeExamRoutine, canSeeFees, canSeeGrowth, canSeeNotices, canSeeResults],
   );
 
   useEffect(() => {
@@ -345,6 +406,16 @@ export function ParentStudentPortalView({ role }: { role: 'GUARDIAN' | 'STUDENT'
                   {isBn ? activeChild.classNameBn : activeChild.classNameEn} · {activeChild.sectionName} ·{' '}
                   {isBn ? `রোল ${localizeDigits(activeChild.rollNumber, 'bn')}` : `Roll ${activeChild.rollNumber}`}
                 </div>
+                <a
+                  href={erpApi.getStudentIdCardPdfUrl(activeChild.studentId, apiBase)}
+                  target="_blank"
+                  rel="noreferrer"
+                  data-testid="download-student-id-card-btn"
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-teal-700 dark:text-teal-300 hover:underline pt-1"
+                >
+                  <FileBadge2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>{isBn ? 'আইডি কার্ড PDF' : 'Student ID Card PDF'}</span>
+                </a>
               </div>
 
               {canSeeAttendance && (() => {
@@ -422,6 +493,30 @@ export function ParentStudentPortalView({ role }: { role: 'GUARDIAN' | 'STUDENT'
                 </div>
               )}
             </div>
+
+            {activeChild.transportAssignment && (
+              <div
+                data-testid="portal-transport-card"
+                className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-4 py-3 text-xs"
+              >
+                <div className="flex items-center gap-2.5">
+                  <span className="flex h-7 w-7 items-center justify-center rounded-md bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300">
+                    <Bus className="h-4 w-4" aria-hidden="true" />
+                  </span>
+                  <div>
+                    <div className="font-bold text-slate-900 dark:text-slate-100">
+                      {isBn ? 'স্কুল বাস রুট ও স্টপেজ' : 'Assigned School Bus & Stop'}
+                    </div>
+                    <div className="text-slate-600 dark:text-slate-300 erp-num">
+                      {activeChild.transportAssignment.routeNameEn} · {activeChild.transportAssignment.stopNameEn} ({activeChild.transportAssignment.vehicleCode})
+                    </div>
+                  </div>
+                </div>
+                <div className="erp-num font-mono text-slate-700 dark:text-slate-200">
+                  {isBn ? 'পিকআপ:' : 'Pickup:'} {activeChild.transportAssignment.pickupTime} · {isBn ? 'ড্রপ:' : 'Drop:'} {activeChild.transportAssignment.dropoffTime}
+                </div>
+              </div>
+            )}
 
             {((canSeeClassRoutine && activeChild.classRoutine.length > 0) ||
               (canSeeExamRoutine && activeChild.examRoutine.length > 0)) && (
@@ -750,6 +845,109 @@ export function ParentStudentPortalView({ role }: { role: 'GUARDIAN' | 'STUDENT'
                         ))}
                       </div>
                     )}
+                  </div>
+                )}
+
+                {activeTab === 'homework' && (canSeeClassRoutine || canSeeAttendance) && (
+                  <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+                    <div className="lg:col-span-6 space-y-3">
+                      <div className="text-sm font-semibold">{isBn ? 'বাড়ির কাজসমূহ' : 'Assigned Homework'}</div>
+                      {(activeChild.homework ?? []).length === 0 ? (
+                        <p className="text-xs text-slate-500">{isBn ? 'কোনো বাড়ির কাজ নেই।' : 'No homework assigned yet.'}</p>
+                      ) : (
+                        <div className="space-y-2.5">
+                          {(activeChild.homework ?? []).map((hw) => (
+                            <div key={hw.assignmentId} className="rounded-md border border-slate-200 dark:border-slate-800 p-3 flex items-start justify-between gap-2">
+                              <div>
+                                <div className="text-sm font-semibold">{isBn ? hw.titleBn : hw.titleEn}</div>
+                                <div className="text-xs text-slate-500">{hw.subjectNameEn} · Due {hw.dueDate}</div>
+                                <p className="text-xs text-slate-600 dark:text-slate-300 mt-1">{hw.instructions}</p>
+                              </div>
+                              <div className="shrink-0">
+                                {hw.submissionStatus === 'Submitted' ? (
+                                  <span className="erp-badge bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300">
+                                    {isBn ? 'জমা হয়েছে' : 'Submitted'}
+                                  </span>
+                                ) : (
+                                  <button
+                                    type="button"
+                                    disabled={opsBusy}
+                                    data-testid={`submit-homework-btn-${hw.assignmentId}`}
+                                    onClick={() => void handleSubmitHomework(hw.assignmentId)}
+                                    className="erp-btn-primary text-xs py-1 px-2.5 min-h-[32px]"
+                                  >
+                                    {isBn ? 'জমা দিন' : 'Mark Submitted'}
+                                  </button>
+                                )}
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="lg:col-span-6 space-y-3">
+                      <div className="text-sm font-semibold">{isBn ? 'ছুটির আবেদন' : 'Digital Child Leave Application'}</div>
+                      <form onSubmit={(e) => void handleApplyChildLeave(e)} className="space-y-2.5" data-testid="child-leave-form">
+                        <div className="grid grid-cols-2 gap-2.5">
+                          <input type="date" aria-label="From date" required value={leaveFrom} onChange={(e) => setLeaveFrom(e.target.value)} className="erp-input" />
+                          <input type="date" aria-label="To date" required value={leaveTo} onChange={(e) => setLeaveTo(e.target.value)} className="erp-input" />
+                        </div>
+                        <input
+                          required
+                          value={leaveReason}
+                          onChange={(e) => setLeaveReason(e.target.value)}
+                          placeholder={isBn ? 'ছুটির কারণ লিখুন' : 'Reason for leave'}
+                          className="erp-input"
+                        />
+                        <button type="submit" disabled={opsBusy} className="erp-btn-primary text-xs">
+                          {isBn ? 'ছুটির আবেদন পাঠান' : 'Submit Leave Application'}
+                        </button>
+                      </form>
+                      <div className="space-y-1.5 pt-2">
+                        {(activeChild.leaveApplications ?? []).map((lv) => (
+                          <div key={lv.leaveId} className="rounded-md border border-slate-200 dark:border-slate-800 px-3 py-2 flex items-center justify-between text-xs">
+                            <span>{lv.fromDate} → {lv.toDate} · {lv.reason}</span>
+                            <span className="erp-badge bg-slate-100 dark:bg-slate-800">{lv.status}</span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {activeTab === 'messages' && canSeeNotices && (
+                  <div className="space-y-4">
+                    <div className="flex items-center gap-2 text-sm font-semibold">
+                      <MessageSquare className="h-4 w-4 text-teal-700 dark:text-teal-300" aria-hidden="true" />
+                      <span>{isBn ? 'শিক্ষক–অভিভাবক নিরাপদ বার্তা (জিরো-লিক)' : 'Teacher–Parent Direct Messages (Zero-Leak)'}</span>
+                    </div>
+                    <div className="space-y-2 max-h-60 overflow-y-auto">
+                      {(activeChild.directMessages ?? []).length === 0 ? (
+                        <p className="text-xs text-slate-500">{isBn ? 'এখনো কোনো বার্তা নেই।' : 'No messages yet.'}</p>
+                      ) : (
+                        (activeChild.directMessages ?? []).map((m) => (
+                          <div key={m.messageId} className="rounded-md border border-slate-200 dark:border-slate-800 p-2.5 text-xs">
+                            <div className="font-semibold text-slate-900 dark:text-slate-100">
+                              {m.senderName} <span className="text-[11px] font-mono text-slate-500">({m.senderRole})</span>
+                            </div>
+                            <div className="text-slate-700 dark:text-slate-300 mt-0.5">{m.messageBody}</div>
+                          </div>
+                        ))
+                      )}
+                    </div>
+                    <form onSubmit={(e) => void handleSendDirectMessage(e)} className="flex gap-2" data-testid="direct-message-form">
+                      <input
+                        required
+                        value={msgBody}
+                        onChange={(e) => setMsgBody(e.target.value)}
+                        placeholder={isBn ? 'শিক্ষকের কাছে বার্তা লিখুন...' : 'Write a message to class teacher...'}
+                        className="erp-input flex-1"
+                      />
+                      <button type="submit" disabled={opsBusy} className="erp-btn-primary text-xs">
+                        {isBn ? 'পাঠান' : 'Send'}
+                      </button>
+                    </form>
                   </div>
                 )}
               </div>
