@@ -339,11 +339,17 @@ public sealed class RolePortalService(
                 ? await LoadFeeSchedulesAsync(conn, currentUser.InstitutionId, st.EnrollmentId, ct)
                 : [];
 
+            var transport = await LoadTransportAssignmentAsync(conn, currentUser.InstitutionId, st.EnrollmentId, ct);
+            var homework = await LoadHomeworkAsync(conn, currentUser.InstitutionId, st.SectionId, st.StudentId, ct);
+            var leaves = await LoadStudentLeavesAsync(conn, currentUser.InstitutionId, st.StudentId, ct);
+            var directMessages = await LoadDirectMessagesAsync(conn, currentUser.InstitutionId, st.StudentId, ct);
+
             children.Add(new StudentAcademicSnapshotDto(
                 st.StudentId, st.EnrollmentId, st.Code, st.NameEn, st.NameBn,
                 st.ClassEn, st.ClassBn, st.SecName, st.Roll,
                 attPct, presentDays, lateDays, absentDays,
-                routine, examRoutine, results, fees));
+                routine, examRoutine, results, fees,
+                transport, homework, leaves, directMessages));
         }
 
         return new ParentPortalWorkspaceDto(
@@ -510,5 +516,100 @@ public sealed class RolePortalService(
     {
         if (!currentUser.IsAuthenticated)
             throw new UnauthorizedDomainException("AUTH_REQUIRED", "Authentication required.");
+    }
+
+    private static async Task<PortalTransportAssignmentDto?> LoadTransportAssignmentAsync(
+        NpgsqlConnection conn, Guid institutionId, Guid enrollmentId, CancellationToken ct)
+    {
+        await using var cmd = new NpgsqlCommand("""
+            SELECT r.route_name_en, rs.stop_name_en, v.vehicle_code,
+                   TO_CHAR(rs.pickup_time, 'HH24:MI'), TO_CHAR(rs.dropoff_time, 'HH24:MI')
+              FROM transport.student_assignments sa
+              JOIN transport.routes r ON r.id = sa.route_id
+              JOIN transport.route_stops rs ON rs.id = sa.stop_id
+              JOIN transport.vehicles v ON v.id = r.vehicle_id
+             WHERE sa.institution_id = @inst AND sa.enrollment_id = @eid AND sa.status = 'Active'
+             LIMIT 1;
+            """, conn);
+        cmd.Parameters.AddWithValue("inst", institutionId);
+        cmd.Parameters.AddWithValue("eid", enrollmentId);
+        await using var r = await cmd.ExecuteReaderAsync(ct);
+        if (!await r.ReadAsync(ct))
+            return null;
+        return new PortalTransportAssignmentDto(
+            r.GetString(0), r.GetString(1), r.GetString(2), r.GetString(3), r.GetString(4));
+    }
+
+    private static async Task<List<PortalHomeworkItemDto>> LoadHomeworkAsync(
+        NpgsqlConnection conn, Guid institutionId, Guid sectionId, Guid studentId, CancellationToken ct)
+    {
+        var list = new List<PortalHomeworkItemDto>();
+        await using var cmd = new NpgsqlCommand("""
+            SELECT h.id, COALESCE(sub.name_en, 'General'), h.title_en, h.title_bn,
+                   h.instructions, h.due_date, COALESCE(hs.status, 'Pending')
+              FROM academics.homework_assignments h
+              LEFT JOIN academics.subjects sub ON sub.id = h.subject_id
+              LEFT JOIN academics.homework_submissions hs ON hs.assignment_id = h.id AND hs.student_id = @sid
+             WHERE h.institution_id = @inst AND h.section_id = @sec
+             ORDER BY h.due_date DESC, h.created_at DESC
+             LIMIT 25;
+            """, conn);
+        cmd.Parameters.AddWithValue("inst", institutionId);
+        cmd.Parameters.AddWithValue("sec", sectionId);
+        cmd.Parameters.AddWithValue("sid", studentId);
+        await using var r = await cmd.ExecuteReaderAsync(ct);
+        while (await r.ReadAsync(ct))
+        {
+            list.Add(new PortalHomeworkItemDto(
+                r.GetGuid(0), r.GetString(1), r.GetString(2), r.GetString(3),
+                r.GetString(4), r.GetFieldValue<DateOnly>(5), r.GetString(6)));
+        }
+        return list;
+    }
+
+    private static async Task<List<PortalStudentLeaveDto>> LoadStudentLeavesAsync(
+        NpgsqlConnection conn, Guid institutionId, Guid studentId, CancellationToken ct)
+    {
+        var list = new List<PortalStudentLeaveDto>();
+        await using var cmd = new NpgsqlCommand("""
+            SELECT id, from_date, to_date, reason, status
+              FROM attendance.student_leave_applications
+             WHERE institution_id = @inst AND student_id = @sid
+             ORDER BY created_at DESC
+             LIMIT 20;
+            """, conn);
+        cmd.Parameters.AddWithValue("inst", institutionId);
+        cmd.Parameters.AddWithValue("sid", studentId);
+        await using var r = await cmd.ExecuteReaderAsync(ct);
+        while (await r.ReadAsync(ct))
+        {
+            list.Add(new PortalStudentLeaveDto(
+                r.GetGuid(0), r.GetFieldValue<DateOnly>(1), r.GetFieldValue<DateOnly>(2),
+                r.GetString(3), r.GetString(4)));
+        }
+        return list;
+    }
+
+    private static async Task<List<PortalDirectMessageDto>> LoadDirectMessagesAsync(
+        NpgsqlConnection conn, Guid institutionId, Guid studentId, CancellationToken ct)
+    {
+        var list = new List<PortalDirectMessageDto>();
+        await using var cmd = new NpgsqlCommand("""
+            SELECT id, sender_role, sender_name, message_body, sent_at
+              FROM comms.direct_messages
+             WHERE institution_id = @inst AND student_id = @sid
+             ORDER BY sent_at ASC
+             LIMIT 50;
+            """, conn);
+        cmd.Parameters.AddWithValue("inst", institutionId);
+        cmd.Parameters.AddWithValue("sid", studentId);
+        await using var r = await cmd.ExecuteReaderAsync(ct);
+        while (await r.ReadAsync(ct))
+        {
+            list.Add(new PortalDirectMessageDto(
+                r.GetGuid(0), r.GetString(1), r.GetString(2), r.GetString(3),
+                r.GetFieldValue<DateTimeOffset>(4)));
+        }
+        return list;
     }
 }

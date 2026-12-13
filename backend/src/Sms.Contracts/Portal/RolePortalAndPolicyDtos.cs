@@ -138,6 +138,36 @@ public sealed record PortalFeeItemDto(
     decimal RemainingDue,
     string Status);
 
+public sealed record PortalTransportAssignmentDto(
+    string RouteNameEn,
+    string StopNameEn,
+    string VehicleCode,
+    string PickupTime,
+    string DropoffTime);
+
+public sealed record PortalHomeworkItemDto(
+    Guid AssignmentId,
+    string SubjectNameEn,
+    string TitleEn,
+    string TitleBn,
+    string Instructions,
+    DateOnly DueDate,
+    string SubmissionStatus);
+
+public sealed record PortalStudentLeaveDto(
+    Guid LeaveId,
+    DateOnly FromDate,
+    DateOnly ToDate,
+    string Reason,
+    string Status);
+
+public sealed record PortalDirectMessageDto(
+    Guid MessageId,
+    string SenderRole,
+    string SenderName,
+    string MessageBody,
+    DateTimeOffset SentAt);
+
 public sealed record StudentAcademicSnapshotDto(
     Guid StudentId,
     Guid EnrollmentId,
@@ -155,7 +185,11 @@ public sealed record StudentAcademicSnapshotDto(
     IReadOnlyList<PortalTimetableSlotDto> ClassRoutine,
     IReadOnlyList<PortalExamRoutineItemDto> ExamRoutine,
     IReadOnlyList<PortalTermResultDto> TermResults,
-    IReadOnlyList<PortalFeeItemDto> FeeSchedules);
+    IReadOnlyList<PortalFeeItemDto> FeeSchedules,
+    PortalTransportAssignmentDto? TransportAssignment = null,
+    IReadOnlyList<PortalHomeworkItemDto>? Homework = null,
+    IReadOnlyList<PortalStudentLeaveDto>? LeaveApplications = null,
+    IReadOnlyList<PortalDirectMessageDto>? DirectMessages = null);
 
 public sealed record ParentPortalWorkspaceDto(
     Guid UserId,
