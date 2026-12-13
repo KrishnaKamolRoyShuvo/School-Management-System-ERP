@@ -13,6 +13,7 @@ using Sms.Application.Foundation;
 using Sms.Application.Health;
 using Sms.Application.Hr;
 using Sms.Application.Lifecycle;
+using Sms.Application.Operations;
 using Sms.Application.Ops;
 using Sms.Application.People;
 using Sms.Application.Reports;
@@ -32,6 +33,7 @@ using Sms.Infrastructure.Fees;
 using Sms.Infrastructure.Foundation;
 using Sms.Infrastructure.Hr;
 using Sms.Infrastructure.Lifecycle;
+using Sms.Infrastructure.Operations;
 using Sms.Infrastructure.Ops;
 using Sms.Infrastructure.People;
 using Sms.Infrastructure.Persistence;
@@ -109,6 +111,7 @@ builder.Services.AddScoped<ITransportService, TransportService>();
 #endif
 builder.Services.AddScoped<IDatabaseReadinessProbe, PostgresReadinessProbe>();
 builder.Services.AddScoped<ISystemHealthService, SystemHealthService>();
+builder.Services.AddScoped<ISchoolOperationsService, SchoolOperationsService>();
 
 var allowedOrigins = (builder.Configuration["CORS_ALLOWED_ORIGINS"] ?? "http://localhost:5173,http://127.0.0.1:5173")
     .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
