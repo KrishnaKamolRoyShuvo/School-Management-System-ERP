@@ -21,7 +21,7 @@ public sealed class DeploymentHardeningTests
         var diskFiles = Directory.GetFiles(Path.Combine(dir!.FullName, "database", "schema"), "*.sql")
             .OrderBy(f => f, StringComparer.Ordinal)
             .ToArray();
-        Assert.Equal(17, diskFiles.Length);
+        Assert.Equal(18, diskFiles.Length);
 
         var assembly = typeof(SmsDbContext).Assembly;
         var embeddedNames = assembly.GetManifestResourceNames()
@@ -29,7 +29,7 @@ public sealed class DeploymentHardeningTests
                            name.EndsWith(".sql", StringComparison.OrdinalIgnoreCase))
             .OrderBy(name => name, StringComparer.Ordinal)
             .ToArray();
-        Assert.Equal(17, embeddedNames.Length);
+        Assert.Equal(18, embeddedNames.Length);
 
         for (var i = 0; i < diskFiles.Length; i++)
         {
