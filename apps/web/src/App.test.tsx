@@ -272,14 +272,33 @@ function mockReadyAndAuth({
       return jsonResponse({ items: [] });
     }
 
+    if (url.includes('/api/v1/reports/branch-comparison')) {
+      return jsonResponse({
+        branches: [
+          {
+            branchId: 'br-1',
+            branchCode: 'DHKA',
+            branchNameEn: 'Dhaka Main Campus',
+            branchNameBn: 'ঢাকা মূল শাখা',
+            activeStudents: 6,
+            seatCapacity: 80,
+            occupancyPercent: 7.5,
+            attendanceRatePercent: 95.0,
+            feeCollectedBdt: 24000,
+            feeDueBdt: 9000,
+            averageGpa: 4.5,
+            netSurplusBdt: 14000,
+          },
+        ],
+      });
+    }
+
     if (url.includes('/api/v1/reports/dashboard')) {
       return jsonResponse({
-        activeEnrolled: 0,
-        totalCapacity: 0,
-        attendanceRatePercent: 0,
-        totalCollected: 0,
-        totalDue: 0,
-        netSurplus: 0,
+        occupancy: { totalCapacity: 80, activeEnrolled: 6, occupancyPercent: 7.5 },
+        attendance: { totalRecords: 6, presentCount: 5, lateCount: 1, absentCount: 0, excusedCount: 0, attendanceRatePercent: 100 },
+        collection: { totalCollected: 24000, totalDue: 9000, totalBilled: 33000 },
+        incomeExpense: { totalIncome: 24000, totalExpense: 10000, netSurplus: 14000 },
       });
     }
 
@@ -816,5 +835,88 @@ describe('Login-First App Shell', () => {
     fireEvent.change(input, { target: { value: 'Accounting' } });
     expect(screen.getByTestId('command-palette-item-accounting')).toBeInTheDocument();
     expect(screen.queryByTestId('command-palette-item-fees')).not.toBeInTheDocument();
+  });
+
+  it('shows nav-classroom for TEACHER and branch-comparison-panel for OWNER', async () => {
+    mockReadyAndAuth({
+      bootstrapped: true,
+      me: {
+        userId: 'teacher-m2',
+        username: 'teacher_m2',
+        fullName: 'Teacher M2',
+        roles: ['TEACHER'],
+        permissions: ['attendance.mark', 'exams.manage', 'timetable.manage'],
+        enabledFeatures: ['teacher.attendance_mark', 'teacher.exams_marks', 'teacher.timetable_view'],
+        mustChangePassword: false,
+        hasCompletedOnboardingTour: true,
+      },
+    });
+    render(
+      <MemoryRouter initialEntries={['/dashboard']}>
+        <App />
+      </MemoryRouter>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId('nav-classroom')).toBeInTheDocument();
+    });
+    cleanup();
+
+    mockReadyAndAuth({
+      bootstrapped: true,
+      me: {
+        userId: 'owner-m2',
+        username: 'owner_m2',
+        fullName: 'Owner M2',
+        roles: ['OWNER'],
+        permissions: ['reports.view'],
+        enabledFeatures: ['owner.dashboard'],
+        mustChangePassword: false,
+        hasCompletedOnboardingTour: true,
+      },
+    });
+    render(
+      <MemoryRouter initialEntries={['/dashboard']}>
+        <App />
+      </MemoryRouter>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId('branch-comparison-panel')).toBeInTheDocument();
+    });
+  });
+
+  it('renders Parent Portal Homework & Leave, Messages tabs, and Student ID Card PDF button when enabled', async () => {
+    mockReadyAndAuth({
+      bootstrapped: true,
+      demoModeEnabled: true,
+      me: {
+        userId: 'parent-m2',
+        username: 'parent_m2',
+        fullName: 'Parent M2',
+        roles: ['GUARDIAN'],
+        permissions: ['portal.access'],
+        enabledFeatures: [
+          'guardian.dashboard',
+          'guardian.attendance',
+          'guardian.class_routine',
+          'guardian.notices',
+        ],
+        mustChangePassword: false,
+        hasCompletedOnboardingTour: true,
+      },
+    });
+    render(
+      <MemoryRouter initialEntries={['/dashboard']}>
+        <App />
+      </MemoryRouter>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId('parent-student-portal')).toBeInTheDocument();
+    });
+    expect(screen.getByTestId('tab-portal-homework')).toBeInTheDocument();
+    expect(screen.getByTestId('tab-portal-messages')).toBeInTheDocument();
+    expect(screen.getByTestId('download-student-id-card-btn')).toBeInTheDocument();
   });
 });

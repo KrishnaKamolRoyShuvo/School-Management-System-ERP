@@ -271,4 +271,90 @@ test.describe('P25 Client-First 10-Role Demo, 2-Minute Guide & Policy Configurat
     await page.getByTestId('command-palette-item-hr').click();
     await expect(page).toHaveURL(/\/hr$/);
   });
+
+  test('verifies Milestone 2 real-school operations across Teacher, Guardian, Accountant, HR, Staff, and Owner', async ({
+    page,
+    request,
+  }) => {
+    const statusRes = await request.get('http://127.0.0.1:8080/api/v1/demo/status');
+    expect(statusRes.ok()).toBe(true);
+    const statusJson = (await statusRes.json()) as { demoModeEnabled?: boolean };
+    if (!statusJson.demoModeEnabled) {
+      return;
+    }
+
+    await page.setViewportSize({ width: 1280, height: 800 });
+
+    // 1. Teacher -> /classroom posts homework
+    await page.goto('/roles');
+    await page.getByTestId('role-card-teacher').click();
+    await page.getByTestId('demo-fill-btn').click();
+    await page.getByTestId('role-login-submit').click();
+    await expect(page.getByTestId('role-2fa-form')).toBeVisible();
+    await page.getByTestId('role-2fa-submit').click();
+    await expect(page.getByTestId('nav-classroom')).toBeVisible();
+    await page.getByTestId('nav-classroom').click();
+    await expect(page.getByTestId('classroom-ops-page')).toBeVisible();
+    await expect(page.getByTestId('error-banner')).toHaveCount(0);
+    await page.locator('#hw-title').fill('Geometry Practice 1');
+    await page.locator('#hw-instr').fill('Complete problems 1-5.');
+    await page.locator('[data-testid="create-homework-form"] button[type="submit"]').click();
+    await expect(page.getByText('Geometry Practice 1')).toBeVisible();
+    await page.getByTestId('sign-out-btn').click();
+
+    // 2. Guardian -> Parent Portal Homework & Leave, Messages & ID Card PDF
+    await page.getByTestId('role-card-guardian').click();
+    await page.getByTestId('demo-fill-btn').click();
+    await page.getByTestId('role-login-submit').click();
+    await expect(page.getByTestId('role-2fa-form')).toBeVisible();
+    await page.getByTestId('role-2fa-submit').click();
+    await expect(page.getByTestId('download-student-id-card-btn')).toBeVisible();
+    await page.getByTestId('tab-portal-homework').click();
+    await expect(page.getByText('Geometry Practice 1')).toBeVisible();
+    await page.getByTestId('tab-portal-messages').click();
+    await expect(page.getByTestId('direct-message-form')).toBeVisible();
+    await page.getByTestId('sign-out-btn').click();
+
+    // 3. Accountant -> /fees Defaulters, Discounts & Aging tab
+    await page.getByTestId('role-card-accountant').click();
+    await page.getByTestId('demo-fill-btn').click();
+    await page.getByTestId('role-login-submit').click();
+    await expect(page.getByTestId('role-2fa-form')).toBeVisible();
+    await page.getByTestId('role-2fa-submit').click();
+    await page.getByTestId('nav-fees').click();
+    await page.getByTestId('tab-fees-aging').click();
+    await expect(page.getByTestId('fees-aging-panel')).toBeVisible();
+    await page.getByTestId('sign-out-btn').click();
+
+    // 4. HR Manager -> /hr Staff Loans, Salary Revisions & Attendance Auto-Sync Preview
+    await page.getByTestId('role-card-hr').click();
+    await page.getByTestId('demo-fill-btn').click();
+    await page.getByTestId('role-login-submit').click();
+    await expect(page.getByTestId('role-2fa-form')).toBeVisible();
+    await page.getByTestId('role-2fa-submit').click();
+    await page.getByTestId('nav-hr').click();
+    await expect(page.getByTestId('create-staff-loan-form')).toBeVisible();
+    await expect(page.getByTestId('salary-revisions-panel')).toBeVisible();
+    await page.getByTestId('tab-hr-payroll').click();
+    await expect(page.getByTestId('hr-attendance-preview-btn')).toBeVisible();
+    await page.getByTestId('sign-out-btn').click();
+
+    // 5. Staff -> /comms Visitor Gate Pass Log
+    await page.getByTestId('role-card-staff').click();
+    await page.getByTestId('demo-fill-btn').click();
+    await page.getByTestId('role-login-submit').click();
+    await expect(page.getByTestId('role-2fa-form')).toBeVisible();
+    await page.getByTestId('role-2fa-submit').click();
+    await page.getByTestId('nav-comms').click();
+    await expect(page.getByTestId('visitor-gate-pass-panel')).toBeVisible();
+    await page.getByTestId('sign-out-btn').click();
+
+    // 6. Owner -> /dashboard Multi-Branch Comparison
+    await page.getByTestId('role-card-owner').click();
+    await page.getByTestId('demo-fill-btn').click();
+    await page.getByTestId('role-login-submit').click();
+    await expect(page.getByTestId('role-2fa-form')).toBeVisible();
+    await page.getByTestId('role-2fa-submit').click();
+    await expect(page.getByTestId('branch-comparison-panel')).toBeVisible();
+  });
 });
