@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ClipboardCheck, RefreshCw } from 'lucide-react';
 import {
   type ApiClientError,
+  type AttendancePayrollPreviewDto,
   type EmployeeProfileDto,
   type HrOverviewDto,
   erpApi,
@@ -68,6 +69,11 @@ export function HrPayrollPage() {
   const [prEmpId, setPrEmpId] = useState('');
   const [prWorkedDays, setPrWorkedDays] = useState(28);
   const [itemPins, setItemPins] = useState<Record<string, string>>({});
+  const [attPreview, setAttPreview] = useState<AttendancePayrollPreviewDto | null>(null);
+  const [loanEmpId, setLoanEmpId] = useState('');
+  const [loanPrincipal, setLoanPrincipal] = useState(10000);
+  const [loanInstallment, setLoanInstallment] = useState(1000);
+  const [loanReason, setLoanReason] = useState('Salary advance');
 
   const load = useCallback(async () => {
     setError(null);
@@ -100,13 +106,56 @@ export function HrPayrollPage() {
     if (!lrEmpId && firstEmp) setLrEmpId(firstEmp);
     if (!incEmpId && firstEmp) setIncEmpId(firstEmp);
     if (!prEmpId && firstEmp) setPrEmpId(firstEmp);
-  }, [employees, conEmpId, pinEmpId, balEmpId, lrEmpId, incEmpId, prEmpId]);
+    if (!loanEmpId && firstEmp) setLoanEmpId(firstEmp);
+  }, [employees, conEmpId, pinEmpId, balEmpId, lrEmpId, incEmpId, prEmpId, loanEmpId]);
 
   useEffect(() => {
     const firstLt = hrOverview?.leaveTypes[0]?.id ?? '';
     if (!balLtId && firstLt) setBalLtId(firstLt);
     if (!lrLtId && firstLt) setLrLtId(firstLt);
   }, [hrOverview, balLtId, lrLtId]);
+
+  const handleLoadAttPreview = async () => {
+    const targetBranch = prBranchId || activeBranchId || branches[0]?.id;
+    if (!targetBranch) return;
+    setError(null);
+    setBusy(true);
+    try {
+      const preview = await erpApi.getAttendancePayrollPreview(targetBranch, Number(prYear), Number(prMonth), apiBase);
+      setAttPreview(preview);
+    } catch (err) {
+      setError(toApiError(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleCreateLoan = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const emp = employees.find((item) => item.employeeId === loanEmpId);
+    if (!emp) return;
+    setError(null);
+    setSuccessMsg(null);
+    setBusy(true);
+    try {
+      await erpApi.createStaffLoan(
+        {
+          branchId: emp.branchId,
+          employeeId: emp.employeeId,
+          principalBdt: Number(loanPrincipal),
+          monthlyInstallmentBdt: Number(loanInstallment),
+          reason: loanReason,
+        },
+        apiBase,
+      );
+      setSuccessMsg(`Created staff loan for ${emp.employeeCode}.`);
+      await load();
+    } catch (err) {
+      setError(toApiError(err));
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const handleCreateContract = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -561,6 +610,58 @@ export function HrPayrollPage() {
                 </div>
               ))}
             </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 pt-2">
+              <form onSubmit={(e) => void handleCreateLoan(e)} data-testid="create-staff-loan-form" className="rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/50 p-4 space-y-3">
+                <h2 className="text-sm font-semibold">3. Staff Loans &amp; Salary Advances</h2>
+                <div>
+                  <label htmlFor="loan-emp" className="block text-xs font-medium mb-1">Employee</label>
+                  <select id="loan-emp" value={loanEmpId} onChange={(e) => setLoanEmpId(e.target.value)} className="erp-input text-xs">
+                    {employees.map((emp) => <option key={emp.employeeId} value={emp.employeeId}>{emp.employeeCode} — {emp.nameEn}</option>)}
+                  </select>
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <label htmlFor="loan-prin" className="block text-xs font-medium mb-1">Principal (BDT)</label>
+                    <input id="loan-prin" type="number" min={100} value={loanPrincipal} onChange={(e) => setLoanPrincipal(Number(e.target.value))} className="erp-input text-xs" />
+                  </div>
+                  <div>
+                    <label htmlFor="loan-inst" className="block text-xs font-medium mb-1">Monthly Installment</label>
+                    <input id="loan-inst" type="number" min={50} value={loanInstallment} onChange={(e) => setLoanInstallment(Number(e.target.value))} className="erp-input text-xs" />
+                  </div>
+                </div>
+                <input required value={loanReason} onChange={(e) => setLoanReason(e.target.value)} placeholder="Loan reason" className="erp-input text-xs" />
+                <button type="submit" disabled={busy || !loanEmpId} className="erp-btn-primary text-xs">Issue Staff Loan / Advance</button>
+                {(hrOverview?.staffLoans ?? []).length > 0 && (
+                  <div className="space-y-1.5 pt-2">
+                    {(hrOverview?.staffLoans ?? []).map((ln) => (
+                      <div key={ln.id} className="rounded border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3 py-2 flex justify-between text-xs">
+                        <span>{ln.employeeCode} · {ln.reason}</span>
+                        <span className="erp-num font-semibold">Rem: {formatCurrencyBdt(ln.remainingBalanceBdt, language)} ({ln.status})</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </form>
+
+              <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/50 p-4 space-y-3" data-testid="salary-revisions-panel">
+                <h2 className="text-sm font-semibold">Salary Revision &amp; Increment History</h2>
+                {(hrOverview?.salaryRevisions ?? []).length === 0 ? (
+                  <p className="text-xs text-slate-500">No contract salary revisions logged yet. Superseding an active contract records increment history here.</p>
+                ) : (
+                  <div className="space-y-1.5">
+                    {(hrOverview?.salaryRevisions ?? []).map((rev) => (
+                      <div key={rev.id} className="rounded border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3 py-2 flex justify-between text-xs">
+                        <span>{rev.employeeCode} · {rev.employeeNameEn}</span>
+                        <span className="erp-num font-mono">
+                          {formatCurrencyBdt(rev.previousBasicBdt, language)} → {formatCurrencyBdt(rev.newBasicBdt, language)}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
           </div>
         )}
 
@@ -766,11 +867,48 @@ export function HrPayrollPage() {
                     </div>
                   </div>
                 </div>
-                <button type="submit" disabled={busy || !prBranchId || !prEmpId} data-testid="create-payroll-run-submit" className="rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">
-                  Create Payroll Run
-                </button>
+                <div className="flex flex-wrap gap-2">
+                  <button type="submit" disabled={busy || !prBranchId || !prEmpId} data-testid="create-payroll-run-submit" className="rounded-lg bg-teal-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">
+                    Create Payroll Run
+                  </button>
+                  <button type="button" disabled={busy || !prBranchId} data-testid="hr-attendance-preview-btn" onClick={() => void handleLoadAttPreview()} className="erp-btn-secondary text-xs">
+                    Attendance Auto-Sync Preview
+                  </button>
+                </div>
               </form>
             </div>
+
+            {attPreview && (
+              <div data-testid="hr-attendance-preview-panel" className="rounded-lg border border-teal-200 dark:border-teal-800 bg-teal-50/40 dark:bg-teal-950/20 p-4 space-y-2">
+                <div className="text-xs font-bold uppercase tracking-wider text-teal-800 dark:text-teal-300">
+                  Attendance &amp; Loan Sync Preview ({attPreview.year}-{String(attPreview.month).padStart(2, '0')})
+                </div>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-xs">
+                    <thead>
+                      <tr className="border-b border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300">
+                        <th className="py-1.5 pr-3">Employee</th>
+                        <th className="py-1.5 pr-3">Present / Absent</th>
+                        <th className="py-1.5 pr-3">Unpaid Leave</th>
+                        <th className="py-1.5 pr-3">Loan Inst.</th>
+                        <th className="py-1.5">Est. Net Payable</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {attPreview.items.map((row) => (
+                        <tr key={row.employeeId} className="border-b border-slate-100 dark:border-slate-800/60">
+                          <td className="py-1.5 pr-3 font-semibold">{row.employeeCode} · {row.employeeNameEn}</td>
+                          <td className="py-1.5 pr-3 erp-num">{row.staffPresentDays}P / {row.staffAbsentDays}A</td>
+                          <td className="py-1.5 pr-3 erp-num">{row.unpaidLeaveDays}d</td>
+                          <td className="py-1.5 pr-3 erp-num">{formatCurrencyBdt(row.activeLoanInstallmentBdt, language)}</td>
+                          <td className="py-1.5 font-mono font-bold erp-num">{formatCurrencyBdt(row.estimatedNetPayableBdt, language)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
 
             <div className="space-y-3">
               {(hrOverview?.payrollRuns ?? []).map((run) => (
@@ -781,6 +919,15 @@ export function HrPayrollPage() {
                     </div>
                     <div className="flex items-center gap-2">
                       <span className="rounded-full bg-slate-100 dark:bg-slate-800 px-2.5 py-0.5 text-xs">{run.status}</span>
+                      <a
+                        href={erpApi.getMpoSplitCsvUrl(run.id, apiBase)}
+                        target="_blank"
+                        rel="noreferrer"
+                        data-testid={`mpo-split-csv-${run.id}`}
+                        className="rounded-md border border-slate-300 dark:border-slate-700 px-2.5 py-1 text-xs font-medium hover:bg-slate-100 dark:hover:bg-slate-800"
+                      >
+                        MPO Split CSV
+                      </a>
                       <button
                         type="button"
                         disabled={busy || !canManagePayroll || run.status !== 'Draft'}
