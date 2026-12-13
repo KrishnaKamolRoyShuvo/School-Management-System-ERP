@@ -15,6 +15,7 @@ import {
   type RestoreDrillDto,
   type SyncConflictDto,
   type UpgradeDrillDto,
+  type VisitorGatePassDto,
 } from '@sms/shared';
 import { useApp, toApiError } from '../../context/AppContext';
 import { ErrorBanner } from '../../components/ErrorBanner';
@@ -42,9 +43,20 @@ export function CommsPage() {
   const canSeeNotices = hasFeature(noticesFeatureMap[primaryRole]);
   const canSeeChatbot = hasFeature(chatbotFeatureMap[primaryRole]);
   const canPublishNotice = canSeeNotices && hasPermission('comms.notices.manage');
+  const canVisitorPass =
+    hasPermission('transport.manage') ||
+    hasPermission('students.lifecycle.manage') ||
+    hasPermission('academics.structure.manage') ||
+    hasPermission('admin.settings.manage');
   const branchId = activeBranchId ?? controlPlane?.branches?.[0]?.id ?? null;
+  const [resolvedBranchId, setResolvedBranchId] = useState<string>('');
   const [notices, setNotices] = useState<NoticeDto[]>([]);
   const [portal, setPortal] = useState<PortalSnapshotDto | null>(null);
+  const [visitorPasses, setVisitorPasses] = useState<VisitorGatePassDto[]>([]);
+  const [visName, setVisName] = useState('');
+  const [visPurpose, setVisPurpose] = useState('');
+  const [visHost, setVisHost] = useState('Front Desk');
+  const [visBusy, setVisBusy] = useState(false);
   const [chatPrompt, setChatPrompt] = useState('');
   const [chatResponse, setChatResponse] = useState<ChatbotResponseDto | null>(null);
   const [noticeTitleEn, setNoticeTitleEn] = useState('Annual Sports Day 2027');
@@ -58,16 +70,26 @@ export function CommsPage() {
   const load = useCallback(async () => {
     setError(null);
     try {
-      const [n, p] = await Promise.all([
+      const [n, p, ops] = await Promise.all([
         canSeeNotices ? erpApi.listNotices(apiBase) : Promise.resolve([]),
         erpApi.getPortalMe(apiBase),
+        canVisitorPass ? erpApi.getOperationsOverview(branchId ?? undefined, apiBase).catch(() => null) : Promise.resolve(null),
       ]);
       setNotices(n);
       setPortal(p);
+      setVisitorPasses(ops?.visitorGatePasses ?? []);
+      if (!branchId && !resolvedBranchId && canVisitorPass) {
+        try {
+          const acad = await erpApi.getAcademicOverview(undefined, apiBase);
+          if (acad.sections[0]?.branchId) setResolvedBranchId(acad.sections[0].branchId);
+        } catch {
+          // fallback ignored
+        }
+      }
     } catch (err) {
       setError(toApiError(err));
     }
-  }, [apiBase, canSeeNotices]);
+  }, [apiBase, branchId, canSeeNotices, canVisitorPass, resolvedBranchId]);
 
   useEffect(() => {
     void load();
@@ -187,6 +209,107 @@ export function CommsPage() {
                 </div>
               )}
             </>
+          )}
+        </div>
+      )}
+
+      {canVisitorPass && (
+        <div data-testid="visitor-gate-pass-panel" className="border-t border-slate-200 dark:border-slate-800 pt-5 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="text-sm font-bold">
+                {language === 'bn' ? 'ফ্রন্ট-ডেস্ক ভিজিটর ও গেট পাস লগ' : 'Front-Desk Visitor & Gate Pass Log'}
+              </h2>
+              <p className="text-xs text-slate-600 dark:text-slate-400">
+                {language === 'bn' ? 'অভিভাবক ও অতিথি প্রবেশ ও প্রস্থান রেকর্ড করুন।' : 'Issue GP-YYYY-XXXX visitor gate passes and log check-out times.'}
+              </p>
+            </div>
+          </div>
+
+          <form
+            data-testid="visitor-checkin-form"
+            onSubmit={async (e) => {
+              e.preventDefault();
+              const targetBranch = branchId || resolvedBranchId;
+              if (!targetBranch || !visName.trim() || !visPurpose.trim()) return;
+              setVisBusy(true);
+              setError(null);
+              try {
+                await erpApi.checkInVisitor(
+                  { branchId: targetBranch, visitorName: visName, purpose: visPurpose, hostName: visHost },
+                  apiBase,
+                );
+                setVisName('');
+                setVisPurpose('');
+                await load();
+              } catch (err) {
+                setError(toApiError(err));
+              } finally {
+                setVisBusy(false);
+              }
+            }}
+            className="grid grid-cols-1 sm:grid-cols-4 gap-2"
+          >
+            <input
+              required
+              value={visName}
+              onChange={(e) => setVisName(e.target.value)}
+              placeholder={language === 'bn' ? 'অতিথির নাম' : 'Visitor name'}
+              className="erp-input text-xs"
+            />
+            <input
+              required
+              value={visPurpose}
+              onChange={(e) => setVisPurpose(e.target.value)}
+              placeholder={language === 'bn' ? 'উদ্দেশ্য' : 'Purpose of visit'}
+              className="erp-input text-xs"
+            />
+            <input
+              value={visHost}
+              onChange={(e) => setVisHost(e.target.value)}
+              placeholder={language === 'bn' ? 'সাক্ষাৎকারী' : 'Host / Office'}
+              className="erp-input text-xs"
+            />
+            <button type="submit" disabled={visBusy || !(branchId || resolvedBranchId)} className="erp-btn-primary text-xs">
+              {language === 'bn' ? 'চেক-ইন পাস দিন' : 'Issue Gate Pass'}
+            </button>
+          </form>
+
+          {visitorPasses.length > 0 && (
+            <div className="space-y-1.5">
+              {visitorPasses.map((vp) => (
+                <div key={vp.id} data-testid="visitor-pass-row" className="rounded-md border border-slate-200 dark:border-slate-800 px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+                  <div>
+                    <span className="font-mono font-bold text-teal-700 dark:text-teal-300 mr-2">{vp.passCode}</span>
+                    <span className="font-semibold">{vp.visitorName}</span>
+                    <span className="text-slate-600 dark:text-slate-400 ml-2">({vp.purpose} · {vp.hostName})</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span className="erp-badge bg-slate-100 dark:bg-slate-800">{vp.status}</span>
+                    {vp.status === 'CheckedIn' && (
+                      <button
+                        type="button"
+                        disabled={visBusy}
+                        onClick={async () => {
+                          setVisBusy(true);
+                          try {
+                            await erpApi.checkOutVisitor(vp.id, apiBase);
+                            await load();
+                          } catch (err) {
+                            setError(toApiError(err));
+                          } finally {
+                            setVisBusy(false);
+                          }
+                        }}
+                        className="erp-btn-secondary text-xs py-1 px-2.5 min-h-[30px]"
+                      >
+                        Check Out
+                      </button>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
           )}
         </div>
       )}

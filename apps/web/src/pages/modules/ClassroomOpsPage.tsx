@@ -336,7 +336,7 @@ export function ClassroomOpsPage() {
           <div className="lg:col-span-7 erp-card p-5 space-y-3">
             <h2 className="text-sm font-bold">{isBn ? 'প্রকাশিত বাড়ির কাজ' : 'Published Homework'}</h2>
             {(overview?.homeworkAssignments ?? []).length === 0 ? (
-              <p className="text-xs text-slate-500">{isBn ? 'এখনো কোনো বাড়ির কাজ নেই।' : 'No homework assignments posted yet.'}</p>
+              <p className="text-xs text-slate-600 dark:text-slate-400">{isBn ? 'এখনো কোনো বাড়ির কাজ নেই।' : 'No homework assignments posted yet.'}</p>
             ) : (
               <div className="space-y-2.5">
                 {(overview?.homeworkAssignments ?? []).map((hw) => (
@@ -346,7 +346,7 @@ export function ClassroomOpsPage() {
                       <div className="text-xs text-slate-600 dark:text-slate-300">
                         {hw.classNameEn} ({hw.sectionName}) · {hw.subjectNameEn} · Due {hw.dueDate}
                       </div>
-                      <p className="text-xs text-slate-500 mt-1">{hw.instructions}</p>
+                      <p className="text-xs text-slate-600 dark:text-slate-400 mt-1">{hw.instructions}</p>
                     </div>
                     <span className="erp-badge bg-teal-50 dark:bg-teal-950/50 text-teal-800 dark:text-teal-200 erp-num">
                       {hw.submissionCount} {isBn ? 'জমা' : 'submitted'}
@@ -407,7 +407,7 @@ export function ClassroomOpsPage() {
           <div className="lg:col-span-7 erp-card p-5 space-y-3">
             <h2 className="text-sm font-bold">{isBn ? 'সিলেবাস অগ্রগতি' : 'Syllabus & Lesson Tracker'}</h2>
             {(overview?.lessonPlans ?? []).length === 0 ? (
-              <p className="text-xs text-slate-500">{isBn ? 'কোনো পাঠ পরিকল্পনা নেই।' : 'No lesson plans recorded yet.'}</p>
+              <p className="text-xs text-slate-600 dark:text-slate-400">{isBn ? 'কোনো পাঠ পরিকল্পনা নেই।' : 'No lesson plans recorded yet.'}</p>
             ) : (
               <div className="space-y-2.5">
                 {(overview?.lessonPlans ?? []).map((lp) => (
@@ -415,7 +415,7 @@ export function ClassroomOpsPage() {
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div>
                         <div className="font-semibold text-sm">{lp.topicTitle}</div>
-                        <div className="text-xs text-slate-500">
+                        <div className="text-xs text-slate-600 dark:text-slate-400">
                           {lp.classNameEn} ({lp.sectionName}) · {lp.subjectNameEn} · {lp.plannedDate}
                         </div>
                       </div>
@@ -473,7 +473,7 @@ export function ClassroomOpsPage() {
           <div className="lg:col-span-7 erp-card p-5 space-y-3">
             <h2 className="text-sm font-bold">{isBn ? 'সাম্প্রতিক মন্তব্যসমূহ' : 'Recent Student Remarks'}</h2>
             {(overview?.behaviorRemarks ?? []).length === 0 ? (
-              <p className="text-xs text-slate-500">{isBn ? 'কোনো মন্তব্য নেই।' : 'No student remarks recorded yet.'}</p>
+              <p className="text-xs text-slate-600 dark:text-slate-400">{isBn ? 'কোনো মন্তব্য নেই।' : 'No student remarks recorded yet.'}</p>
             ) : (
               <div className="space-y-2">
                 {(overview?.behaviorRemarks ?? []).map((r) => (
@@ -495,7 +495,7 @@ export function ClassroomOpsPage() {
         <div className="erp-card p-5 space-y-3">
           <h2 className="text-sm font-bold">{isBn ? 'অভিভাবকের পাঠানো ছুটির আবেদন' : 'Parent Child-Leave Applications'}</h2>
           {(overview?.studentLeaves ?? []).length === 0 ? (
-            <p className="text-xs text-slate-500">{isBn ? 'কোনো ছুটির আবেদন নেই।' : 'No child leave applications submitted yet.'}</p>
+            <p className="text-xs text-slate-600 dark:text-slate-400">{isBn ? 'কোনো ছুটির আবেদন নেই।' : 'No child leave applications submitted yet.'}</p>
           ) : (
             <div className="space-y-2.5">
               {(overview?.studentLeaves ?? []).map((lv) => (
@@ -560,14 +560,14 @@ export function ClassroomOpsPage() {
           <div className="lg:col-span-7 erp-card p-5 space-y-3">
             <h2 className="text-sm font-bold">{isBn ? 'আমার আবেদনের ইতিহাস' : 'My Leave History'}</h2>
             {myLeaves.length === 0 ? (
-              <p className="text-xs text-slate-500">{isBn ? 'কোনো ছুটির আবেদন পাওয়া যায়নি।' : 'No leave requests submitted yet.'}</p>
+              <p className="text-xs text-slate-600 dark:text-slate-400">{isBn ? 'কোনো ছুটির আবেদন পাওয়া যায়নি।' : 'No leave requests submitted yet.'}</p>
             ) : (
               <div className="space-y-2">
                 {myLeaves.map((lv) => (
                   <div key={lv.id} className="rounded-md border border-slate-200 dark:border-slate-800 p-3 flex items-center justify-between gap-2">
                     <div>
                       <div className="text-sm font-semibold">{lv.leaveTypeNameEn} ({lv.totalDays}d)</div>
-                      <div className="text-xs text-slate-500">{lv.fromDate} → {lv.toDate} · {lv.reason}</div>
+                      <div className="text-xs text-slate-600 dark:text-slate-400">{lv.fromDate} → {lv.toDate} · {lv.reason}</div>
                     </div>
                     <span className="erp-badge bg-slate-100 dark:bg-slate-800">{lv.status}</span>
                   </div>

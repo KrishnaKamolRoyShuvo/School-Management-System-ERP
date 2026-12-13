@@ -481,6 +481,15 @@ export function ExamsPage() {
                       >
                         Publish Results
                       </button>
+                      <a
+                        href={erpApi.getExamTabulationPdfUrl(term.examTermId, apiBase)}
+                        target="_blank"
+                        rel="noreferrer"
+                        data-testid={`tabulation-pdf-${term.examTermId}`}
+                        className="rounded-md border border-teal-700 px-2.5 py-1 text-xs font-semibold text-teal-700 dark:text-teal-300 dark:border-teal-400 hover:bg-teal-50 dark:hover:bg-teal-950/30"
+                      >
+                        Tabulation / Merit Sheet PDF
+                      </a>
                       {term.status === 'Verified' && selfVerified && (
                         <span className="text-xs text-amber-700 dark:text-amber-300">
                           Maker-Checker: a different approver must approve a term you verified.

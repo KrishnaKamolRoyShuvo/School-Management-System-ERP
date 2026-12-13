@@ -448,15 +448,26 @@ export function PeoplePage() {
                         {st.gender} · {st.bloodGroup} · {st.status}
                       </div>
                     </div>
-                    <button
-                      type="button"
-                      data-testid="manage-guardians-btn"
-                      onClick={() => void openGuardianPanel(st.studentId)}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 dark:border-slate-700 px-3 py-1.5 text-xs font-medium hover:bg-slate-100 dark:hover:bg-slate-800"
-                    >
-                      <Shield className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span>Manage Guardians</span>
-                    </button>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <a
+                        href={erpApi.getStudentIdCardPdfUrl(st.studentId, apiBase)}
+                        target="_blank"
+                        rel="noreferrer"
+                        data-testid={`student-id-card-pdf-${st.studentId}`}
+                        className="inline-flex items-center gap-1 rounded-md border border-teal-700 px-2.5 py-1.5 text-xs font-semibold text-teal-700 dark:text-teal-300 dark:border-teal-400 hover:bg-teal-50 dark:hover:bg-teal-950/30"
+                      >
+                        ID Card PDF
+                      </a>
+                      <button
+                        type="button"
+                        data-testid="manage-guardians-btn"
+                        onClick={() => void openGuardianPanel(st.studentId)}
+                        className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 dark:border-slate-700 px-3 py-1.5 text-xs font-medium hover:bg-slate-100 dark:hover:bg-slate-800"
+                      >
+                        <Shield className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>Manage Guardians</span>
+                      </button>
+                    </div>
                   </div>
                 ))}
               </div>
