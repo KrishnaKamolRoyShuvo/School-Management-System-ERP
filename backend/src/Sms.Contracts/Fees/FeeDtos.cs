@@ -125,3 +125,52 @@ public sealed record FeesOverviewDto(
     IReadOnlyList<FeeScheduleListItemDto> Schedules,
     IReadOnlyList<FeePaymentListItemDto> Payments,
     IReadOnlyList<DoublePaymentCaseDto> DoublePaymentCases);
+
+public sealed record AdjustFeeScheduleRequest(
+    string AdjustmentType,
+    decimal AmountBdt,
+    string Reason);
+
+public sealed record FeeScheduleAdjustmentResultDto(
+    Guid ScheduleId,
+    decimal NetAmountBdt,
+    decimal PaidAmountBdt,
+    decimal DiscountAmountBdt,
+    decimal LateFineBdt,
+    string Status,
+    string? DiscountReason);
+
+public sealed record FeeAgingBucketDto(
+    string BucketLabel,
+    int Count,
+    decimal TotalDueBdt);
+
+public sealed record FeeDefaulterItemDto(
+    Guid ScheduleId,
+    Guid BranchId,
+    Guid StudentId,
+    string StudentCode,
+    string StudentNameEn,
+    string FeeType,
+    string? BillingYearMonth,
+    DateOnly EffectiveDueDate,
+    int DaysOverdue,
+    string BucketLabel,
+    decimal NetAmountBdt,
+    decimal PaidAmountBdt,
+    decimal DueAmountBdt,
+    DateTimeOffset? ReminderSentAt);
+
+public sealed record FeeAgingReportDto(
+    IReadOnlyList<FeeAgingBucketDto> Buckets,
+    IReadOnlyList<FeeDefaulterItemDto> Defaulters,
+    decimal TotalOutstandingBdt);
+
+public sealed record SendFeeRemindersRequest(
+    Guid BranchId,
+    IReadOnlyList<Guid>? ScheduleIds,
+    string? CustomMessage);
+
+public sealed record SendFeeRemindersResponse(
+    int RemindedCount,
+    Guid NoticeId);

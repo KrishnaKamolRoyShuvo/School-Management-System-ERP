@@ -12,4 +12,7 @@ public interface IFeeService
     Task<DoublePaymentCaseDto> CreateDoublePaymentCaseAsync(CreateDoublePaymentCaseRequest request, CancellationToken ct = default);
     Task<DoublePaymentResolutionDto> ResolveDoublePaymentAsync(Guid caseId, ResolveDoublePaymentRequest request, CancellationToken ct = default);
     Task<DoublePaymentResolutionDto> VerifyOfflineCashbackCodeAsync(Guid caseId, VerifyOfflineCashbackRequest request, CancellationToken ct = default);
+    Task<FeeScheduleAdjustmentResultDto> AdjustScheduleAsync(Guid scheduleId, AdjustFeeScheduleRequest request, CancellationToken ct = default);
+    Task<FeeAgingReportDto> GetAgingReportAsync(Guid? branchId = null, CancellationToken ct = default);
+    Task<SendFeeRemindersResponse> SendDefaulterRemindersAsync(SendFeeRemindersRequest request, CancellationToken ct = default);
 }

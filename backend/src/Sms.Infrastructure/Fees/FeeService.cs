@@ -740,6 +740,247 @@ public sealed class FeeService(
             "4-digit cashback code verified and cash payout completed.");
     }
 
+    public async Task<FeeScheduleAdjustmentResultDto> AdjustScheduleAsync(
+        Guid scheduleId,
+        AdjustFeeScheduleRequest request,
+        CancellationToken ct = default)
+    {
+        RequirePermission(PermissionCodes.FinanceLedgerPost);
+        if (request.AmountBdt <= 0)
+            throw new DomainRuleException("INVALID_AMOUNT", "Adjustment amount must be greater than zero.");
+        if (request.AdjustmentType is not ("Discount" or "LateFine"))
+            throw new DomainRuleException("INVALID_ADJUSTMENT_TYPE", "AdjustmentType must be Discount or LateFine.");
+        if (string.IsNullOrWhiteSpace(request.Reason))
+            throw new DomainRuleException("INVALID_REASON", "Reason is required.");
+
+        await using var conn = new NpgsqlConnection(dbContext.Database.GetConnectionString());
+        await conn.OpenAsync(ct);
+        await using var tx = await conn.BeginTransactionAsync(ct);
+
+        Guid branchId;
+        decimal netAmount, paidAmount, discountAmt, lateFineAmt;
+        string status;
+
+        await using (var selCmd = new NpgsqlCommand("""
+            SELECT branch_id, net_amount, paid_amount, discount_amount_bdt, late_fine_bdt, status
+              FROM finance.student_fee_schedules
+             WHERE id = @sid AND institution_id = @inst
+               FOR UPDATE;
+            """, conn, tx))
+        {
+            selCmd.Parameters.AddWithValue("sid", scheduleId);
+            selCmd.Parameters.AddWithValue("inst", currentUser.InstitutionId);
+            await using var r = await selCmd.ExecuteReaderAsync(ct);
+            if (!await r.ReadAsync(ct))
+                throw new DomainRuleException("NOT_FOUND", "Fee schedule not found.", 404);
+            branchId = r.GetGuid(0);
+            netAmount = r.GetDecimal(1);
+            paidAmount = r.GetDecimal(2);
+            discountAmt = r.GetDecimal(3);
+            lateFineAmt = r.GetDecimal(4);
+            status = r.GetString(5);
+        }
+
+        if (!currentUser.CanAccessBranch(branchId))
+            throw new DomainRuleException("NOT_FOUND", "Fee schedule not found.", 404);
+
+        if (request.AdjustmentType == "Discount")
+        {
+            var maxDiscount = netAmount - paidAmount;
+            if (request.AmountBdt > maxDiscount)
+                throw new DomainRuleException("DISCOUNT_EXCEEDS_DUE", "Discount cannot reduce net amount below already paid amount.");
+            netAmount -= request.AmountBdt;
+            discountAmt += request.AmountBdt;
+            if (netAmount == 0m && paidAmount == 0m)
+                status = "WAIVED";
+            else if (paidAmount >= netAmount)
+                status = "PAID";
+        }
+        else
+        {
+            netAmount += request.AmountBdt;
+            lateFineAmt += request.AmountBdt;
+            if (status == "PAID" && paidAmount < netAmount)
+                status = "PARTIALLY_PAID";
+            else if (status == "WAIVED" && paidAmount == 0m)
+                status = "BILLED";
+        }
+
+        var reasonTrimmed = request.Reason.Trim();
+        await using (var updCmd = new NpgsqlCommand("""
+            UPDATE finance.student_fee_schedules
+               SET net_amount = @net,
+                   discount_amount_bdt = @disc,
+                   late_fine_bdt = @fine,
+                   discount_reason = @reason,
+                   status = @status
+             WHERE id = @sid AND institution_id = @inst;
+            """, conn, tx))
+        {
+            updCmd.Parameters.AddWithValue("sid", scheduleId);
+            updCmd.Parameters.AddWithValue("inst", currentUser.InstitutionId);
+            updCmd.Parameters.AddWithValue("net", netAmount);
+            updCmd.Parameters.AddWithValue("disc", discountAmt);
+            updCmd.Parameters.AddWithValue("fine", lateFineAmt);
+            updCmd.Parameters.AddWithValue("reason", reasonTrimmed);
+            updCmd.Parameters.AddWithValue("status", status);
+            await updCmd.ExecuteNonQueryAsync(ct);
+        }
+
+        await tx.CommitAsync(ct);
+        return new FeeScheduleAdjustmentResultDto(
+            scheduleId, netAmount, paidAmount, discountAmt, lateFineAmt, status, reasonTrimmed);
+    }
+
+    public async Task<FeeAgingReportDto> GetAgingReportAsync(Guid? branchId = null, CancellationToken ct = default)
+    {
+        RequirePermission(PermissionCodes.FinanceLedgerPost);
+        if (branchId.HasValue && !currentUser.CanAccessBranch(branchId.Value))
+            throw new DomainRuleException("NOT_FOUND", "Branch not found.", 404);
+
+        await using var conn = new NpgsqlConnection(dbContext.Database.GetConnectionString());
+        await conn.OpenAsync(ct);
+
+        var allowed = currentUser.AllowedBranchIds.ToArray();
+        var sfsAllowed = allowed.Length > 0 ? "AND sfs.branch_id = ANY(@allowed)" : string.Empty;
+        var today = DateOnly.FromDateTime(clock.UtcNow.UtcDateTime);
+        var defaulters = new List<FeeDefaulterItemDto>();
+
+        await using (var cmd = new NpgsqlCommand($"""
+            SELECT sfs.id, sfs.branch_id, e.student_id, st.student_code, p.name_en,
+                   sfs.fee_type, sfs.billing_year_month,
+                   COALESCE(
+                       sfs.due_date,
+                       CASE WHEN sfs.billing_year_month LIKE '____-__'
+                            THEN TO_DATE(sfs.billing_year_month || '-10', 'YYYY-MM-DD')
+                            ELSE sfs.created_at::date
+                       END
+                   ) AS effective_due_date,
+                   sfs.net_amount, sfs.paid_amount, sfs.reminder_sent_at
+              FROM finance.student_fee_schedules sfs
+              JOIN academics.enrollments e ON e.id = sfs.enrollment_id
+              JOIN people.students st ON st.id = e.student_id
+              JOIN people.persons p ON p.id = st.person_id
+             WHERE sfs.institution_id = @inst
+               AND sfs.status IN ('BILLED', 'PARTIALLY_PAID', 'UNBILLED')
+               AND sfs.net_amount > sfs.paid_amount
+               AND (CAST(@branch AS uuid) IS NULL OR sfs.branch_id = CAST(@branch AS uuid))
+               {sfsAllowed}
+             ORDER BY effective_due_date ASC, st.student_code ASC
+             LIMIT 200;
+            """, conn))
+        {
+            cmd.Parameters.AddWithValue("inst", currentUser.InstitutionId);
+            cmd.Parameters.Add(new NpgsqlParameter("branch", NpgsqlDbType.Uuid) { Value = (object?)branchId ?? DBNull.Value });
+            if (allowed.Length > 0)
+                cmd.Parameters.Add(new NpgsqlParameter("allowed", NpgsqlDbType.Array | NpgsqlDbType.Uuid) { Value = allowed });
+
+            await using var r = await cmd.ExecuteReaderAsync(ct);
+            while (await r.ReadAsync(ct))
+            {
+                var dueDate = r.GetFieldValue<DateOnly>(7);
+                var daysOverdue = Math.Max(0, today.DayNumber - dueDate.DayNumber);
+                var bucket = daysOverdue switch
+                {
+                    <= 30 => "0-30 Days",
+                    <= 60 => "31-60 Days",
+                    <= 90 => "61-90 Days",
+                    _ => "90+ Days",
+                };
+                var net = r.GetDecimal(8);
+                var paid = r.GetDecimal(9);
+                defaulters.Add(new FeeDefaulterItemDto(
+                    r.GetGuid(0), r.GetGuid(1), r.GetGuid(2), r.GetString(3), r.GetString(4),
+                    r.GetString(5), r.IsDBNull(6) ? null : r.GetString(6), dueDate, daysOverdue,
+                    bucket, net, paid, net - paid,
+                    r.IsDBNull(10) ? null : r.GetFieldValue<DateTimeOffset>(10)));
+            }
+        }
+
+        string[] labels = ["0-30 Days", "31-60 Days", "61-90 Days", "90+ Days"];
+        var buckets = labels.Select(lbl =>
+        {
+            var matched = defaulters.Where(d => d.BucketLabel == lbl).ToList();
+            return new FeeAgingBucketDto(lbl, matched.Count, matched.Sum(x => x.DueAmountBdt));
+        }).ToList();
+
+        return new FeeAgingReportDto(buckets, defaulters, defaulters.Sum(d => d.DueAmountBdt));
+    }
+
+    public async Task<SendFeeRemindersResponse> SendDefaulterRemindersAsync(
+        SendFeeRemindersRequest request,
+        CancellationToken ct = default)
+    {
+        RequirePermission(PermissionCodes.FinanceLedgerPost);
+        if (!currentUser.CanAccessBranch(request.BranchId))
+            throw new DomainRuleException("NOT_FOUND", "Branch not found.", 404);
+
+        await using var conn = new NpgsqlConnection(dbContext.Database.GetConnectionString());
+        await conn.OpenAsync(ct);
+        await using var tx = await conn.BeginTransactionAsync(ct);
+
+        int updatedCount;
+        if (request.ScheduleIds is { Count: > 0 })
+        {
+            await using var updCmd = new NpgsqlCommand("""
+                UPDATE finance.student_fee_schedules
+                   SET reminder_sent_at = NOW()
+                 WHERE institution_id = @inst
+                   AND branch_id = @branch
+                   AND id = ANY(@ids)
+                   AND net_amount > paid_amount;
+                """, conn, tx);
+            updCmd.Parameters.AddWithValue("inst", currentUser.InstitutionId);
+            updCmd.Parameters.AddWithValue("branch", request.BranchId);
+            updCmd.Parameters.Add(new NpgsqlParameter("ids", NpgsqlDbType.Array | NpgsqlDbType.Uuid)
+            {
+                Value = request.ScheduleIds.ToArray(),
+            });
+            updatedCount = await updCmd.ExecuteNonQueryAsync(ct);
+        }
+        else
+        {
+            await using var updCmd = new NpgsqlCommand("""
+                UPDATE finance.student_fee_schedules
+                   SET reminder_sent_at = NOW()
+                 WHERE institution_id = @inst
+                   AND branch_id = @branch
+                   AND status IN ('BILLED', 'PARTIALLY_PAID', 'UNBILLED')
+                   AND net_amount > paid_amount;
+                """, conn, tx);
+            updCmd.Parameters.AddWithValue("inst", currentUser.InstitutionId);
+            updCmd.Parameters.AddWithValue("branch", request.BranchId);
+            updatedCount = await updCmd.ExecuteNonQueryAsync(ct);
+        }
+
+        var noticeId = Guid.NewGuid();
+        var bodyEn = string.IsNullOrWhiteSpace(request.CustomMessage)
+            ? $"Friendly reminder: {updatedCount} outstanding tuition/fee invoice(s) are awaiting payment. Please settle via the Parent Portal or Accounts counter."
+            : request.CustomMessage.Trim();
+        var bodyBn = $"সদয় অবগতি: {updatedCount}টি বকেয়া ফি চালান পরিশোধের জন্য অপেক্ষমাণ রয়েছে। অনুগ্রহ করে অভিভাবক পোর্টাল বা হিসাব কাউন্টারে পরিশোধ করুন।";
+
+        await using (var nCmd = new NpgsqlCommand("""
+            INSERT INTO comms.notices (
+                id, institution_id, branch_id, title_en, title_bn, body_en, body_bn,
+                audience_scope, is_pinned, is_published, published_by_user_id)
+            VALUES (@id, @inst, @branch, @tEn, @tBn, @bEn, @bBn, 'Guardians', FALSE, TRUE, @uid);
+            """, conn, tx))
+        {
+            nCmd.Parameters.AddWithValue("id", noticeId);
+            nCmd.Parameters.AddWithValue("inst", currentUser.InstitutionId);
+            nCmd.Parameters.AddWithValue("branch", request.BranchId);
+            nCmd.Parameters.AddWithValue("tEn", "Fee Payment Reminder Notice");
+            nCmd.Parameters.AddWithValue("tBn", "বকেয়া ফি পরিশোধের স্মারক বিজ্ঞপ্তি");
+            nCmd.Parameters.AddWithValue("bEn", bodyEn);
+            nCmd.Parameters.AddWithValue("bBn", bodyBn);
+            nCmd.Parameters.AddWithValue("uid", currentUser.UserId);
+            await nCmd.ExecuteNonQueryAsync(ct);
+        }
+
+        await tx.CommitAsync(ct);
+        return new SendFeeRemindersResponse(updatedCount, noticeId);
+    }
+
     private static async Task<Guid> ResolveAccountIdAsync(NpgsqlConnection conn, NpgsqlTransaction tx, Guid institutionId, string code, CancellationToken ct)
     {
         var id = await TryResolveAccountIdAsync(conn, tx, institutionId, code, ct);

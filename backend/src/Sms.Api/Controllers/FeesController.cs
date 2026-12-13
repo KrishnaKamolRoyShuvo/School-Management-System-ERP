@@ -58,4 +58,23 @@ public sealed class FeesController(IFeeService feeService) : ControllerBase
         [FromBody] VerifyOfflineCashbackRequest request,
         CancellationToken ct)
         => Ok(await feeService.VerifyOfflineCashbackCodeAsync(caseId, request, ct));
+
+    [HttpPost("schedules/{scheduleId:guid}/adjustment")]
+    public async Task<ActionResult<FeeScheduleAdjustmentResultDto>> AdjustSchedule(
+        [FromRoute] Guid scheduleId,
+        [FromBody] AdjustFeeScheduleRequest request,
+        CancellationToken ct)
+        => Ok(await feeService.AdjustScheduleAsync(scheduleId, request, ct));
+
+    [HttpGet("aging")]
+    public async Task<ActionResult<FeeAgingReportDto>> GetAging(
+        [FromQuery] Guid? branchId,
+        CancellationToken ct)
+        => Ok(await feeService.GetAgingReportAsync(branchId, ct));
+
+    [HttpPost("defaulters/remind")]
+    public async Task<ActionResult<SendFeeRemindersResponse>> SendReminders(
+        [FromBody] SendFeeRemindersRequest request,
+        CancellationToken ct)
+        => Ok(await feeService.SendDefaulterRemindersAsync(request, ct));
 }
